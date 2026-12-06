@@ -176,6 +176,15 @@ tr.gone td{color:var(--muted)}
 .hbtn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 10px;font:600 12.5px var(--f-body);cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
 .small{font-size:12px;color:var(--muted)}
+.utab th.c2,.utab td.c2{text-align:center}
+.acc{display:inline-block;min-width:40px;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px}
+.acc.E{background:var(--ok-soft);color:var(--ok)}.acc.V{background:var(--info-soft);color:var(--info)}.acc.N{color:var(--muted)}
+.umx{display:grid;grid-template-columns:minmax(0,12em) auto;gap:6px 12px;align-items:center;font-size:13.5px;max-width:460px}
+.useg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;justify-self:start}
+.useg button{border:0;background:var(--surface);color:var(--muted);font:600 12px var(--f-body);padding:6px 10px;cursor:pointer}
+.useg button+button{border-left:1px solid var(--line)}
+.useg button.on[data-v=N]{background:var(--sunk);color:var(--ink)}.useg button.on[data-v=V]{background:var(--info);color:#fff}.useg button.on[data-v=E]{background:var(--brand);color:#fff}
+#uf input[type=text],#uf input[type=email]{font:500 14px var(--f-body);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .rows{display:grid;gap:8px}.rw{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:13px}
 .track{height:16px;background:var(--sunk);border-radius:4px;display:flex;overflow:hidden}.track i{display:block;height:100%}
 .legend2{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}.legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
@@ -211,9 +220,9 @@ var NAMES = { P: "Present", HD: "Half day", L: "Paid leave", A: "Absent", MP: "M
 var PILL = { P: "in", HD: "late", L: "out", A: "abs", MP: "mp", WO: "wo", H: "wo", WW: "in", "": "wo" };
 
 /* =================== state =================== */
-var S = { keys: {}, roles: {}, name: "", loc: "ALL", month: "", q: "", dept: "", today: {}, mon: {}, warn: {}, bulk: false, addStaff: false, newCard: null, leaving: null, busy: false };
-try { var sv = JSON.parse(localStorage.getItem("ugaooHR") || "{}"); S.keys = sv.keys || {}; S.roles = sv.roles || {}; S.name = sv.name || ""; if (sv.loc) S.loc = sv.loc; } catch (e) {}
-function saveLocal() { try { localStorage.setItem("ugaooHR", JSON.stringify({ keys: S.keys, roles: S.roles, name: S.name, loc: S.loc })); } catch (e) {} }
+var S = { keys: {}, roles: {}, acc: {}, name: "", loc: "ALL", month: "", q: "", dept: "", today: {}, mon: {}, warn: {}, bulk: false, addStaff: false, newCard: null, leaving: null, busy: false };
+try { var sv = JSON.parse(localStorage.getItem("ugaooHR") || "{}"); S.keys = sv.keys || {}; S.roles = sv.roles || {}; S.acc = sv.acc || {}; S.email = sv.email || ""; S.name = sv.name || ""; if (sv.loc) S.loc = sv.loc; } catch (e) {}
+function saveLocal() { try { localStorage.setItem("ugaooHR", JSON.stringify({ email: S.email, keys: S.keys, roles: S.roles, acc: S.acc, name: S.name, loc: S.loc })); } catch (e) {} }
 
 /* =================== helpers =================== */
 function $(s, r) { return (r || document).querySelector(s); }
@@ -249,23 +258,26 @@ function call(loc, params) {
 /* =================== login =================== */
 function showLogin(msg) {
   closeEmp();
-  $("#app").innerHTML = '<div class="login"><form class="lcard" id="lf"><img src="' + LOGO + '" alt="Ugaoo"><h1>HR Dashboard</h1><p>Ugaoo Agritech · Off-role attendance &amp; salary</p>' +
-    '<input id="lpin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" required>' +
-    '<input id="lname" type="text" placeholder="Your name (shown in change log)" value="' + esc(S.name) + '" style="font-size:15px">' +
-    '<button class="pri" type="submit" id="lgo">Log in</button><div class="err" id="lerr">' + esc(msg || "") + '</div><p class="small">HR PIN to manage, or your warehouse PIN to view attendance. Guards use the Gate Scanner, not this page.</p></form></div>';
-  $("#lpin").focus();
+  $("#app").innerHTML = '<div class="login"><form class="lcard" id="lf"><img src="' + LOGO + '" alt="Ugaoo"><h1>Attendance Desk</h1><p>Ugaoo Agritech · Off-role attendance &amp; salary</p>' +
+    '<input id="lemail" type="email" autocomplete="username" placeholder="Your email" value="' + esc(S.email || "") + '" style="font-size:15px">' +
+    '<input id="lpin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" required>' +
+    '<input id="lname" type="text" placeholder="Your name (HR PIN only)" value="' + esc(S.name) + '" style="font-size:15px">' +
+    '<button class="pri" type="submit" id="lgo">Log in</button><div class="err" id="lerr">' + esc(msg || "") + '</div><p class="small"><a href="#" id="lforgot" style="color:var(--brand);font-weight:600">Forgot PIN? Email me a new one</a></p><p class="small">Use your email and PIN. HR admin: leave email empty and use the HR PIN. Guards use the Gate Scanner, not this page.</p></form></div>';
+  var syncName = function () { $("#lname").hidden = !!$("#lemail").value.trim(); }; $("#lemail").oninput = syncName; syncName();
+  $("#lforgot").onclick = function (ev) { ev.preventDefault(); forgotPin(); };
+  if (S.email) $("#lpin").focus(); else $("#lemail").focus();
   $("#lf").onsubmit = function (ev) {
-    ev.preventDefault(); var pin = $("#lpin").value.trim(), name = $("#lname").value.trim() || "HR";
+    ev.preventDefault(); var pin = $("#lpin").value.trim(), name = $("#lname").value.trim() || "HR", email = $("#lemail").value.trim().toLowerCase();
     $("#lgo").disabled = true; $("#lerr").textContent = "Checking…";
     var warn = {};
     Promise.all(["GGN", "KOL"].map(function (l) {
-      return fetch(APIS[l] + "?api=hr_login&pin=" + encodeURIComponent(pin) + "&name=" + encodeURIComponent(name), { redirect: "follow" }).then(function (r) { return r.json(); })
-        .then(function (r) { if (r.ok) { S.keys[l] = r.key; S.roles[l] = r.role || "hr"; } else warn[l] = r.msg || r.error || "Login failed"; }, function () { warn[l] = "Could not reach the sheet"; });
+      return fetch(APIS[l] + "?api=hr_login&pin=" + encodeURIComponent(pin) + "&name=" + encodeURIComponent(name) + (email ? "&email=" + encodeURIComponent(email) : ""), { redirect: "follow" }).then(function (r) { return r.json(); })
+        .then(function (r) { if (r.ok) { S.keys[l] = r.key; S.roles[l] = r.role || "hr"; S.acc[l] = r.acc || {}; if (r.name) name = r.name; } else warn[l] = r.msg || r.error || "Login failed"; }, function () { warn[l] = "Could not reach the sheet"; });
     })).then(function () {
       $("#lgo").disabled = false;
       if (!logged().length) { $("#lerr").textContent = warn.GGN || warn.KOL; return; }
-      if (VIEW()) warn = {};
-      S.name = name; S.warn = warn; S.today = {}; S.mon = {}; saveLocal(); boot();
+      if (VIEW() || email) Object.keys(warn).forEach(function (l) { if (/Wrong/.test(warn[l])) delete warn[l]; });
+      S.email = email; S.name = name; S.users = {}; S.warn = warn; S.today = {}; S.mon = {}; saveLocal(); boot();
     });
   };
 }
@@ -311,25 +323,25 @@ function boot() {
   if (S.loc !== "ALL" && !S.keys[S.loc]) S.loc = "ALL";
   var mo = [], d = new Date(); d.setDate(1);
   for (var i = 0; i < 7; i++) { var k = isoD(d).slice(0, 7); mo.push('<option value="' + k + '">' + d.toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</option>"); d.setMonth(d.getMonth() - 1); }
-  var both = logged().length === 2, vo = VIEW();
-  $("#app").innerHTML = '<header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd · Off-role staff' + (vo ? ' · <span class="vo">View only</span>' : '') + '</small></div></div>' +
+  var both = logged().length === 2, vo = VIEW(), ro = READONLY();
+  $("#app").innerHTML = '<header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd · Off-role staff' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + '</small></div></div>' +
     '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">Both</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '">' + LOCN[l] + "</button>"; }).join("") + "</div>" +
     (vo ? '' : '<select id="month" aria-label="Salary month">' + mo.join("") + '</select>') + '<button class="hbtn" id="refresh" title="Load the latest from the sheets">↻ Refresh</button><button class="hbtn" id="logout">Log out</button></div></header>' +
-    '<nav class="tabs" aria-label="Sections"><div class="wrap"><a href="#today" data-v="today">Today</a><a href="#attendance" data-v="attendance">Attendance</a>' + (vo ? '' : '<a href="#salary" data-v="salary">Salary</a><a href="#statement" data-v="statement">Salary statement</a><a href="#advances" data-v="advances">Advances</a><a href="#bank" data-v="bank">Bank details</a><a href="#staff" data-v="staff">Manpower</a><a href="#qr" data-v="qr">QR cards</a>') + '</div></nav>' +
+    '<nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["users", "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '">' + s[1] + "</a>"; }).join("") + '</div></nav>' +
     '<div class="wrap"><div id="warns"></div><main id="view"></main></div>';
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; render(); };
   $("#refresh").onclick = function () { quiet(cur() === "today" ? "today" : "month"); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.today = {}; S.mon = {}; S.bank = {}; S.pick = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); } catch (e) {} showLogin("Logged out."); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.bank = {}; S.pick = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); } catch (e) {} showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
   render(); if (had) quiet(cur() === "today" ? "today" : "month");
 }
-var VIEWS = { today: vToday, attendance: vAttendance, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR };
+var VIEWS = { today: vToday, attendance: vAttendance, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
 var BANKV = { staff: 1, bank: 1, statement: 1 };
-function cur() { var h = location.hash.replace("#", ""); return VIEWS[h] && (!VIEW() || h === "today" || h === "attendance") ? h : "today"; }
+function cur() { var h = location.hash.replace("#", ""); if (VIEWS[h] && seeSec(h)) return h; var f = SECS.concat([["users"]]).filter(function (s) { return seeSec(s[0]); })[0]; return f ? f[0] : "today"; }
 var renderSeq = 0;
 function render() {
   if (!$("#view")) return;
@@ -337,9 +349,9 @@ function render() {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
-  var hasData = v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
+  var hasData = v === "users" ? logged().every(function (l) { return S.roles[l] !== "hr" || S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
   if (!hasData) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
-  return need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; }).then(function () {
+  return (v === "users" ? needUsers() : need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; })).then(function () {
     if (seq !== renderSeq) return;
     $("#warns").innerHTML = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("");
     if (!logged().length) return showLogin("Please log in again.");
@@ -385,7 +397,7 @@ function vToday() {
     '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? "Both locations" : LOCN[S.loc], "") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad") + "</div>" +
     '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
     '</section><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="panel chart"><h2>Arrivals by time</h2>' + svg + '<p class="note">Amber bars are arrivals after the 9:15 grace time.</p></section>' +
-    '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (VIEW() ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>";
+    '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (!canEd("attendance") ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>";
 }
 
 /* =================== ATTENDANCE =================== */
@@ -408,9 +420,9 @@ function vAttendance() {
       var tip = (c.inn ? c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (ed ? " · Corrected: " + ed.reason : "");
       return '<td><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
       '<td class="sum n">' + (e.sum.P + e.sum.HD * 0.5) + '</td><td class="sum n">' + e.sum.A + '</td><td class="sum n">' + e.sum.OT + '</td><td class="sum n' + (e.sum.MP ? " neg" : "") + '">' + e.sum.MP + "</td></tr>"; }).join("");
-  return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (VIEW() ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (VIEW() ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + '</div></div>' + (VIEW() ? '' : bulkPanel()) +
+  return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + '</div></div>' + (!canEd("attendance") ? '' : bulkPanel()) +
     '<div class="scroll" style="max-height:70vh"><table class="mgrid"><thead>' + head + "</thead><tbody>" + (body || '<tr><td class="nm">No staff match.</td></tr>') + "</tbody></table></div>" +
-    '<div class="legend"><span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (VIEW() ? '' : changeLog());
+    '<div class="legend"><span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
 }
 function bulkPanel() {
   if (!S.bulk) return "";
@@ -453,7 +465,7 @@ function vAdvances() {
   var t = isoD(new Date());
   return '<div class="vhead"><div><h1>Advances</h1><p>Each advance is cut from Net pay every month until it is paid back. Saved in the Advances tab.</p></div></div>' +
     '<div class="kpis">' + kpi("Advances given", inr(tot), list.length + " entries", "") + kpi("Cut this month", inr(cut), "In this month's salary", "warn") + kpi("Still to recover", inr(bal), "After this month", "") + "</div>" +
-    '<section class="panel" style="margin-bottom:16px"><h2>Give an advance</h2><form class="form" id="advf"><label>Staff<select id="aid" required>' + opts + '</select></label><label>Date given<input type="date" id="adate" value="' + t + '" required></label><label>Amount ₹<input type="number" id="aamt" min="100" step="100" required style="width:110px"></label><label>Cut per month ₹<input type="number" id="aper" min="0" step="100" placeholder="All at once" style="width:120px"></label><label>Start cutting from<input type="month" id="afrom" style="width:150px"></label><label>Reason<input type="text" id="anote" placeholder="e.g. Medical" style="width:150px"></label><button class="pri" type="submit">Save advance</button></form><p class="note" style="margin:0">Leave "Cut per month" empty to take it all in one month. Leave "Start cutting from" empty to start in the month it was given.</p></section>' +
+    (!canEd("advances") ? '' : '<section class="panel" style="margin-bottom:16px"><h2>Give an advance</h2><form class="form" id="advf"><label>Staff<select id="aid" required>' + opts + '</select></label><label>Date given<input type="date" id="adate" value="' + t + '" required></label><label>Amount ₹<input type="number" id="aamt" min="100" step="100" required style="width:110px"></label><label>Cut per month ₹<input type="number" id="aper" min="0" step="100" placeholder="All at once" style="width:120px"></label><label>Start cutting from<input type="month" id="afrom" style="width:150px"></label><label>Reason<input type="text" id="anote" placeholder="e.g. Medical" style="width:150px"></label><button class="pri" type="submit">Save advance</button></form><p class="note" style="margin:0">Leave "Cut per month" empty to take it all in one month. Leave "Start cutting from" empty to start in the month it was given.</p></section>') +
     '<div class="scroll"><table><thead><tr><th>Date</th><th>Staff</th><th class="n">Amount</th><th class="n">Cut per month</th><th class="n">This month</th><th class="n">Balance</th><th>Reason</th></tr></thead><tbody>' +
     (list.map(function (a) { return '<tr data-id="' + esc(a.id) + '"><td>' + fd(a.date) + "</td><td><b>" + esc(a.name) + '</b><br><span class="id">' + esc(a.id) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + '</span></td><td class="n">' + inr(a.amt) + '</td><td class="n">' + (a.per ? inr(a.per) : "All") + '</td><td class="n">' + (a.thisMonth ? inr(a.thisMonth) : "–") + '</td><td class="n">' + (a.balance === "" ? "" : inr(a.balance)) + "</td><td>" + esc(a.note) + "</td></tr>"; }).join("") || '<tr class="nolink"><td colspan="7">No advances yet.</td></tr>') + "</tbody></table></div>" +
     '<p class="note">To change or delete an advance, edit the Advances tab in the sheet. Wrong entry just now? Undo it from the change log on the Attendance tab.</p>';
@@ -468,7 +480,7 @@ function cardHtml(c) {
 /* =================== drawer: one person, day by day =================== */
 var openId = null, openEdit = null;
 function openEmp(id, editKey) {
-  if (VIEW()) editKey = null;
+  if (!canEd("attendance")) editKey = null;
   if (editKey && editKey.slice(0, 7) !== S.month) { S.month = editKey.slice(0, 7); $("#month").value = S.month; }
   openId = id; openEdit = editKey || null;
   var L = locs(), miss = L.filter(function (l) { return !haveMon(l); });
@@ -479,11 +491,11 @@ function openEmp(id, editKey) {
     var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
     if (c.date > today) continue;
     if (c.date === editKey) { rows += editorRow(e, c, ed); continue; }
-    rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + '</td><td class="n">' + (c.inn || "–") + '</td><td class="n">' + (c.out || "–") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && !VIEW() ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>";
+    rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + '</td><td class="n">' + (c.inn || "–") + '</td><td class="n">' + (c.out || "–") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && canEd("attendance", e.loc) ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>";
   }
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(e.name) + '"><div class="dhead"><img src="' + LOGO + '" alt="" style="width:40px;height:40px;border-radius:50%"><div><h2>' + esc(e.name) + "</h2><p>" + esc(e.id) + " · " + esc(e.role) + " · " + esc(e.dept) + " · " + LOCN[e.loc] + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' +
-    (VIEW() ? '' : '<div class="slip"><span>Monthly salary</span><span class="r">' + inr(e.sal) + "</span><span>Per day</span><span class=\"r\">" + inr(p.perDay) + "</span><span>Paid days</span><span class=\"r\">" + p.payable + "</span><span>Earned</span><span class=\"r\">" + inr(p.earned) + "</span><span>Off-day work extra (" + (e.sum.WOW + e.sum.HW) + ' days)</span><span class="r">' + inr(p.extra) + "</span><span>Overtime (" + p.otHrs + " h × ₹" + p.otRate + ')</span><span class="r">' + inr(p.otAmt) + '</span><span>Advance & deductions</span><span class="r neg">' + (p.adv + p.other ? "−" + inr(p.adv + p.other) : "–") + '</span><span class="t">Net pay</span><span class="t r net">' + inr(p.net) + "</span></div>") +
-    '<h2>Day by day · ' + pd(M.month + "-01").toLocaleString("en-GB", { month: "long" }) + '</h2><p class="note" style="margin-top:-4px">' + (VIEW() ? 'View only. If a day looks wrong, tell HR to correct it.' : 'Scanner missed them or the time is wrong? Tap Edit on that day. It saves to the sheet and pay updates.') + '</p><div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th class="n">IN</th><th class="n">OUT</th><th class="n">OT h</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="6">No days yet.</td></tr>') + "</tbody></table></div></aside>";
+    (!seeSec("salary") || !e.pay ? '' : '<div class="slip"><span>Monthly salary</span><span class="r">' + inr(e.sal) + "</span><span>Per day</span><span class=\"r\">" + inr(p.perDay) + "</span><span>Paid days</span><span class=\"r\">" + p.payable + "</span><span>Earned</span><span class=\"r\">" + inr(p.earned) + "</span><span>Off-day work extra (" + (e.sum.WOW + e.sum.HW) + ' days)</span><span class="r">' + inr(p.extra) + "</span><span>Overtime (" + p.otHrs + " h × ₹" + p.otRate + ')</span><span class="r">' + inr(p.otAmt) + '</span><span>Advance & deductions</span><span class="r neg">' + (p.adv + p.other ? "−" + inr(p.adv + p.other) : "–") + '</span><span class="t">Net pay</span><span class="t r net">' + inr(p.net) + "</span></div>") +
+    '<h2>Day by day · ' + pd(M.month + "-01").toLocaleString("en-GB", { month: "long" }) + '</h2><p class="note" style="margin-top:-4px">' + (!canEd("attendance", e.loc) ? 'View only. If a day looks wrong, tell HR to correct it.' : 'Scanner missed them or the time is wrong? Tap Edit on that day. It saves to the sheet and pay updates.') + '</p><div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th class="n">IN</th><th class="n">OUT</th><th class="n">OT h</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="6">No days yet.</td></tr>') + "</tbody></table></div></aside>";
   $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
   var st = $("#edst"); if (st) { st.closest("tr").scrollIntoView({ block: "center" }); st.focus(); syncTimes(); st.onchange = syncTimes; } else $("#xbtn").focus();
 }
@@ -526,11 +538,12 @@ function write(loc, params, okMsg, formEl, after) {
   toast("Saving…");
   return call(loc, params).then(function (r) {
     S.busy = false; toast(typeof okMsg === "function" ? okMsg(r) : okMsg);
-    delete S.mon[loc]; delete S.bank[loc]; if (params.api !== "hr_addadv") delete S.today[loc];
+    delete S.mon[loc]; delete S.bank[loc]; S.users = {}; if (params.api !== "hr_addadv") delete S.today[loc];
     return render().then(function () { if (after) after(r); });
   }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast(err.message, true); });
 }
 function onViewClick(ev) {
+  if (cur() === "users" && onUsersClick(ev)) return;
   var act = ev.target.closest("[data-act]");
   if (act) {
     var a = act.dataset.act;
@@ -541,6 +554,7 @@ function onViewClick(ev) {
     if (a === "leave") { S.leaving = act.dataset.who; return render().then(function () { if ($("#ldate")) $("#ldate").focus(); }); }
     if (a === "cancel") { S.leaving = null; return render(); }
     if (a === "details") return openDetails(act.dataset.who);
+    if (a.indexOf("u-") === 0) return userAct(a, act);
     if (a === "acc-new") { S.accForm = { loc: S.loc === "ALL" ? locs()[0] : S.loc, aid: "" }; return render().then(function () { if ($("#aho")) $("#aho").focus(); }); }
     if (a === "acc-edit") { S.accForm = { loc: act.dataset.loc, aid: act.dataset.aid }; return render().then(function () { var p = $("#accp"); if (p) p.scrollIntoView({ block: "start" }); }); }
     if (a === "acc-cancel") { S.accForm = null; return render(); }
@@ -558,6 +572,7 @@ function onViewClick(ev) {
   if (t) openEmp(t.dataset.id, c ? c.dataset.date : null);
 }
 function wire(hadQ) {
+  var uf = $("#uf"); if (uf) uf.onsubmit = function (ev) { ev.preventDefault(); saveUser(uf); };
   var sm = $("#smon"); if (sm) sm.onchange = function () { S.month = sm.value; if ($("#month")) $("#month").value = S.month; render(); };
   var sl = $("#sloc"); if (sl) sl.onchange = function () { S.loc = sl.value; S.dept = ""; saveLocal(); render(); };
   var al = $("#aloc"); if (al) al.onchange = function () { S.accForm.loc = al.value; render(); };
@@ -621,8 +636,8 @@ function vStaff() {
     list.map(function (e) {
       var a = accOf(e), shared = a && all.filter(function (x) { return x.loc === e.loc && x.aid === e.aid && !x.left; }).length > 1;
       var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><b>" + esc(e.name) + "</b></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + inr(e.sal) + "</td><td>" + fd(e.doj) + "</td><td>" +
-        (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n" style="white-space:nowrap"><button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">Details</button> ' +
-        (e.left ? '<button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : '<button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>') + "</td></tr>";
+        (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n" style="white-space:nowrap">' + (!canEd("staff", e.loc) ? "" : '<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">Details</button> ' +
+        (e.left ? '<button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : '<button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + "</td></tr>";
       if (S.leaving === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="leavef" class="form" style="margin:0"><b style="align-self:center">' + esc(e.name) + ' has left. Last working day:</b><input type="date" id="ldate" value="' + t + '" min="' + esc(e.doj || "") + '" required><input type="text" id="lnote" placeholder="Reason (optional)" style="width:180px"><button class="pri" type="submit">Confirm</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Their card stops working after this day. Past attendance and salary stay in the records, and this month is paid up to the last day.</p></td></tr>';
       return row;
     }).join("") + "</tbody></table></div>";
@@ -650,13 +665,13 @@ function vBank() {
   var net = function (es) { return es.reduce(function (s, e) { return s + ((e.pay && e.pay.net) || 0); }, 0); };
   var shared = accts.filter(function (a) { return staffOf(a).length > 1; }), noAcc = all.filter(function (e) { return !e.aid; });
   var q = S.q.toLowerCase(), shown = accts.filter(function (a) { return !q || (a.holder + " " + a.aid + " " + a.ac + " " + staffOf(a).map(function (e) { return e.name + " " + e.id; }).join(" ")).toLowerCase().indexOf(q) >= 0; });
-  var cards = shared.map(function (a) { var es = staffOf(a); return '<div class="acard"><h3>' + esc(a.holder) + '</h3><small>' + esc(a.kind) + " · " + esc(a.bank) + " · A/c " + esc(a.ac) + " · " + esc(a.ifsc) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + "</small><ul>" + es.map(function (e) { return "<li><span>" + esc(e.name) + ' <span class="id">' + esc(e.id) + "</span></span><span>" + inr(e.pay && e.pay.net) + "</span></li>"; }).join("") + '</ul><div class="atot"><span>' + mname(true) + " pay (" + es.length + " staff)</span><span>" + inr(net(es)) + '</span></div><button class="ghost sm" data-act="acc-edit" data-loc="' + a.loc + '" data-aid="' + esc(a.aid) + '" style="margin-top:8px">Edit / link staff</button></div>'; }).join("");
-  return '<div class="vhead"><div><h1>Bank details</h1><p>Each staff member is paid into one bank account. Several staff can share one account, such as a labour contractor or a family member; their pay is added together in the Club Salary sheet. Saved in the Bank Accounts tab.</p></div><div class="tools"><input type="search" id="q" placeholder="Search name, account" value="' + esc(S.q) + '"><button class="pri" data-act="acc-new">+ Add bank account</button></div></div>' +
+  var cards = shared.map(function (a) { var es = staffOf(a); return '<div class="acard"><h3>' + esc(a.holder) + '</h3><small>' + esc(a.kind) + " · " + esc(a.bank) + " · A/c " + esc(a.ac) + " · " + esc(a.ifsc) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + "</small><ul>" + es.map(function (e) { return "<li><span>" + esc(e.name) + ' <span class="id">' + esc(e.id) + "</span></span><span>" + inr(e.pay && e.pay.net) + "</span></li>"; }).join("") + '</ul><div class="atot"><span>' + mname(true) + " pay (" + es.length + " staff)</span><span>" + inr(net(es)) + '</span></div>' + (canEd("bank", a.loc) ? '<button class="ghost sm" data-act="acc-edit" data-loc="' + a.loc + '" data-aid="' + esc(a.aid) + '" style="margin-top:8px">Edit / link staff</button>' : '') + '</div>'; }).join("");
+  return '<div class="vhead"><div><h1>Bank details</h1><p>Each staff member is paid into one bank account. Several staff can share one account, such as a labour contractor or a family member; their pay is added together in the Club Salary sheet. Saved in the Bank Accounts tab.</p></div><div class="tools"><input type="search" id="q" placeholder="Search name, account" value="' + esc(S.q) + '">' + (canEd("bank") ? '<button class="pri" data-act="acc-new">+ Add bank account</button>' : '') + '</div></div>' +
     accForm() +
     '<div class="kpis">' + kpi("Bank accounts", accts.length, "", "") + kpi("Shared accounts", shared.length, shared.reduce(function (s, a) { return s + staffOf(a).length; }, 0) + " staff paid through them", "warn") + kpi("Staff without account", noAcc.length, noAcc.length ? "set it from Manpower → Details" : "everyone is linked", noAcc.length ? "bad" : "ok") + kpi(mname(true) + " net pay", inr(net(all.filter(function (e) { return e.aid; }))), "to linked accounts", "") + "</div>" +
     (shared.length ? "<h2>Shared accounts</h2><div class=\"acards\">" + cards + "</div>" : "") +
     "<h2>All accounts</h2><div class=\"scroll\"><table><thead><tr><th>ID</th><th>Account holder</th><th>Type</th><th>Bank</th><th>A/c No</th><th>IFSC</th><th>Staff paid</th><th class=\"n\">" + esc(mname(true)) + " pay</th><th></th></tr></thead><tbody>" +
-    (shown.map(function (a) { var es = staffOf(a); return '<tr class="nolink"><td class="id">' + esc(a.aid) + (S.loc === "ALL" ? "<br>" + LOCN[a.loc] : "") + "</td><td><b>" + esc(a.holder) + "</b></td><td>" + esc(a.kind) + "</td><td>" + esc(a.bank) + "</td><td>" + esc(a.ac) + "</td><td>" + esc(a.ifsc) + "</td><td style=\"white-space:normal;min-width:180px\">" + (es.map(function (e) { return esc(e.name); }).join(", ") || '<span class="small">nobody linked</span>') + '</td><td class="n"><b>' + inr(net(es)) + '</b></td><td><button class="ghost sm" data-act="acc-edit" data-loc="' + a.loc + '" data-aid="' + esc(a.aid) + '">Edit</button></td></tr>'; }).join("") || '<tr class="nolink"><td colspan="9">No bank accounts yet. Tap “+ Add bank account”.</td></tr>') + "</tbody></table></div>";
+    (shown.map(function (a) { var es = staffOf(a); return '<tr class="nolink"><td class="id">' + esc(a.aid) + (S.loc === "ALL" ? "<br>" + LOCN[a.loc] : "") + "</td><td><b>" + esc(a.holder) + "</b></td><td>" + esc(a.kind) + "</td><td>" + esc(a.bank) + "</td><td>" + esc(a.ac) + "</td><td>" + esc(a.ifsc) + "</td><td style=\"white-space:normal;min-width:180px\">" + (es.map(function (e) { return esc(e.name); }).join(", ") || '<span class="small">nobody linked</span>') + '</td><td class="n"><b>' + inr(net(es)) + '</b></td><td>' + (canEd("bank", a.loc) ? '<button class="ghost sm" data-act="acc-edit" data-loc="' + a.loc + '" data-aid="' + esc(a.aid) + '">Edit</button>' : '') + '</td></tr>'; }).join("") || '<tr class="nolink"><td colspan="9">No bank accounts yet. Tap “+ Add bank account”.</td></tr>') + "</tbody></table></div>";
 }
 function accForm() {
   var f = S.accForm; if (!f) return "";
@@ -787,6 +802,90 @@ function doPdf(ids, btn) {
     var name = list.length === 1 ? "QR_Card_" + list[0].id + "_" + list[0].name.replace(/[^A-Za-z0-9]+/g, "_") + ".pdf" : "QR_Cards_" + list.length + "_staff.pdf";
     download(doc.output("blob"), name); toast("Downloaded " + name);
   }).catch(function (e) { toast(e.message || "PDF failed", true); }).then(function () { btn.disabled = false; btn.textContent = old; });
+}
+
+/* =================== v8: personal logins + access by section =================== */
+var SECS = [["today", "Today"], ["attendance", "Attendance"], ["salary", "Salary"], ["statement", "Salary statement"], ["advances", "Advances"], ["bank", "Bank details"], ["staff", "Manpower"], ["qr", "QR cards"]];
+var PRESETS = {
+  sup: { today: "V", attendance: "V", staff: "V", qr: "V" },
+  acc: { attendance: "V", salary: "V", statement: "V", advances: "E", bank: "E" },
+  hr: { today: "E", attendance: "E", salary: "E", statement: "E", advances: "E", bank: "E", staff: "E", qr: "E" }
+};
+S.users = {}; S.uform = null;
+function lvl(sec, l) {
+  var r = S.roles[l];
+  if (r === "hr") return "E";
+  if (r === "view") return sec === "today" || sec === "attendance" ? "V" : "";
+  if (r === "user") return (S.acc[l] || {})[sec] || "";
+  return "";
+}
+function seeSec(sec) { if (sec === "users") return ADMIN(); return logged().some(function (l) { return !!lvl(sec, l); }); }
+function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
+function ADMIN() { return logged().some(function (l) { return S.roles[l] === "hr"; }); }
+function READONLY() { return !SECS.some(function (s) { return canEd(s[0]); }); }
+function needUsers() {
+  var miss = logged().filter(function (l) { return S.roles[l] === "hr" && !S.users[l]; });
+  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_users" }).then(function (r) { S.users[l] = r.users; }, function (e) { S.warn[l] = e.message; }); }));
+}
+function allUsers() {
+  var by = {};
+  logged().forEach(function (l) { (S.users[l] || []).forEach(function (u) { var x = by[u.email] || (by[u.email] = { email: u.email, name: u.name, acc: u.acc, status: u.status, last: u.last, locs: [], at: [] }); x.at.push(l); if (u.last > x.last) x.last = u.last; }); });
+  return Object.keys(by).map(function (k) { var x = by[k]; x.locs = x.at.slice(); return x; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+}
+function accStr(o) { return SECS.filter(function (s) { return o[s[0]]; }).map(function (s) { return s[0] + ":" + o[s[0]]; }).join(","); }
+function vUsers() {
+  var list = allUsers(), f = S.uform;
+  var head = "<tr><th>User</th><th>Warehouses</th>" + SECS.map(function (s) { return '<th class="c2">' + s[1] + "</th>"; }).join("") + "<th>Status</th><th></th></tr>";
+  var rows = list.map(function (u) {
+    return '<tr class="nolink"><td><b>' + esc(u.name) + '</b><br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + "</span></td><td>" + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
+      SECS.map(function (s) { var a = u.acc[s[0]] || ""; return '<td class="c2"><span class="acc ' + (a || "N") + '">' + (a === "E" ? "Edit" : a === "V" ? "View" : "–") + "</span></td>"; }).join("") +
+      '<td><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span></td><td style="white-space:nowrap"><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button> <button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button> <button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></td></tr>';
+  }).join("");
+  return '<div class="vhead"><div><h1>Users &amp; access</h1><p>Give each person their own login. Pick the warehouses and the sections they can open, View or Edit. When you save a new user, the sheet emails them the link and their own PIN.</p></div><div class="tools"><button class="pri" data-act="u-new">+ Add user</button></div></div>' +
+    (f ? userForm(f) : "") +
+    '<div class="scroll"><table class="utab"><thead>' + head + "</thead><tbody>" + (rows || '<tr class="nolink"><td colspan="12">No users yet. Tap “+ Add user”.</td></tr>') + "</tbody></table></div>" +
+    '<p class="note">You log in with the HR PIN as the admin. Edit and View apply on the next page load; Turn off stops a login at once. The warehouse viewer PIN in Settings B23 still works until you clear that cell.</p>';
+}
+function userForm(f) {
+  var mx = SECS.map(function (s) { var a = f.acc[s[0]] || "N"; return '<span>' + s[1] + '</span><span class="useg" data-s="' + s[0] + '">' + [["N", "No access"], ["V", "View"], ["E", "Edit"]].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (a === o[0] ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>"; }).join("");
+  return '<section class="panel" id="up" style="margin-bottom:16px"><h2>' + (f.old ? "Edit " + esc(f.name) : "Add user") + '</h2><form id="uf"><div class="form" style="margin-bottom:8px"><label>Full name<input type="text" id="u_n" required value="' + esc(f.name) + '" style="width:200px"></label><label>Email<input type="email" id="u_e" required value="' + esc(f.email) + '"' + (f.old ? " readonly" : "") + ' style="width:240px"></label>' +
+    '<label>Warehouses<span style="display:flex;gap:14px;padding:6px 0">' + ["GGN", "KOL"].filter(function (l) { return S.roles[l] === "hr"; }).map(function (l) { return '<span style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" class="u_l" value="' + l + '"' + (f.locs.indexOf(l) >= 0 ? " checked" : "") + ">" + LOCN[l] + "</span>"; }).join("") + "</span></label></div>" +
+    '<div class="small" style="margin-bottom:6px">Quick start: <button type="button" class="ghost sm" data-pre="sup">Warehouse supervisor</button> <button type="button" class="ghost sm" data-pre="acc">Accounts / payroll</button> <button type="button" class="ghost sm" data-pre="hr">HR (full)</button> <button type="button" class="ghost sm" data-pre="none">Clear</button></div>' +
+    '<div class="umx">' + mx + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" type="submit">' + (f.old ? "Save changes" : "Save and email login") + '</button><button class="ghost" type="button" data-act="u-cancel">Cancel</button></div></form></section>';
+}
+function userFromView() { var f = S.uform; if (!f) return; if ($("#u_n")) f.name = $("#u_n").value; if ($("#u_e")) f.email = $("#u_e").value; f.locs = [].map.call(document.querySelectorAll(".u_l:checked"), function (x) { return x.value; }); }
+function onUsersClick(ev) {
+  var t = ev.target, f = S.uform;
+  var sb = t.closest && t.closest(".useg button"); if (sb && f) { userFromView(); var s = sb.parentNode.dataset.s; if (sb.dataset.v === "N") delete f.acc[s]; else f.acc[s] = sb.dataset.v; render(); return true; }
+  if (t.dataset && t.dataset.pre && f) { userFromView(); f.acc = Object.assign({}, PRESETS[t.dataset.pre] || {}); render(); return true; }
+  return false;
+}
+function userAct(a, el) {
+  var u = allUsers().filter(function (x) { return x.email === el.dataset.email; })[0];
+  if (a === "u-new") { S.uform = { old: null, name: "", email: "", locs: [], acc: Object.assign({}, PRESETS.sup) }; return render().then(function () { if ($("#u_n")) $("#u_n").focus(); }); }
+  if (a === "u-cancel") { S.uform = null; return render(); }
+  if (a === "u-edit") { S.uform = { old: u, name: u.name, email: u.email, locs: u.locs.slice(), acc: Object.assign({}, u.acc) }; return render().then(function () { $("#up").scrollIntoView({ block: "start" }); }); }
+  if (a === "u-state") return write(u.at[0], { api: "hr_userstate", email: u.email, status: u.status === "Active" ? "Off" : "Active" }, u.status === "Active" ? u.name + " is turned off. Their login stops now." : u.name + " can log in again.");
+  if (a === "u-pin") { if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: email new PIN"; el.className = "pri sm"; return; } return write(u.at[0], { api: "hr_resendpin", email: u.email }, "New PIN emailed to " + u.email); }
+}
+function saveUser(form) {
+  userFromView(); var f = S.uform;
+  if (!f.locs.length) return toast("Tick at least one warehouse.", true);
+  if (!Object.keys(f.acc).length) return toast("Give at least one section View or Edit.", true);
+  var old = f.old, newpin = !old || f.locs.some(function (l) { return old.at.indexOf(l) < 0; });
+  var handler = old && old.at.length ? old.at[0] : f.locs[0];
+  write(handler, { api: "hr_saveuser", email: f.email.trim(), name: f.name.trim(), locs: f.locs.join(","), acc: accStr(f.acc), newpin: newpin ? "1" : "" }, function (r) {
+    S.uform = null; return (r.emailed ? "Saved. Login PIN emailed to " + f.email.trim() : "Saved. New access applies on their next page load.") + (r.warn ? " (" + r.warn + ")" : "");
+  }, form);
+}
+function forgotPin() {
+  var em = ($("#lemail").value || "").trim();
+  if (!em) { $("#lerr").textContent = "Write your email first, then tap Forgot PIN."; $("#lemail").focus(); return; }
+  $("#lerr").textContent = "Sending…";
+  var ask = function (l) { return fetch(APIS[l] + "?api=hr_forgot&email=" + encodeURIComponent(em), { redirect: "follow" }).then(function (r) { return r.json(); }); };
+  ask("GGN").then(function (r) { return r.ok && !r.here ? ask("KOL") : r; }).then(function (r) {
+    $("#lerr").textContent = !r.ok ? (r.msg || r.error || "Could not send.") : r.wait ? "A PIN was emailed a few minutes ago. Check your inbox and spam folder." : "If this email has access, a new PIN has been emailed to it. Check your inbox and spam folder.";
+  }, function () { $("#lerr").textContent = "Could not reach the sheet. Check internet."; });
 }
 
 /* auto-update Today every 60 seconds */
