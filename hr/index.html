@@ -381,6 +381,23 @@ input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
   .lside{padding:28px 18px 40px;align-items:flex-start}
 }
 </style>
+<style id="kpi9">
+.kpi.kbtn{cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.kpi.kbtn:hover{transform:translateY(-2px);box-shadow:var(--sh2);border-color:color-mix(in srgb,var(--brand) 35%,var(--line))}
+.kpi.kbtn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.kgo{font-style:normal;font-size:11.5px;font-weight:700;color:var(--brand);margin-top:6px;opacity:.75;position:relative;z-index:1}
+.kpi.kbtn:hover .kgo{opacity:1}
+.drawer.wide{width:min(720px,100%)}
+.kbar{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
+.kbar input{width:100%;font:500 14px var(--f-body);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.kpills{display:flex;gap:6px;flex-wrap:wrap}
+.kp{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font:600 12.5px var(--f-body);cursor:pointer}
+.kp b{color:var(--ink);margin-left:2px}.kp.on{background:var(--brand);border-color:var(--brand);color:#fff}.kp.on b{color:#fff}
+.ktab td{vertical-align:middle}.ktab td.mono{font-family:var(--f-mono);font-size:12.5px}.ktab td.lt{color:var(--warn);font-weight:700}
+.ktab tbody tr{cursor:pointer}
+.drawer .av svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:560px){.ktab th:nth-child(2),.ktab td:nth-child(2){display:none}}
+</style>
 <style id="staff9">
 .drawer h3.dsec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -577,7 +594,7 @@ function filters(list) {
   return '<input type="search" id="q" placeholder="Search name or ID" value="' + esc(S.q) + '"><select id="dept"><option value="">All departments</option>' +
     Object.keys(depts).sort().map(function (d) { return "<option" + (d === S.dept ? " selected" : "") + ">" + esc(d) + "</option>"; }).join("") + "</select>";
 }
-function kpi(l, v, s, c) { return '<div class="kpi ' + c + '"><span>' + l + "</span><b>" + v + "</b><em>" + s + "</em></div>"; }
+function kpi(l, v, s, c, k) { return '<div class="kpi ' + c + (k ? ' kbtn" role="button" tabindex="0" data-act="kpi" data-k="' + k + '" title="Show the list' : "") + '"><span>' + l + "</span><b>" + v + "</b><em>" + s + "</em>" + (k ? '<i class="kgo">View list →</i>' : "") + "</div>"; }
 function locTag(e) { return S.loc === "ALL" ? " · " + LOCN[e.loc] : ""; }
 function activeOn(e, k) { return (!e.doj || e.doj <= k) && (!e.left || e.left >= k); }
 
@@ -585,26 +602,29 @@ function activeOn(e, k) { return (!e.doj || e.doj <= k) && (!e.left || e.left >=
 function vToday() {
   var L = locs().filter(function (l) { return S.today[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
   var T0 = S.today[L[0]], k = T0.date, wd = WD[pd(k).getDay()], now = T0.now;
-  var feed = [], inside = 0, late = 0, present = 0, onRoll = 0, off = 0, notIn = [], buckets = {};
+  var feed = [], inside = 0, late = 0, present = 0, onRoll = 0, off = 0, notIn = [], buckets = {}, KL = { roll: [], present: [], inside: [], late: [], notin: [], off: [] };
   L.forEach(function (l) {
     var T = S.today[l], corr = {}; T.corr.forEach(function (c) { corr[c.id] = c.code; });
     var by = {}, offd = {}; T.emps.forEach(function (e) { offd[e.id] = e.wo === wd || !!T.holiday; }); T.punches.forEach(function (p) { (by[p.id] = by[p.id] || []).push(p); feed.push({ p: p, loc: l, off: offd[p.id] }); });
     T.emps.forEach(function (e) {
       if (!activeOn(e, k)) return; onRoll++;
       var ps = (by[e.id] || []).sort(function (a, b) { return a.t < b.t ? -1 : 1; });
-      if (ps.length) { present++; var inn = ps[0].t; if (inn > LATE && e.wo !== wd && !T.holiday) late++; if (ps[ps.length - 1].type === "IN") inside++; var b = Math.floor(mins(inn) / 15) * 15; buckets[b] = (buckets[b] || 0) + 1; }
-      else if (e.wo === wd || T.holiday) off++;
-      else notIn.push({ e: e, code: corr[e.id] || "" });
+      var outs = ps.filter(function (x) { return x.type === "OUT"; }), r0 = { e: e, loc: l, inn: ps.length ? ps[0].t : "", out: outs.length ? outs[outs.length - 1].t : "", st: "" };
+      if (ps.length) { present++; var inn = ps[0].t, isLate = inn > LATE && e.wo !== wd && !T.holiday; if (isLate) late++; var isIn = ps[ps.length - 1].type === "IN"; if (isIn) inside++; var b = Math.floor(mins(inn) / 15) * 15; buckets[b] = (buckets[b] || 0) + 1;
+        r0.st = isIn ? "inside" : "out"; r0.late = isLate; r0.offw = e.wo === wd || !!T.holiday; KL.present.push(r0); if (isIn) KL.inside.push(r0); if (isLate) KL.late.push(r0); }
+      else if (e.wo === wd || T.holiday) { off++; r0.st = T.holiday ? "hol" : "wo"; KL.off.push(r0); }
+      else { notIn.push({ e: e, code: corr[e.id] || "" }); r0.st = corr[e.id] === "L" ? "leave" : "abs"; KL.notin.push(r0); }
+      KL.roll.push(r0);
     });
   });
-  feed.sort(function (a, b) { return a.p.t < b.p.t ? 1 : -1; });
+  feed.sort(function (a, b) { return a.p.t < b.p.t ? 1 : -1; }); S.kl = { lists: KL, date: k, now: now };
   var bs = []; for (var m = 8 * 60; m <= 10 * 60 + 30; m += 15) bs.push({ m: m, n: buckets[m] || 0 });
   var mx = Math.max.apply(null, bs.map(function (x) { return x.n; })), W = 560, H = 190, pl = 30, pb = 26, bw = (W - pl - 10) / bs.length, top = Math.max(5, Math.ceil(mx / 5) * 5);
   var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Arrivals by 15 minutes">' + [0, top / 2, top].map(function (t) { var y = H - pb - (t / top) * (H - pb - 12); return '<line class="gl" x1="' + pl + '" x2="' + (W - 6) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + t + "</text>"; }).join("") +
     bs.map(function (x, i) { var h = (x.n / top) * (H - pb - 12), X = pl + i * bw + 3; return '<rect class="b' + (hhmm(x.m) >= LATE ? " lt" : "") + '" x="' + X + '" y="' + (H - pb - h) + '" width="' + (bw - 6) + '" height="' + h + '" rx="3"><title>' + t12(hhmm(x.m)) + ": " + x.n + "</title></rect>" + (i % 2 === 0 ? '<text x="' + (X + (bw - 6) / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + hhmm(x.m) + "</text>" : ""); }).join("") + "</svg>";
   var offNote = T0.holiday ? "Holiday: " + esc(T0.holiday) + ". " : wd === "Sun" ? "Sunday is the week off. " : "";
   return '<div class="vhead"><div><h1>' + pd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + "</h1><p>" + offNote + "Shift 9:00 AM – 6:00 PM · gate scans as of " + t12(now) + '</p></div><div class="tools"><button class="ghost" data-act="reload-today">↻ Update</button></div></div>' +
-    '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? "Both locations" : LOCN[S.loc], "") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad") + "</div>" +
+    '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? "Both locations" : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" +
     '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
     '</section><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="panel chart"><h2>Arrivals by time</h2>' + svg + '<p class="note">Amber bars are arrivals after the 9:15 grace time.</p></section>' +
     '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (!canEd("attendance") ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>";
@@ -719,7 +739,7 @@ function editorRow(e, c, ed) {
 }
 function syncTimes() { var st = $("#edst").value, timed = st === "P" || st === "HD", keep = $("#edkeep"); if (keep) keep.parentNode.hidden = !timed; var useT = timed && !(keep && keep.checked); $("#edin").disabled = $("#edout").disabled = !useT; }
 function closeEmp() { openId = null; $("#layer").innerHTML = ""; }
-document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && openId) closeEmp(); });
+document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && openId) closeEmp(); if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && ev.target.classList.contains("kbtn")) { ev.preventDefault(); openKpi(ev.target.dataset.k); } });
 document.addEventListener("change", function (ev) { if (ev.target.id === "edkeep") syncTimes(); });
 $("#layer").addEventListener("click", function (ev) {
   var b = ev.target.closest("button"); if (!b || !openId) return;
@@ -762,6 +782,7 @@ function onViewClick(ev) {
   if (act) {
     var a = act.dataset.act;
     if (a === "reload-today") return reload("today");
+    if (a === "kpi") return openKpi(act.dataset.k);
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
     if (a === "carddone") { S.newCard = null; return render(); }
@@ -856,6 +877,34 @@ function vStaff() {
       if (S.leaving === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="leavef" class="form" style="margin:0"><b style="align-self:center">' + esc(e.name) + ' has left. Last working day:</b><input type="date" id="ldate" value="' + t + '" min="' + esc(e.doj || "") + '" required><input type="text" id="lnote" placeholder="Reason (optional)" style="width:180px"><button class="pri" type="submit">Confirm</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Their card stops working after this day. Past attendance and salary stay in the records, and this month is paid up to the last day.</p></td></tr>';
       return row;
     }).join("") + "</tbody></table></div>";
+}
+ICON.late = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/>';
+var KPIT = { roll: ["On roll", "Everyone working today, with their gate times."], present: ["Present", "Scanned IN today."], inside: ["Inside now", "Scanned IN and no OUT yet."], late: ["Late (after 9:15)", "First IN scan after the 9:15 grace time."], notin: ["Not in today", "No scan today. Tap a name to mark leave or add times."] };
+var STP = { inside: ["in", "Inside"], out: ["out", "Left for the day"], wo: ["wo", "Week off"], hol: ["wo", "Holiday"], leave: ["out", "Paid leave"], abs: ["abs", "No scan"] };
+function kRows(list, q) {
+  q = (q || "").toLowerCase();
+  var rows = list.filter(function (r) { return !q || (r.e.name + " " + r.e.id + " " + r.e.dept + " " + r.e.role).toLowerCase().indexOf(q) >= 0; });
+  if (!rows.length) return '<p class="empty">Nobody here.</p>';
+  return '<div class="scroll"><table class="ktab"><thead><tr><th>Name</th><th>Dept · Designation</th><th>IN</th><th>OUT</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) {
+    var s = STP[r.st] || ["wo", "—"];
+    return '<tr data-kid="' + esc(r.e.id) + '"><td><b>' + esc(r.e.name) + '</b><br><span class="id">' + esc(r.e.id) + (S.loc === "ALL" ? " · " + LOCN[r.loc] : "") + "</span></td><td>" + esc(r.e.dept || "—") + '<br><span class="small">' + esc(r.e.role || "") + "</span></td>" +
+      '<td class="mono' + (r.late ? " lt" : "") + '">' + (r.inn || "—") + '</td><td class="mono">' + (r.out || "—") + '</td><td><span class="pill ' + s[0] + '">' + s[1] + "</span>" + (r.late ? ' <span class="pill late">Late</span>' : "") + "</td></tr>";
+  }).join("") + "</tbody></table></div>";
+}
+function openKpi(k) {
+  if (!S.kl || !KPIT[k]) return;
+  var L = S.kl.lists, list = L[k].slice().sort(function (a, b) { return (a.inn || "99") < (b.inn || "99") ? -1 : (a.inn || "99") > (b.inn || "99") ? 1 : a.e.name.localeCompare(b.e.name); });
+  openId = "kpi:" + k;
+  var extra = k === "notin" && L.off.length ? '<h3 class="dsec">On week off / holiday (' + L.off.length + ")</h3>" + kRows(L.off) : "";
+  drawer(KPIT[k][0] + " · " + list.length, KPIT[k][1] + " " + pd(S.kl.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", as of " + t12(S.kl.now) + ".",
+    '<div class="kbar"><input type="search" id="kq" placeholder="Search name, ID or department"><div class="kpills">' + ["roll", "present", "inside", "late", "notin"].map(function (x) { return '<button type="button" class="kp' + (x === k ? " on" : "") + '" data-kk="' + x + '">' + KPIT[x][0].replace(" (after 9:15)", "") + " <b>" + L[x].length + "</b></button>"; }).join("") + "</div></div>" +
+    '<div id="klist">' + kRows(list) + "</div>" + extra + '<p class="note">Tap a person to see their days this month.</p>');
+  $(".drawer").classList.add("wide"); $(".drawer .av").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[{ roll: "staff", present: "attendance", inside: "today", late: "late", notin: "users" }[k]] + "</svg>";
+  $("#kq").oninput = function () { $("#klist").innerHTML = kRows(list, this.value); };
+  $(".drawer").addEventListener("click", function (ev) {
+    var kb = ev.target.closest("[data-kk]"); if (kb) return openKpi(kb.dataset.kk);
+    var tr = ev.target.closest("tr[data-kid]"); if (tr) { var id = tr.dataset.kid; closeEmp(); openEmp(id, S.kl.date); }
+  });
 }
 var WOD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dlist(id, key, loc) { var o = {}; emps(S.mon).forEach(function (x) { if (x[key] && (!loc || x.loc === loc)) o[x[key]] = 1; }); return '<datalist id="' + id + '">' + Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist>"; }
