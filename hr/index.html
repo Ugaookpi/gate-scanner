@@ -172,6 +172,7 @@ tr.gone td{color:var(--muted)}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .vo{background:#fff;color:var(--brand);border-radius:4px;padding:0 5px;font-weight:700}
+.hbtn .spin.sm{width:11px;height:11px;border-width:2px;border-color:rgba(255,255,255,.4);border-top-color:#fff;margin:0 6px -1px 0;display:inline-block}
 .hbtn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 10px;font:600 12.5px var(--f-body);cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
 .small{font-size:12px;color:var(--muted)}
@@ -262,9 +263,28 @@ function need(view) {
     return (view === "today" ? call(l, { api: "hr_today" }) : call(l, { api: "hr_month", month: S.month })).then(function (r) {
       r.emps.forEach(function (e) { e.loc = l; }); if (view === "today") S.today[l] = r; else { S.mon[l] = r; if (VIEW()) S.month = r.month; } delete S.warn[l];
     }, function (e) { S.warn[l] = e.message; });
-  }));
+  })).then(saveCache);
 }
 function reload(view) { locs().forEach(function (l) { if (view !== "month") delete S.today[l]; if (view !== "today") delete S.mon[l]; }); return render(); }
+/* keep the last data on this device so the page opens instantly, then update quietly */
+function saveCache() { try { var c = {}; logged().forEach(function (l) { c[l] = { key: S.keys[l], today: S.today[l] || null, mon: S.mon[l] || null }; }); localStorage.setItem("ugaooHRc", JSON.stringify(c)); } catch (e) {} }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem("ugaooHRc") || "{}"); logged().forEach(function (l) { var x = c[l]; if (!x || x.key !== S.keys[l]) return; if (x.today && !S.today[l]) S.today[l] = x.today; if (x.mon && !S.mon[l]) S.mon[l] = x.mon; }); } catch (e) {} }
+function syncMark(on) { var b = $("#refresh"); if (b) { b.disabled = on; b.innerHTML = on ? '<span class="spin sm"></span>Updating' : "↻ Refresh"; } }
+var syncing = false;
+function quiet(view) {
+  if (syncing || S.busy) return Promise.resolve(); syncing = true; syncMark(true);
+  var L = locs(), v0 = cur();
+  return Promise.all(L.map(function (l) {
+    return (view === "today" ? call(l, { api: "hr_today" }) : call(l, { api: "hr_month", month: S.month })).then(function (r) {
+      r.emps.forEach(function (e) { e.loc = l; }); if (view === "today") S.today[l] = r; else { S.mon[l] = r; if (VIEW()) S.month = r.month; } delete S.warn[l];
+    }, function (e) { S.warn[l] = e.message; });
+  })).then(function () {
+    syncing = false; syncMark(false); saveCache();
+    if (!logged().length) return showLogin("Please log in again.");
+    var busyForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("#view form");
+    if (cur() === v0 && !busyForm && !S.leaving && !S.newCard) return render();
+  });
+}
 function emps(src) { var out = []; locs().forEach(function (l) { if (src[l]) out = out.concat(src[l].emps); }); return out; }
 function filt(list) { return list.filter(function (e) { return (!S.dept || e.dept === S.dept) && (!S.q || (e.name + " " + e.id).toLowerCase().indexOf(S.q.toLowerCase()) >= 0); }); }
 function find(id) { var e = null; emps(S.mon).concat(emps(S.today)).forEach(function (x) { if (x.id === id && !e) e = x; }); return e; }
@@ -272,6 +292,7 @@ function find(id) { var e = null; emps(S.mon).concat(emps(S.today)).forEach(func
 /* =================== shell =================== */
 function boot() {
   if (!logged().length) return showLogin();
+  loadCache();
   if (S.loc !== "ALL" && !S.keys[S.loc]) S.loc = "ALL";
   var mo = [], d = new Date(); d.setDate(1);
   for (var i = 0; i < 7; i++) { var k = isoD(d).slice(0, 7); mo.push('<option value="' + k + '">' + d.toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</option>"); d.setMonth(d.getMonth() - 1); }
@@ -284,10 +305,11 @@ function boot() {
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; render(); };
-  $("#refresh").onclick = function () { reload(); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; saveLocal(); showLogin("Logged out."); };
+  $("#refresh").onclick = function () { quiet(cur() === "today" ? "today" : "month"); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.today = {}; S.mon = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); } catch (e) {} showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
-  render();
+  var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
+  render(); if (had) quiet(cur() === "today" ? "today" : "month");
 }
 var VIEWS = { today: vToday, attendance: vAttendance, salary: vSalary, advances: vAdvances, staff: vStaff };
 function cur() { var h = location.hash.replace("#", ""); return VIEWS[h] && (!VIEW() || h === "today" || h === "attendance") ? h : "today"; }
@@ -532,7 +554,7 @@ function wire(hadQ) {
 }
 
 /* auto-update Today every 60 seconds */
-setInterval(function () { if (cur() === "today" && !openId && !S.busy && $("#view") && document.visibilityState === "visible") { locs().forEach(function (l) { delete S.today[l]; }); render(); } }, 60000);
+setInterval(function () { if (cur() === "today" && !openId && !S.busy && $("#view") && document.visibilityState === "visible") quiet("today"); }, 60000);
 boot();
 </script>
 
