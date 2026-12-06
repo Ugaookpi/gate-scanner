@@ -758,7 +758,7 @@ function cellOf(e, M, k, cm) {
   var code = st;
   var hrA = cm && cm[e.id + "|" + date] && cm[e.id + "|" + date].code === "A";
   if ((st === "P" || st === "HD") && off) code = "WW";
-  else if ((!st || (st === "A" && !hrA)) && off && activeOn(e, date) && date <= M.today) code = hol ? "H" : "WO";
+  else if (!st && off && activeOn(e, date) && date <= M.today) code = hol ? "H" : "WO";
   return { date: date, code: code, st: st, inn: d.inn[k], out: d.out[k], ot: d.ot[k], hol: hol, off: off, late: st === "P" && d.inn[k] > LATE && !off };
 }
 function corrMap() { var m = {}; locs().forEach(function (l) { if (S.mon[l]) S.mon[l].corr.forEach(function (c) { m[c.id + "|" + c.date] = c; }); }); return m; }
