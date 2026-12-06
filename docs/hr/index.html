@@ -381,6 +381,23 @@ input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
   .lside{padding:28px 18px 40px;align-items:flex-start}
 }
 </style>
+<style id="staff9">
+.drawer h3.dsec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}.fl.w{grid-column:1/-1}
+.fl input,.fl select{width:100%;font:500 14px var(--f-body);padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.fl input:disabled,.fl select:disabled{background:var(--sunk);color:var(--ink);opacity:1}
+.dbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.stat{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--ok-soft);border-radius:12px;padding:12px 14px}
+.stat b{display:block;color:var(--ok)}.stat span{font-size:12.5px;color:var(--muted)}
+.stat.left{background:var(--bad-soft)}.stat.left b{color:var(--bad)}
+.lvf{margin-top:12px}.lvf .ghost{margin-top:10px}
+button.ghost.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}button.ghost.danger:hover{background:var(--bad-soft);color:var(--bad)}
+.av.big{width:44px;height:44px;font-size:15px}
+th.act,td.act{position:sticky;right:0;background:var(--surface);box-shadow:-10px 0 12px -10px rgba(16,27,21,.18)}
+th.act{background:var(--sunk)}
+@media (max-width:560px){.fgrid{grid-template-columns:1fr}}
+</style>
 <div id="app"></div>
 <div id="layer"></div>
 
@@ -706,15 +723,19 @@ document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && 
 document.addEventListener("change", function (ev) { if (ev.target.id === "edkeep") syncTimes(); });
 $("#layer").addEventListener("click", function (ev) {
   var b = ev.target.closest("button"); if (!b || !openId) return;
+  if (b.dataset.rejoin) { var e9 = find(b.dataset.rejoin); return write(e9.loc, { api: "hr_left", id: e9.id, date: "" }, e9.name + " is working again", null, function () { openDetails(e9.id); }); }
   if (b.dataset.goto) { closeEmp(); location.hash = b.dataset.goto; S.accForm = { loc: S.loc === "ALL" ? locs()[0] : S.loc, aid: "" }; return; }
   if (b.dataset.edit) openEmp(openId, b.dataset.edit); else if (b.dataset.cancel) openEmp(openId);
 });
 $("#layer").addEventListener("submit", function (ev) {
   if (ev.target.id === "detf" || ev.target.id === "linkf") {
     ev.preventDefault(); var e0 = find(ev.target.dataset.id), f0 = ev.target;
-    if (f0.id === "detf") return write(e0.loc, { api: "hr_setemp", id: e0.id, father: $("#dfa").value, mobile: $("#dmo").value, aadhaar: $("#daa").value, addr: $("#dad").value }, "Details saved in " + LOCN[e0.loc] + " sheet", f0, function () { if (openId === "det:" + e0.id) openDetails(e0.id); });
+    if (f0.id === "detf") return write(e0.loc, Object.assign({ api: "hr_setemp", id: e0.id, core: "1" }, staffVals("d")), function (r) { return r.v ? "Saved in " + LOCN[e0.loc] + " sheet" : "Personal details saved. To save name, salary or joining date, paste the v9 code in the sheet."; }, f0, function () { if (openId === "det:" + e0.id) openDetails(e0.id); });
     return write(e0.loc, { api: "hr_link", id: e0.id, aid: $("#dacc").value }, "Salary account saved", f0, function () { needBank().then(function () { if (openId === "det:" + e0.id) openDetails(e0.id); }); });
   }
+  if (ev.target.id === "lvf") { ev.preventDefault(); var e2 = find(ev.target.dataset.id); return write(e2.loc, { api: "hr_left", id: e2.id, date: $("#lvd").value, reason: $("#lvn").value }, e2.name + " marked as left", ev.target, function () { openDetails(e2.id); }); }
+  if (ev.target.id === "addsf") { ev.preventDefault(); var l3 = $("#nsloc").value, v3 = staffVals("ns");
+    return write(l3, Object.assign({ api: "hr_addemp" }, v3), function (r) { S.newCard = { loc: l3, id: r.id, name: v3.name, dept: v3.dept, role: v3.role }; return v3.name + " added as " + r.id; }, ev.target, function () { closeEmp(); window.scrollTo(0, 0); }); }
   if (ev.target.id !== "edf") return; ev.preventDefault();
   var e = find(openId), date = ev.target.dataset.date, code = $("#edst").value, reason = $("#ednote").value.trim();
   if (!reason) { toast("Write a reason for the change", true); $("#ednote").focus(); return; }
@@ -742,7 +763,7 @@ function onViewClick(ev) {
     var a = act.dataset.act;
     if (a === "reload-today") return reload("today");
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
-    if (a === "addstaff") { S.addStaff = !S.addStaff; S.newCard = null; return render().then(function () { if ($("#nname")) $("#nname").focus(); }); }
+    if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
     if (a === "carddone") { S.newCard = null; return render(); }
     if (a === "leave") { S.leaving = act.dataset.who; return render().then(function () { if ($("#ldate")) $("#ldate").focus(); }); }
     if (a === "cancel") { S.leaving = null; return render(); }
@@ -762,6 +783,7 @@ function onViewClick(ev) {
   }
   if (ev.target.closest("form,.nolink,#addp,.idcard")) return;
   var t = ev.target.closest("[data-id]"), c = ev.target.closest("[data-date]");
+  if (t && cur() === "staff") return openDetails(t.dataset.id);
   if (t) openEmp(t.dataset.id, c ? c.dataset.date : null);
 }
 function wire(hadQ) {
@@ -822,32 +844,64 @@ function vStaff() {
   if (ent.length > 8) { var o = { GGN: 0, KOL: 0 }; ent.slice(7).forEach(function (x) { o.GGN += x[1].GGN; o.KOL += x[1].KOL; }); ent = ent.slice(0, 7).concat([["Others (" + (ent.length - 7) + ")", o]]); }
   var mx = Math.max.apply(null, ent.map(function (x) { return x[1].GGN + x[1].KOL; }).concat([1]));
   var bars = ent.map(function (x) { var c = x[1]; return '<div class="rw"><span>' + esc(x[0]) + '</span><div class="track" title="Gurgaon ' + c.GGN + ", Kolkata " + c.KOL + '"><i style="width:' + c.GGN / mx * 100 + '%;background:#0B6B3A"></i><i style="width:' + c.KOL / mx * 100 + '%;background:#7FB98F"></i></div><b class="n">' + (c.GGN + c.KOL) + "</b></div>"; }).join("");
-  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap Details to add mobile, father/husband name, Aadhaar, address and salary account.</p></div><div class="tools">' + filters(all) + "</div></div>" +
+  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to edit their details or mark them as left.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + (S.newCard ? cardHtml(S.newCard) : "") +
     '<div class="kpis">' + kpi("Working staff", work.length, S.loc === "ALL" ? "Gurgaon " + work.filter(function (e) { return e.loc === "GGN"; }).length + " · Kolkata " + work.filter(function (e) { return e.loc === "KOL"; }).length : LOCN[S.loc], "") + kpi("Joined in " + mname(true), joined, "", "ok") + kpi("Left in " + mname(true), left, "", left ? "bad" : "") + kpi("Monthly salary bill", inr(bill), "fixed salary, before OT", "") + kpi("Details missing", missing, "no mobile or no salary account", missing ? "warn" : "") + "</div>" +
     '<section class="panel" style="margin-bottom:16px"><h2>Working staff by department</h2><div class="rows">' + bars + '</div><div class="legend2"><span><i style="background:#0B6B3A"></i>Gurgaon</span><span><i style="background:#7FB98F"></i>Kolkata</span></div></section>' +
-    '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th></th></tr></thead><tbody>' +
+    '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
     list.map(function (e) {
       var a = accOf(e), shared = a && all.filter(function (x) { return x.loc === e.loc && x.aid === e.aid && !x.left; }).length > 1;
       var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><b>" + esc(e.name) + "</b></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + inr(e.sal) + "</td><td>" + fd(e.doj) + "</td><td>" +
-        (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n" style="white-space:nowrap">' + (!canEd("staff", e.loc) ? "" : '<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">Details</button> ' +
+        (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n act" style="white-space:nowrap">' + (!canEd("staff", e.loc) ? '<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">View</button>' : '<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">✎ Edit</button> ' +
         (e.left ? '<button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : '<button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + "</td></tr>";
       if (S.leaving === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="leavef" class="form" style="margin:0"><b style="align-self:center">' + esc(e.name) + ' has left. Last working day:</b><input type="date" id="ldate" value="' + t + '" min="' + esc(e.doj || "") + '" required><input type="text" id="lnote" placeholder="Reason (optional)" style="width:180px"><button class="pri" type="submit">Confirm</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Their card stops working after this day. Past attendance and salary stay in the records, and this month is paid up to the last day.</p></td></tr>';
       return row;
     }).join("") + "</tbody></table></div>";
 }
+var WOD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function dlist(id, key, loc) { var o = {}; emps(S.mon).forEach(function (x) { if (x[key] && (!loc || x.loc === loc)) o[x[key]] = 1; }); return '<datalist id="' + id + '">' + Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist>"; }
+function fl(lab, inner, wide) { return '<label class="fl' + (wide ? " w" : "") + '"><span>' + lab + "</span>" + inner + "</label>"; }
+function staffFields(e, pre) {
+  e = e || {}; var t = isoD(new Date());
+  return '<h3 class="dsec">Job details</h3><div class="fgrid">' +
+    fl("Full name *", '<input type="text" id="' + pre + 'nm" required value="' + esc(e.name || "") + '">', 1) +
+    fl("Department", '<input type="text" id="' + pre + 'dp" list="dl_dept" value="' + esc(e.dept || "") + '" placeholder="e.g. B2B">') +
+    fl("Designation", '<input type="text" id="' + pre + 'rl" list="dl_role" value="' + esc(e.role || "") + '" placeholder="e.g. Packer">') +
+    fl("Monthly salary (₹) *", '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
+    fl("Date of joining *", '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
+    fl("Weekly off", '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
+    '</div><h3 class="dsec">Personal details</h3><div class="fgrid">' +
+    fl("Father / husband name", '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
+    fl("Mobile (10 digits)", '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
+    fl("Aadhaar (12 digits)", '<input type="text" id="' + pre + 'aa" inputmode="numeric" maxlength="14" value="' + esc(e.aadhaar || "") + '">') +
+    fl("Address", '<input type="text" id="' + pre + 'ad" value="' + esc(e.addr || "") + '">', 1) + "</div>" + dlist("dl_dept", "dept") + dlist("dl_role", "role");
+}
+function staffVals(pre) { return { name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim() }; }
+function drawer(title, sub, body) {
+  $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="dhead"><span class="av big">' + esc(ini(title)) + '</span><div><h2>' + esc(title) + "</h2><p>" + sub + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' + body + "</aside>";
+  $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
+}
+function openAddStaff() {
+  var ls = locs().filter(function (l) { return canEd("staff", l); }); if (!ls.length) return;
+  openId = "add";
+  drawer("Add new staff", "Saved in the Employees tab. The next Emp ID is given automatically.",
+    '<form id="addsf">' + (ls.length > 1 ? '<div class="fgrid">' + fl("Warehouse *", '<select id="nsloc">' + ls.map(function (l) { return '<option value="' + l + '"' + (S.loc === l ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select>", 1) + "</div>" : '<input type="hidden" id="nsloc" value="' + ls[0] + '">') +
+    staffFields(null, "ns") + '<div class="dbtns"><button class="pri" type="submit">Add staff and make QR card</button><button class="ghost" type="button" id="xcancel">Cancel</button></div></form>');
+  $("#xcancel").onclick = closeEmp; $("#nsnm").focus();
+}
 function openDetails(id) {
   var e = find(id); if (!e) return;
   openId = "det:" + id;
-  var accts = S.bank[e.loc] || [];
-  $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(e.name) + ' details"><div class="dhead"><img src="' + LOGO + '" alt="" style="width:40px;height:40px;border-radius:50%"><div><h2>' + esc(e.name) + "</h2><p>" + esc(e.id) + " · " + esc(e.role) + " · " + esc(e.dept) + " · " + LOCN[e.loc] + " · joined " + fd(e.doj) + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' +
-    '<form id="detf" data-id="' + esc(e.id) + '"><h2>Staff details</h2><div class="form" style="flex-direction:column;align-items:stretch">' +
-    '<label>Father / husband name<input type="text" id="dfa" value="' + esc(e.father) + '"></label><label>Mobile (10 digits)<input type="tel" id="dmo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile) + '"></label>' +
-    '<label>Aadhaar (12 digits)<input type="text" id="daa" inputmode="numeric" maxlength="14" value="' + esc(e.aadhaar) + '"></label><label>Address<input type="text" id="dad" value="' + esc(e.addr) + '"></label></div>' +
-    '<button class="pri" type="submit">Save details to sheet</button></form>' +
-    '<form id="linkf" data-id="' + esc(e.id) + '" style="margin-top:22px"><h2>Salary paid to</h2><div class="form" style="flex-direction:column;align-items:stretch"><label>Bank account<select id="dacc"><option value="">Not set</option>' +
+  var ed = canEd("staff", e.loc), accts = S.bank[e.loc] || [], t = isoD(new Date());
+  var status = e.left
+    ? '<div class="stat left"><div><b>Left</b><span>Last working day ' + fd(e.left) + '</span></div>' + (ed ? '<button class="ghost" type="button" data-rejoin="' + esc(e.id) + '">Mark as working again</button>' : "") + "</div>"
+    : '<div class="stat"><div><b>Working</b><span>Joined ' + fd(e.doj) + "</span></div></div>" + (!ed ? "" : '<form id="lvf" data-id="' + esc(e.id) + '" class="lvf"><div class="fgrid">' + fl("Last working day", '<input type="date" id="lvd" value="' + t + '" min="' + esc(e.doj || "") + '" required>') + fl("Reason (optional)", '<input type="text" id="lvn" placeholder="e.g. Resigned">') + '</div><button class="ghost danger" type="submit">Mark as left</button><p class="note">Their QR card stops working after this day. Past attendance and salary stay in the records.</p></form>');
+  drawer(e.name, esc(e.id) + " · " + esc(e.role || "—") + " · " + esc(e.dept || "—") + " · " + LOCN[e.loc],
+    '<h3 class="dsec">Status</h3>' + status +
+    '<form id="detf" data-id="' + esc(e.id) + '">' + staffFields(e, "d") + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save changes</button></div><p class="note">A salary change applies to the whole month in the salary sheet.</p>' : "") + "</form>" +
+    '<form id="linkf" data-id="' + esc(e.id) + '"><h3 class="dsec">Salary paid to</h3><div class="fgrid">' + fl("Bank account", '<select id="dacc"><option value="">Not set</option>' +
     accts.map(function (a) { return '<option value="' + esc(a.aid) + '"' + (a.aid === e.aid ? " selected" : "") + ">" + esc(a.holder) + " · " + esc(a.bank) + " ··" + esc(a.ac.slice(-4)) + " (" + esc(a.aid) + ")</option>"; }).join("") +
-    '</select></label></div><button class="pri" type="submit">Save account</button> <button class="ghost" type="button" data-goto="bank">Add a new bank account</button><p class="note">Several staff can be paid into one account (contractor or family). Their pay is added together in the Club Salary sheet of the statement.</p></form></aside>';
-  $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
+    "</select>", 1) + "</div>" + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save account</button><button class="ghost" type="button" data-goto="bank">Add a new bank account</button></div>' : "") + '<p class="note">Several staff can be paid into one account (contractor or family). Their pay is added together in the Club Salary sheet of the statement.</p></form>');
+  if (!ed) document.querySelectorAll(".drawer input,.drawer select").forEach(function (x) { x.disabled = true; });
 }
 
 /* ---------- Bank details ---------- */
