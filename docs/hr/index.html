@@ -381,6 +381,21 @@ input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
   .lside{padding:28px 18px 40px;align-items:flex-start}
 }
 </style>
+<style id="adv10">
+.seg2{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:var(--sh)}
+.seg2 button{border:0;background:transparent;color:var(--muted);font:600 12.5px var(--f-body);padding:6px 12px;border-radius:999px;cursor:pointer}
+.seg2 button b{color:var(--ink);margin-left:2px}.seg2 button.on{background:var(--brand);color:#fff}.seg2 button.on b{color:#fff}
+.advt td.ok{color:var(--ok);font-weight:600}.advt tbody tr{cursor:pointer}
+.atiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.atiles div{background:var(--sunk);border-radius:12px;padding:10px 12px}.atiles span{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.atiles b{font-size:20px;font-weight:800}.atiles .ok b{color:var(--ok)}.atiles .bad b{color:var(--bad)}
+.sched{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sm{border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
+.sm span{font-size:12px;color:var(--muted);font-weight:600}.sm b{font-size:16px}.sm i{font-style:normal;font-size:11.5px;font-weight:700}
+.sm.done{background:var(--ok-soft);border-color:transparent}.sm.done i{color:var(--ok)}
+.sm.now{background:var(--warn-soft);border-color:var(--warn)}.sm.now i{color:var(--warn)}.sm.next i{color:var(--muted)}
+#advf input[type=month],#ed_f{font:500 13px var(--f-body);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+</style>
 <style id="hol10">
 .hstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:10px 14px;margin-bottom:14px;box-shadow:var(--sh);font-size:13px}
 .hstrip>b{color:var(--gold);margin-right:4px}
@@ -808,19 +823,52 @@ function vSalary() {
 }
 
 /* =================== ADVANCES =================== */
+function addMon(m, n) { var y = +m.slice(0, 4), mo = +m.slice(5) - 1 + n; y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return y + "-" + String(mo + 1).padStart(2, "0"); }
+function monL(m) { return pd(m + "-01").toLocaleString("en-GB", { month: "short", year: "numeric" }); }
+/* recovery plan: from the start month (or month given), cut "per month" until the amount is paid back */
+function advPlan(a) {
+  var per = a.per || a.amt, m = (a.from || a.date).slice(0, 7), left = a.amt, out = [], cm = thisMonth();
+  while (left > 0.5 && out.length < 120) { var c = Math.min(per, left); out.push({ m: m, amt: c, st: m < cm ? "done" : m === cm ? "now" : "next" }); left -= c; m = addMon(m, 1); }
+  var rec = 0, pend = 0; out.forEach(function (x) { if (x.st === "done") rec += x.amt; else pend += x.amt; });
+  var nx = out.filter(function (x) { return x.st !== "done"; })[0];
+  return { list: out, rec: rec, pend: pend, next: nx, last: out[out.length - 1], status: !pend ? "rec" : out[0].m > cm ? "later" : "pend" };
+}
+function advName(l, a) { if (a.name) return a.name; var e = ((S.mon[l] || {}).emps || []).filter(function (x) { return x.id === a.id; })[0]; return e ? e.name : ""; }
+function advStatus(P) {
+  if (P.status === "rec") return '<span class="pill in">Recovered</span><br><span class="small">Last cut ' + monL(P.last.m) + "</span>";
+  var left = P.list.filter(function (x) { return x.st !== "done"; }).length;
+  return '<span class="pill ' + (P.status === "later" ? "out" : "late") + '">' + (P.status === "later" ? "Starts " + monL(P.next.m) : "Pending") + '</span><br><span class="small">Next cut ' + monL(P.next.m) + " · " + inr(P.next.amt) + (left > 1 ? " · " + left + " months, ends " + monL(P.last.m) : "") + "</span>";
+}
 function vAdvances() {
   var L = locs().filter(function (l) { return S.mon[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
-  var list = [], tot = 0, bal = 0, cut = 0;
-  L.forEach(function (l) { S.mon[l].adv.forEach(function (a) { list.push(Object.assign({ loc: l }, a)); tot += a.amt; bal += Number(a.balance) || 0; cut += a.thisMonth; }); });
+  var list = [], tot = 0, rec = 0, pend = 0, cut = 0, q = (S.aq || "").toLowerCase(), fs = S.af || "all";
+  L.forEach(function (l) { S.mon[l].adv.forEach(function (a) { var x = Object.assign({ loc: l }, a); x.name = advName(l, a); x.P = advPlan(x); list.push(x); tot += a.amt; rec += x.P.rec; pend += x.P.pend; cut += a.thisMonth; }); });
   list.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var cnt = { all: list.length, pend: 0, rec: 0 }; list.forEach(function (x) { if (x.P.status === "rec") cnt.rec++; else cnt.pend++; });
+  var shown = list.filter(function (x) { return (fs === "all" || (fs === "rec" ? x.P.status === "rec" : x.P.status !== "rec")) && (!q || (x.name + " " + x.id).toLowerCase().indexOf(q) >= 0); });
   var opts = emps(S.mon).filter(function (e) { return !e.left; }).map(function (e) { return '<option value="' + e.loc + "|" + esc(e.id) + '">' + esc(e.id) + " · " + esc(e.name) + "</option>"; }).join("");
-  var t = isoD(new Date());
-  return '<div class="vhead"><div><h1>Advances</h1><p>Each advance is cut from Net pay every month until it is paid back. Saved in the Advances tab.</p></div></div>' +
-    '<div class="kpis">' + kpi("Advances given", inr(tot), list.length + " entries", "") + kpi("Cut this month", inr(cut), "In this month's salary", "warn") + kpi("Still to recover", inr(bal), "After this month", "") + "</div>" +
-    (!canEd("advances") ? '' : '<section class="panel" style="margin-bottom:16px"><h2>Give an advance</h2><form class="form" id="advf"><label>Staff<select id="aid" required>' + opts + '</select></label><label>Date given<input type="date" id="adate" value="' + t + '" required></label><label>Amount ₹<input type="number" id="aamt" min="100" step="100" required style="width:110px"></label><label>Cut per month ₹<input type="number" id="aper" min="0" step="100" placeholder="All at once" style="width:120px"></label><label>Start cutting from<input type="month" id="afrom" style="width:150px"></label><label>Reason<input type="text" id="anote" placeholder="e.g. Medical" style="width:150px"></label><button class="pri" type="submit">Save advance</button></form><p class="note" style="margin:0">Leave "Cut per month" empty to take it all in one month. Leave "Start cutting from" empty to start in the month it was given.</p></section>') +
-    '<div class="scroll"><table><thead><tr><th>Date</th><th>Staff</th><th class="n">Amount</th><th class="n">Cut per month</th><th class="n">This month</th><th class="n">Balance</th><th>Reason</th></tr></thead><tbody>' +
-    (list.map(function (a) { return '<tr data-id="' + esc(a.id) + '"><td>' + fd(a.date) + "</td><td><b>" + esc(a.name) + '</b><br><span class="id">' + esc(a.id) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + '</span></td><td class="n">' + inr(a.amt) + '</td><td class="n">' + (a.per ? inr(a.per) : "All") + '</td><td class="n">' + (a.thisMonth ? inr(a.thisMonth) : "–") + '</td><td class="n">' + (a.balance === "" ? "" : inr(a.balance)) + "</td><td>" + esc(a.note) + "</td></tr>"; }).join("") || '<tr class="nolink"><td colspan="7">No advances yet.</td></tr>') + "</tbody></table></div>" +
-    '<p class="note">To change or delete an advance, edit the Advances tab in the sheet. Wrong entry just now? Undo it from the change log on the Attendance tab.</p>';
+  var t = isoD(new Date()), ed = canEd("advances");
+  return '<div class="vhead"><div><h1>Advances</h1><p>Each advance is cut from Net pay every month until it is paid back. Tap an advance to see its month-by-month plan' + (ed ? " or edit it" : "") + '.</p></div><div class="tools"><input type="search" id="aq" placeholder="Search name or ID" value="' + esc(S.aq || "") + '"><div class="seg2">' + [["all", "All"], ["pend", "Pending"], ["rec", "Recovered"]].map(function (f) { return '<button data-act="adv-f" data-f="' + f[0] + '"' + (fs === f[0] ? ' class="on"' : "") + ">" + f[1] + " <b>" + cnt[f[0]] + "</b></button>"; }).join("") + "</div></div></div>" +
+    '<div class="kpis">' + kpi("Advances given", inr(tot), list.length + " entries", "") + kpi("Recovered", inr(rec), "Cut in earlier months", "ok") + kpi("Pending", inr(pend), "Still to cut, incl. this month", "bad") + kpi("Cut this month", inr(cut), "In " + mname(true) + " salary", "warn") + "</div>" +
+    (!ed ? '' : '<section class="panel" style="margin-bottom:16px"><h2>Give an advance</h2><form class="form" id="advf"><label>Staff<select id="aid" required>' + opts + '</select></label><label>Date given<input type="date" id="adate" value="' + t + '" required></label><label>Amount ₹<input type="number" id="aamt" min="100" step="100" required style="width:110px"></label><label>Cut per month ₹<input type="number" id="aper" min="0" step="100" placeholder="All at once" style="width:120px"></label><label>Start cutting from<input type="month" id="afrom"></label><label>Reason<input type="text" id="anote" placeholder="e.g. Medical" style="width:160px"></label><button class="pri" type="submit">Save advance</button></form><p class="note" style="margin:0">Leave “Cut per month” empty to cut the full amount in one month. Leave “Start cutting from” empty to start in the month it is given.</p></section>') +
+    '<div class="scroll"><table class="advt"><thead><tr><th>Date</th><th>Staff</th><th class="n">Amount</th><th class="n">Cut / month</th><th class="n">Recovered</th><th class="n">Pending</th><th>Status · next cut</th><th>Reason</th></tr></thead><tbody>' +
+    (shown.map(function (a) { return '<tr data-adv="' + a.loc + "|" + a.row + '"><td>' + fd(a.date) + "</td><td><b>" + esc(a.name) + '</b><br><span class="id">' + esc(a.id) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + '</span></td><td class="n">' + inr(a.amt) + '</td><td class="n">' + (a.per && a.per < a.amt ? inr(a.per) : "All at once") + '</td><td class="n ok">' + (a.P.rec ? inr(a.P.rec) : "–") + '</td><td class="n' + (a.P.pend ? " neg" : "") + '">' + (a.P.pend ? inr(a.P.pend) : "–") + "</td><td>" + advStatus(a.P) + "</td><td>" + esc(a.note) + "</td></tr>"; }).join("") ||
+    '<tr class="nolink"><td colspan="8" class="empty">No advances' + (fs !== "all" || q ? " match." : " yet.") + "</td></tr>") + "</tbody></table></div>" +
+    '<p class="note">Recovered = cut in months before ' + monL(thisMonth()) + ". Pending includes this month's cut.</p>";
+}
+function openAdv(key) {
+  var k = key.split("|"), l = k[0], row = Number(k[1]), a = ((S.mon[l] || {}).adv || []).filter(function (x) { return x.row === row; })[0]; if (!a) return;
+  a = Object.assign({ loc: l }, a); a.name = advName(l, a); var P = advPlan(a), ed = canEd("advances", l);
+  openId = "adv:" + key;
+  var sched = '<div class="sched">' + P.list.map(function (x) { return '<div class="sm ' + x.st + '"><span>' + monL(x.m) + "</span><b>" + inr(x.amt) + "</b><i>" + (x.st === "done" ? "✓ Recovered" : x.st === "now" ? "● This month" : "Upcoming") + "</i></div>"; }).join("") + "</div>";
+  drawer(a.name, esc(a.id) + " · " + LOCN[l] + " · advance given " + fd(a.date),
+    '<div class="atiles"><div><span>Amount</span><b>' + inr(a.amt) + '</b></div><div class="ok"><span>Recovered</span><b>' + inr(P.rec) + '</b></div><div class="bad"><span>Pending</span><b>' + inr(P.pend) + "</b></div></div>" +
+    '<h3 class="dsec">Recovery plan</h3>' + sched +
+    (!ed ? "" : '<h3 class="dsec">Edit advance</h3><form id="advef" data-key="' + esc(key) + '"><div class="fgrid">' +
+      fl("Date given", '<input type="date" id="ed_d" required value="' + esc(a.date) + '">') + fl("Amount ₹", '<input type="number" id="ed_a" min="1" step="1" required value="' + a.amt + '">') +
+      fl("Cut per month ₹ (empty = all at once)", '<input type="number" id="ed_p" min="0" step="1" value="' + (a.per || "") + '">') + fl("Start cutting from", '<input type="month" id="ed_f" value="' + esc((a.from || "").slice(0, 7)) + '">') +
+      fl("Reason", '<input type="text" id="ed_n" value="' + esc(a.note) + '">', 1) + '</div><div class="dbtns"><button class="pri" type="submit">Save changes</button><button class="ghost danger" type="button" data-advdel="' + esc(key) + '">Delete advance</button></div>' +
+      '<p class="note">To stop cutting (for example, paid back in cash), lower the Amount to what was already recovered: ' + inr(P.rec) + ".</p></form>"));
 }
 
 /* =================== STAFF =================== */
@@ -865,6 +913,7 @@ document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && 
 document.addEventListener("change", function (ev) { if (ev.target.id === "edkeep") syncTimes(); });
 $("#layer").addEventListener("click", function (ev) {
   var b = ev.target.closest("button"); if (!b || !openId) return;
+  if (b.dataset.advdel) { if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Confirm delete"; return; } var dk = b.dataset.advdel.split("|"); return write(dk[0], { api: "hr_deladv", row: dk[1] }, "Advance deleted", null, function () { closeEmp(); }); }
   if (b.dataset.rejoin) { var e9 = find(b.dataset.rejoin); return write(e9.loc, { api: "hr_left", id: e9.id, date: "" }, e9.name + " is working again", null, function () { openDetails(e9.id); }); }
   if (b.dataset.goto) { closeEmp(); location.hash = b.dataset.goto; S.accForm = { loc: S.loc === "ALL" ? locs()[0] : S.loc, aid: "" }; return; }
   if (b.dataset.edit) openEmp(openId, b.dataset.edit); else if (b.dataset.cancel) openEmp(openId);
@@ -875,6 +924,8 @@ $("#layer").addEventListener("submit", function (ev) {
     if (f0.id === "detf") return write(e0.loc, Object.assign({ api: "hr_setemp", id: e0.id, core: "1" }, staffVals("d")), function (r) { return r.v ? "Saved in " + LOCN[e0.loc] + " sheet" : "Personal details saved. To save name, salary or joining date, paste the v9 code in the sheet."; }, f0, function () { if (openId === "det:" + e0.id) openDetails(e0.id); });
     return write(e0.loc, { api: "hr_link", id: e0.id, aid: $("#dacc").value }, "Salary account saved", f0, function () { needBank().then(function () { if (openId === "det:" + e0.id) openDetails(e0.id); }); });
   }
+  if (ev.target.id === "advef") { ev.preventDefault(); var ak = ev.target.dataset.key.split("|"), fm = $("#ed_f").value;
+    return write(ak[0], { api: "hr_editadv", row: ak[1], date: $("#ed_d").value, amt: $("#ed_a").value, per: $("#ed_p").value, from: fm ? fm + "-01" : "", note: $("#ed_n").value }, "Advance updated", ev.target, function () { openAdv(ev.target.dataset.key); }); }
   if (ev.target.id === "lvf") { ev.preventDefault(); var e2 = find(ev.target.dataset.id); return write(e2.loc, { api: "hr_left", id: e2.id, date: $("#lvd").value, reason: $("#lvn").value }, e2.name + " marked as left", ev.target, function () { openDetails(e2.id); }); }
   if (ev.target.id === "addsf") { ev.preventDefault(); var l3 = $("#nsloc").value, v3 = staffVals("ns");
     return write(l3, Object.assign({ api: "hr_addemp" }, v3), function (r) { S.newCard = { loc: l3, id: r.id, name: v3.name, dept: v3.dept, role: v3.role }; return v3.name + " added as " + r.id; }, ev.target, function () { closeEmp(); window.scrollTo(0, 0); }); }
@@ -905,6 +956,7 @@ function onViewClick(ev) {
     var a = act.dataset.act;
     if (a === "reload-today") return reload("today");
     if (a === "kpi") return openKpi(act.dataset.k);
+    if (a === "adv-f") { S.af = act.dataset.f; return render(); }
     if (a.indexOf("hol-") === 0) return holAct(a, act);
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
@@ -927,11 +979,13 @@ function onViewClick(ev) {
   }
   if (ev.target.closest("form,.nolink,#addp,.idcard")) return;
   var t = ev.target.closest("[data-id]"), c = ev.target.closest("[data-date]");
+  var av = ev.target.closest("tr[data-adv]"); if (av) return openAdv(av.dataset.adv);
   if (t && cur() === "staff") return openDetails(t.dataset.id);
   if (t) openEmp(t.dataset.id, c ? c.dataset.date : null);
 }
 function wire(hadQ) {
   var uf = $("#uf"); if (uf) uf.onsubmit = function (ev) { ev.preventDefault(); saveUser(uf); };
+  var aq = $("#aq"); if (aq) { aq.oninput = function () { S.aq = aq.value; var pos = aq.selectionStart; render().then(function () { var n = $("#aq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }; }
   var hf = $("#holf"); if (hf) hf.onsubmit = function (ev) { ev.preventDefault(); saveHol(hf); };
   var sm = $("#smon"); if (sm) sm.onchange = function () { S.month = sm.value; if ($("#month")) $("#month").value = S.month; render(); };
   var sl = $("#sloc"); if (sl) sl.onchange = function () { S.loc = sl.value; S.dept = ""; saveLocal(); render(); };
