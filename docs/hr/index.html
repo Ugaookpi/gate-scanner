@@ -556,12 +556,16 @@ function prefetch() {
   Promise.all(logged().map(function (l) {
     var can = function (s) { return !!lvl(s, l); };
     return Promise.all([
-      !S.today[l] && can("today") ? call(l, { api: "hr_today" }).then(function (r) { S.today[l] = fix(l, r); }, ok) : null,
-      !haveMon(l) && SECS.some(function (s) { return s[0] !== "today" && s[0] !== "holidays" && can(s[0]); }) ? call(l, { api: "hr_month", month: S.month }).then(function (r) { S.mon[l] = fix(l, r); if (VIEW()) S.month = r.month; }, ok) : null,
-      !S.bank[l] && (can("bank") || can("staff") || can("statement")) ? call(l, { api: "hr_bank" }).then(function (r) { S.bank[l] = r.accts; }, ok) : null,
-      S.hols && !S.hols[l] && (can("holidays") || can("attendance")) ? call(l, { api: "hr_hols" }).then(function (r) { S.hols[l] = r.hols; }, function (e) { S.hols[l] = { err: /Unknown request/.test(e.message) ? "old" : e.message }; }) : null
+      can("today") ? call(l, { api: "hr_today" }).then(function (r) { S.today[l] = fix(l, r); }, ok) : null,
+      SECS.some(function (s) { return s[0] !== "today" && s[0] !== "holidays" && can(s[0]); }) ? call(l, { api: "hr_month", month: S.month }).then(function (r) { S.mon[l] = fix(l, r); if (VIEW()) S.month = r.month; }, ok) : null,
+      (can("bank") || can("staff") || can("statement")) ? call(l, { api: "hr_bank" }).then(function (r) { S.bank[l] = r.accts; }, ok) : null,
+      S.hols && (can("holidays") || can("attendance")) ? call(l, { api: "hr_hols" }).then(function (r) { S.hols[l] = r.hols; }, function (e) { S.hols[l] = { err: /Unknown request/.test(e.message) ? "old" : e.message }; }) : null
     ]);
-  })).then(function () { prefetching = false; saveCache(); }, function () { prefetching = false; });
+  })).then(function () {
+    prefetching = false; saveCache();
+    var busyForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("#view form");
+    if ($("#view") && !busyForm && !openId && !S.busy && !S.leaving && !S.newCard && !S.uform && !S.holForm && !S.accForm && !S.bulk) render();
+  }, function () { prefetching = false; });
 }
 function syncMark(on) { var b = $("#refresh"); if (b) { b.disabled = on; b.innerHTML = on ? '<span class="spin sm"></span>Updating' : "↻ Refresh"; } }
 var syncing = false;
@@ -606,7 +610,7 @@ function boot() {
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
-  render(); if (had) quiet(cur() === "today" ? "today" : "month"); setTimeout(prefetch, 1500);
+  render(); if (had) quiet(cur() === "today" ? "today" : "month"); setTimeout(prefetch, 300);
 }
 var ICON_H = '<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="m12 11.8 1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/>';
 var ICON = {"today": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "attendance": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 9.5h18M8 3v3M16 3v3\"/><path d=\"m9 15 2 2 4-4\"/>", "salary": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2.5\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\"/><path d=\"M6 9.5v5M18 9.5v5\"/>", "statement": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/>", "advances": "<path d=\"M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3.2-2 3.3-4.5 3.3-4.5-1.4-4.5-3.2\"/>", "bank": "<path d=\"M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18\"/>", "staff": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6\"/><path d=\"M16 4.6a3.2 3.2 0 0 1 0 6.3M21 20c0-2.7-1.6-5-4-5.7\"/>", "qr": "<rect x=\"3.5\" y=\"3.5\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"14\" y=\"3.5\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"3.5\" y=\"14\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><path d=\"M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2\"/>", "users": "<path d=\"M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>"};
@@ -1309,7 +1313,7 @@ function forgotPin() {
 /* automatic background updates (no Refresh button): Today every minute, other pages every 3 minutes, and when the page comes back into view */
 var tick = 0;
 function autoSync() { if (!openId && !S.busy && $("#view") && document.visibilityState === "visible" && cur() !== "users") quiet(cur() === "today" ? "today" : "month"); }
-setInterval(function () { tick++; if (cur() === "today" || tick % 3 === 0) autoSync(); }, 60000);
+setInterval(function () { tick++; if (tick % 3 === 0) { if (!openId && !S.busy && document.visibilityState === "visible") prefetch(); } else if (cur() === "today") autoSync(); }, 60000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") autoSync(); });
 boot();
 </script>
