@@ -583,6 +583,7 @@ ICON.holidays = ICON_H;
 function ini(n) { return String(n || "HR").split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
 function hello() { var h = new Date().getHours(); return (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + (S.name && S.name !== "HR Admin" ? ", " + S.name.split(" ")[0] : ""); }
 var VIEWS = { today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
+delete VIEWS.salary; /* Salary tab hidden: Salary statement has the same numbers */
 var BANKV = { staff: 1, bank: 1, statement: 1 };
 var HOLV = { holidays: 1, attendance: 1 };
 function cur() { var h = location.hash.replace("#", ""); if (VIEWS[h] && seeSec(h)) return h; var f = SECS.concat([["users"]]).filter(function (s) { return seeSec(s[0]); })[0]; return f ? f[0] : "today"; }
@@ -810,7 +811,7 @@ function openEmp(id, editKey) {
     rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + '</td><td class="n">' + (c.inn || "–") + '</td><td class="n">' + (c.out || "–") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && canEd("attendance", e.loc) ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>";
   }
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(e.name) + '"><div class="dhead"><img src="' + LOGO + '" alt="" style="width:40px;height:40px;border-radius:50%"><div><h2>' + esc(e.name) + "</h2><p>" + esc(e.id) + " · " + esc(e.role) + " · " + esc(e.dept) + " · " + LOCN[e.loc] + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' +
-    (!seeSec("salary") || !e.pay ? '' : '<div class="slip"><span>Monthly salary</span><span class="r">' + inr(e.sal) + "</span><span>Per day</span><span class=\"r\">" + inr(p.perDay) + "</span><span>Paid days</span><span class=\"r\">" + p.payable + "</span><span>Earned</span><span class=\"r\">" + inr(p.earned) + "</span><span>Off-day work extra (" + (e.sum.WOW + e.sum.HW) + ' days)</span><span class="r">' + inr(p.extra) + "</span><span>Overtime (" + p.otHrs + " h × ₹" + p.otRate + ')</span><span class="r">' + inr(p.otAmt) + '</span><span>Advance & deductions</span><span class="r neg">' + (p.adv + p.other ? "−" + inr(p.adv + p.other) : "–") + '</span><span class="t">Net pay</span><span class="t r net">' + inr(p.net) + "</span></div>") +
+    (!(seeSec("salary") || seeSec("statement")) || !e.pay ? '' : '<div class="slip"><span>Monthly salary</span><span class="r">' + inr(e.sal) + "</span><span>Per day</span><span class=\"r\">" + inr(p.perDay) + "</span><span>Paid days</span><span class=\"r\">" + p.payable + "</span><span>Earned</span><span class=\"r\">" + inr(p.earned) + "</span><span>Off-day work extra (" + (e.sum.WOW + e.sum.HW) + ' days)</span><span class="r">' + inr(p.extra) + "</span><span>Overtime (" + p.otHrs + " h × ₹" + p.otRate + ')</span><span class="r">' + inr(p.otAmt) + '</span><span>Advance & deductions</span><span class="r neg">' + (p.adv + p.other ? "−" + inr(p.adv + p.other) : "–") + '</span><span class="t">Net pay</span><span class="t r net">' + inr(p.net) + "</span></div>") +
     '<h2>Day by day · ' + pd(M.month + "-01").toLocaleString("en-GB", { month: "long" }) + '</h2><p class="note" style="margin-top:-4px">' + (!canEd("attendance", e.loc) ? 'View only. If a day looks wrong, tell HR to correct it.' : 'Scanner missed them or the time is wrong? Tap Edit on that day. It saves to the sheet and pay updates.') + '</p><div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th class="n">IN</th><th class="n">OUT</th><th class="n">OT h</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="6">No days yet.</td></tr>') + "</tbody></table></div></aside>";
   $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
   var st = $("#edst"); if (st) { st.closest("tr").scrollIntoView({ block: "center" }); st.focus(); syncTimes(); st.onchange = syncTimes; } else $("#xbtn").focus();
@@ -1189,7 +1190,7 @@ function doPdf(ids, btn) {
 }
 
 /* =================== v8: personal logins + access by section =================== */
-var SECS = [["today", "Today"], ["attendance", "Attendance"], ["holidays", "Holidays"], ["salary", "Salary"], ["statement", "Salary statement"], ["advances", "Advances"], ["bank", "Bank details"], ["staff", "Manpower"], ["qr", "QR cards"]];
+var SECS = [["today", "Today"], ["attendance", "Attendance"], ["holidays", "Holidays"], ["statement", "Salary statement"], ["advances", "Advances"], ["bank", "Bank details"], ["staff", "Manpower"], ["qr", "QR cards"]];
 var PRESETS = {
   sup: { today: "V", attendance: "V", holidays: "V", staff: "V", qr: "V" },
   acc: { attendance: "V", salary: "V", statement: "V", advances: "E", bank: "E" },
