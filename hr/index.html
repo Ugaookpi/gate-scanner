@@ -392,6 +392,8 @@ var APIS = {
   KOL: "https://script.google.com/macros/s/AKfycbyeeZFLj3h6D1AhuXlgfO6r2ztdRhEadqgNp4caHvRrpedzYrxtHPq1lxUQ9hxVplf0vg/exec"
 };
 var LOCN = { GGN: "Gurgaon", KOL: "Kolkata" };
+/* Admin emails: log in with this email + the HR PIN (Settings B22) to get full admin access under this name. */
+var ADMINS = { "kumar.suchit@ugaoo.com": "Suchit Verma" };
 var LATE = "09:15";
 var LOGO = "../logo.png";
 var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -446,12 +448,13 @@ function showLogin(msg) {
     '<label class="fld"><span>PIN</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><input id="lpin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="6-digit PIN" required></i></label>' +
     '<button class="pri lgo" type="submit" id="lgo">Sign in <span aria-hidden="true">→</span></button><div class="err" id="lerr">' + esc(msg || "") + '</div>' +
     '<a href="#" id="lforgot" class="lforgot">Forgot PIN? Email me a new one</a>' +
-    '<p class="lhelp">Use your email and PIN. HR admin: leave email empty and use the HR PIN. Guards use the Gate Scanner, not this page.</p>' +
+    '<p class="lhelp">Use your email and PIN. Admin: your admin email with the HR PIN. Guards use the Gate Scanner, not this page.</p>' +
     '<p class="lsec">🔒 Secure sign-in · © Ugaoo Agritech Pvt Ltd</p></form></section></div>';
   $("#lforgot").onclick = function (ev) { ev.preventDefault(); forgotPin(); };
   if (S.email) $("#lpin").focus(); else $("#lemail").focus();
   $("#lf").onsubmit = function (ev) {
-    ev.preventDefault(); var pin = $("#lpin").value.trim(), name = "HR Admin", email = $("#lemail").value.trim().toLowerCase();
+    ev.preventDefault(); var pin = $("#lpin").value.trim(), name = "HR Admin", typed = $("#lemail").value.trim().toLowerCase(), email = typed;
+    if (ADMINS[typed]) { name = ADMINS[typed]; email = ""; }
     $("#lgo").disabled = true; $("#lerr").textContent = "Checking…";
     var warn = {};
     Promise.all(["GGN", "KOL"].map(function (l) {
@@ -461,7 +464,7 @@ function showLogin(msg) {
       $("#lgo").disabled = false;
       if (!logged().length) { $("#lerr").textContent = warn.GGN || warn.KOL; return; }
       if (VIEW() || email) Object.keys(warn).forEach(function (l) { if (/Wrong/.test(warn[l])) delete warn[l]; });
-      S.email = email; S.name = name; S.users = {}; S.warn = warn; S.today = {}; S.mon = {}; saveLocal(); boot();
+      S.email = typed; S.name = name; S.users = {}; S.warn = warn; S.today = {}; S.mon = {}; saveLocal(); boot();
     });
   };
 }
@@ -1070,6 +1073,7 @@ function saveUser(form) {
 }
 function forgotPin() {
   var em = ($("#lemail").value || "").trim();
+  if (ADMINS[em.toLowerCase()]) { $("#lerr").textContent = "Admin logins use the HR PIN from the sheet (Settings B22). It is not emailed."; return; }
   if (!em) { $("#lerr").textContent = "Write your email first, then tap Forgot PIN."; $("#lemail").focus(); return; }
   $("#lerr").textContent = "Sending…";
   var ask = function (l) { return fetch(APIS[l] + "?api=hr_forgot&email=" + encodeURIComponent(em), { redirect: "follow" }).then(function (r) { return r.json(); }); };
