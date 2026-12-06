@@ -527,6 +527,16 @@ function need(view) {
     }, function (e) { S.warn[l] = e.message; });
   })).then(saveCache);
 }
+/* after a save: keep the page on screen, fetch the new numbers in the background, then redraw (no "Loading" screen) */
+function fresh(ls, withToday) {
+  syncMark(true);
+  return Promise.all(ls.map(function (l) {
+    var jobs = [];
+    if (S.mon[l] || cur() !== "today") jobs.push(call(l, { api: "hr_month", month: S.month }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.mon[l] = r; if (VIEW()) S.month = r.month; }, function () { delete S.mon[l]; }));
+    if (withToday && (S.today[l] || cur() === "today")) jobs.push(call(l, { api: "hr_today" }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.today[l] = r; }, function () { delete S.today[l]; }));
+    return Promise.all(jobs);
+  })).then(function () { syncMark(false); saveCache(); return render(); });
+}
 function reload(view) { locs().forEach(function (l) { if (view !== "month") delete S.today[l]; if (view !== "today") delete S.mon[l]; }); return render(); }
 /* keep the last data on this device so the page opens instantly, then update quietly */
 function saveCache() { try { var c = {}; logged().forEach(function (l) { c[l] = { key: S.keys[l], today: S.today[l] || null, mon: S.mon[l] || null }; }); localStorage.setItem("ugaooHRc", JSON.stringify(c)); } catch (e) {} }
@@ -707,7 +717,7 @@ function holWrite(jobs, msg, form) {
   return jobs.reduce(function (pr, j) { return pr.then(function () { return call(j[0], j[1]).then(function () { done.push(j[0]); }); }); }, Promise.resolve()).then(function () {
     S.busy = false; S.holForm = null; toast(msg + (done.length > 1 ? " in both sheets" : " in " + LOCN[done[0]] + " sheet"));
   }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast((done.length ? "Saved in " + LOCN[done[0]] + " only. " : "") + err.message, true); })
-    .then(function () { jobs.forEach(function (j) { delete S.hols[j[0]]; delete S.mon[j[0]]; delete S.today[j[0]]; }); return render(); });
+    .then(function () { jobs.forEach(function (j) { delete S.hols[j[0]]; }); return fresh(jobs.map(function (j) { return j[0]; }).filter(function (l, i, a) { return a.indexOf(l) === i; }), true); });
 }
 function saveHol(form) {
   var f = S.holForm, date = $("#hd").value, name = $("#hn").value.trim();
@@ -859,8 +869,8 @@ function write(loc, params, okMsg, formEl, after) {
   toast("Saving…");
   return call(loc, params).then(function (r) {
     S.busy = false; toast(typeof okMsg === "function" ? okMsg(r) : okMsg);
-    delete S.mon[loc]; delete S.bank[loc]; if (S.hols) delete S.hols[loc]; S.users = {}; if (params.api !== "hr_addadv") delete S.today[loc];
-    return render().then(function () { if (after) after(r); });
+    delete S.bank[loc]; if (S.hols) delete S.hols[loc]; S.users = {};
+    return fresh([loc], params.api !== "hr_addadv").then(function () { if (after) after(r); });
   }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast(err.message, true); });
 }
 function onViewClick(ev) {
