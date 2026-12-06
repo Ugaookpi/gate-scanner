@@ -575,12 +575,11 @@ function boot() {
     '<div class="sfoot"><div class="suser"><span class="av">' + esc(ini(S.name)) + '</span><div><b>' + esc(S.name || "User") + '</b><small>' + role + '</small></div><button class="hbtn" id="logout" title="Log out" aria-label="Log out">⏻</button></div></div></aside>' +
     '<div class="mainc"><header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + '</small></div></div>' +
     '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">Both</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '">' + LOCN[l] + "</button>"; }).join("") + "</div>" +
-    (vo ? '' : '<select id="month" aria-label="Salary month">' + mo.join("") + '</select>') + '<button class="hbtn" id="refresh" title="Load the latest from the sheets">↻ Refresh</button></div></header>' +
+    (vo ? '' : '<select id="month" aria-label="Salary month">' + mo.join("") + '</select>') + '</div></header>' +
     '<div class="wrap"><div id="warns"></div><main id="view"></main></div></div></div>';
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; render(); };
-  $("#refresh").onclick = function () { quiet(cur() === "today" ? "today" : "month"); };
   $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.bank = {}; S.pick = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); } catch (e) {} showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
@@ -607,7 +606,7 @@ function render() {
   var hasData = v === "users" ? logged().every(function (l) { return S.roles[l] !== "hr" || S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
   if (!hasData) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
   return (v === "users" ? needUsers() : need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; }).then(function () { return HOLV[v] ? needHols() : null; })).then(function () {
-    if (seq !== renderSeq) return;
+    if (seq !== renderSeq || !$("#warns")) return;
     $("#warns").innerHTML = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("");
     if (!logged().length) return showLogin("Please log in again.");
     var hadQ = document.activeElement && document.activeElement.id === "q";
@@ -1285,7 +1284,11 @@ function forgotPin() {
 }
 
 /* auto-update Today every 60 seconds */
-setInterval(function () { if (cur() === "today" && !openId && !S.busy && $("#view") && document.visibilityState === "visible") quiet("today"); }, 60000);
+/* automatic background updates (no Refresh button): Today every minute, other pages every 3 minutes, and when the page comes back into view */
+var tick = 0;
+function autoSync() { if (!openId && !S.busy && $("#view") && document.visibilityState === "visible" && cur() !== "users") quiet(cur() === "today" ? "today" : "month"); }
+setInterval(function () { tick++; if (cur() === "today" || tick % 3 === 0) autoSync(); }, 60000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") autoSync(); });
 boot();
 </script>
 
