@@ -189,6 +189,13 @@ button:disabled{opacity:.55;cursor:wait}
 .track{height:16px;background:var(--sunk);border-radius:4px;display:flex;overflow:hidden}.track i{display:block;height:100%}
 .pill.tmgr{background:#FFF1D9;color:#9A5B00;margin-left:4px}.useg button.x{opacity:.35;text-decoration:line-through;cursor:not-allowed}
 .utm{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;background:#FFF6E6;color:#3D2A00;font-size:14px;max-width:720px}.utm input{margin-top:3px;width:18px;height:18px;flex:none}
+.gpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}.gpw h2{margin:0 0 12px}
+.gpc{background:#fff;color:#222;border:3px solid #C00000;border-radius:14px;overflow:hidden;max-width:520px}.gpc .gtop{background:#C00000;color:#fff;display:flex;align-items:center;gap:10px;padding:9px 12px;font-weight:800;font-size:15px}.gpc .gtop img{width:30px;height:30px;border-radius:50%;background:#fff}
+.gpc .gbd{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px;align-items:center}.gpc .qr{width:132px;height:132px!important}.gpc .qr img,.gpc .qr canvas{width:132px!important;height:132px!important}
+.gpc h4{margin:0 0 6px;color:#C00000;font-size:19px;line-height:1.1}.gpc ol{margin:0;padding-left:18px;font-size:13.5px;color:#333}.gwarn{color:#C00000;font-weight:800;font-size:13px;margin-top:8px}
+.gpin{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:#E2F0E6;color:#0B6B3A;max-width:520px}.gpin span{font-size:13px;font-weight:700}.gpin b{font-size:22px;letter-spacing:5px;min-width:110px;font-variant-numeric:tabular-nums}
+.gacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (max-width:420px){.gpc .gbd{grid-template-columns:1fr;justify-items:center}}
 .legend2{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}.legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:18px}
 .acard{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--warn);border-radius:var(--r);padding:12px 14px}
@@ -666,7 +673,7 @@ function boot() {
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); localStorage.removeItem("ugaooPh_GGN"); localStorage.removeItem("ugaooPh_KOL"); } catch (e) {} showLogin("Logged out."); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); localStorage.removeItem("ugaooPh_GGN"); localStorage.removeItem("ugaooPh_KOL"); } catch (e) {} showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
@@ -677,7 +684,8 @@ var ICON = {"today": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "attendance": "<rec
 ICON.holidays = ICON_H;
 function ini(n) { return String(n || "HR").split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
 function hello() { var h = new Date().getHours(); return (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + (S.name && S.name !== "HR Admin" ? ", " + S.name.split(" ")[0] : ""); }
-var VIEWS = { today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
+ICON.gate = '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 11.5h5"/><rect x="8" y="14" width="4" height="4" rx=".6"/>';
+var VIEWS = { gate: vGate, today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
 delete VIEWS.salary; /* Salary tab hidden: Salary statement has the same numbers */
 var BANKV = { staff: 1, bank: 1, statement: 1 };
 var HOLV = { holidays: 1, attendance: 1 };
@@ -689,9 +697,9 @@ function render() {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
-  var hasData = v === "users" ? uLocs().every(function (l) { return S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
+  var hasData = v === "gate" ? gLocs().every(function (l) { return S.gate[l]; }) : v === "users" ? uLocs().every(function (l) { return S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
   if (!hasData) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
-  return (v === "users" ? needUsers() : need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; }).then(function () { return HOLV[v] ? needHols() : null; })).then(function () {
+  return (v === "gate" ? needGate() : v === "users" ? needUsers() : need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; }).then(function () { return HOLV[v] ? needHols() : null; })).then(function () {
     if (seq !== renderSeq || !$("#warns")) return;
     $("#warns").innerHTML = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("");
     if (!logged().length) return showLogin("Please log in again.");
@@ -1079,6 +1087,7 @@ function onViewClick(ev) {
     if (a === "cancel") { S.leaving = null; return render(); }
     if (a === "details") return openDetails(act.dataset.who);
     if (a.indexOf("u-") === 0) return userAct(a, act);
+    if (a.indexOf("gate-") === 0) return gateAct(a, act);
     if (a === "acc-new") { S.accForm = { loc: S.loc === "ALL" ? locs()[0] : S.loc, aid: "" }; return render().then(function () { if ($("#aho")) $("#aho").focus(); }); }
     if (a === "acc-edit") { S.accForm = { loc: act.dataset.loc, aid: act.dataset.aid }; return render().then(function () { var p = $("#accp"); if (p) p.scrollIntoView({ block: "start" }); }); }
     if (a === "acc-cancel") { S.accForm = null; return render(); }
@@ -1381,6 +1390,60 @@ function doXlsx(btn) {
 }
 
 /* ---------- QR cards ---------- */
+/* =================== v14: gate pass (guard QR card + Gate PIN) per warehouse =================== */
+S.gate = {}; S.gshow = {};
+function gLocs() { return locs().filter(function (l) { return !!lvl("gate", l); }); }
+function needGate() {
+  var miss = gLocs().filter(function (l) { return !S.gate[l]; });
+  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_gate" }).then(function (r) { S.gate[l] = r; }, function (e) { S.warn[l] = /Unknown request/.test(e.message) ? "Paste the new v14 script in this sheet to see its gate pass." : e.message; S.gate[l] = { err: 1 }; }); }));
+}
+function gateCard(g) {
+  return '<div class="gpc"><div class="gtop"><img src="' + LOGO + '" alt="">GATE SCANNER · ' + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(g.url) + '"></div><div><h4>Open Gate Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Show staff cards to camera</li></ol><div class="gwarn">Keep with security. Do not give to staff.</div></div></div></div>';
+}
+function vGate() {
+  var L = gLocs();
+  var cards = L.map(function (l) {
+    var g = S.gate[l]; if (!g || g.err) return '<section class="panel gpw"><h2>' + LOCN[l] + '</h2><p class="note">Gate pass not loaded. Paste the new v14 script in this sheet.</p></section>';
+    var ed = canEd("gate", l), sh = S.gshow[l];
+    return '<section class="panel gpw nolink"><h2>' + LOCN[l] + (g.phones ? ' <span class="small">· ' + g.phones + " gate phone" + (g.phones > 1 ? "s" : "") + " logged in today</span>" : "") + '</h2>' + gateCard(g) +
+      '<div class="gpin"><span>Gate PIN</span><b>' + (sh ? esc(g.pin || "not set") : "••••••") + '</b><button class="ghost sm" data-act="gate-show" data-loc="' + l + '">' + (sh ? "Hide" : "Show") + "</button></div>" +
+      '<div class="gacts"><button class="pri" data-act="gate-dl" data-loc="' + l + '">⬇ Download gate pass</button><button class="ghost" data-act="gate-dl" data-pin="1" data-loc="' + l + '">⬇ With PIN printed</button>' +
+      (ed ? '<button class="ghost" data-act="gate-new" data-loc="' + l + '">Change PIN</button>' : "") + "</div>" +
+      '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div></section>";
+  }).join("");
+  return '<div class="vhead"><div><h1>Gate pass</h1><p>One security card per warehouse. Print it for the guard and tell them the Gate PIN.' + (L.some(function (l) { return canEd("gate", l); }) ? " Changing a PIN logs out every gate phone of that warehouse, so the guard must enter the new PIN." : "") + '</p></div></div>' +
+    (L.length ? '<div class="gpgrid">' + cards + "</div>" : '<p class="note">No warehouse to show.</p>');
+}
+function gateAct(a, el) {
+  var l = el.dataset.loc, g = S.gate[l];
+  if (a === "gate-show") { S.gshow[l] = !S.gshow[l]; return render(); }
+  if (a === "gate-dl") return gatePdf(g, !!el.dataset.pin, el);
+  if (a === "gate-new") {
+    if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: new PIN for " + LOCN[l]; el.className = "pri"; return; }
+    return write(l, { api: "hr_setgate" }, function (r) { delete S.gate[l]; S.gshow[l] = 1; return LOCN[l] + " has a new Gate PIN: " + r.pin + ". Gate phones there must enter it again."; });
+  }
+}
+function gatePdf(g, withPin, btn) {
+  var old = btn.textContent; btn.disabled = true; btn.textContent = "Preparing…";
+  Promise.all([loadJs(PDF_URL), logoPng()]).then(function (r) {
+    var J = window.jspdf.jsPDF, logo = r[1], W = 420, H = 270, x = 12, y = 12, R = [192, 0, 0];
+    var doc = new J({ unit: "pt", format: [W + 24, H + 24], orientation: "landscape" });
+    doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, W, H, 14, 14, "F");
+    doc.setFillColor(R[0], R[1], R[2]); doc.roundedRect(x, y, W, 50, 14, 14, "F"); doc.rect(x, y + 30, W, 20, "F");
+    doc.setDrawColor(R[0], R[1], R[2]); doc.setLineWidth(4); doc.roundedRect(x + 2, y + 2, W - 4, H - 4, 12, 12, "S");
+    if (logo) { doc.setFillColor(255, 255, 255); doc.circle(x + 31, y + 25, 17, "F"); doc.addImage(logo, "PNG", x + 17, y + 11, 28, 28); }
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text("GATE SCANNER - " + g.name.toUpperCase(), x + 58, y + 31);
+    doc.addImage(qrPng(g.url), "PNG", x + 22, y + 72, 160, 160);
+    doc.setTextColor(R[0], R[1], R[2]); doc.setFontSize(22); doc.text("Open Gate Scanner", x + 200, y + 88);
+    doc.setTextColor(50, 50, 50); doc.setFont("helvetica", "normal"); doc.setFontSize(13);
+    ["1. Scan with phone camera", "2. Enter Gate PIN (once a day)", "3. Show staff cards to camera"].forEach(function (t, i) { doc.text(t, x + 200, y + 116 + i * 21); });
+    if (withPin) { doc.setFillColor(226, 240, 230); doc.roundedRect(x + 198, y + 172, 196, 34, 7, 7, "F"); doc.setTextColor(11, 107, 58); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Gate PIN:", x + 208, y + 194); doc.setFontSize(20); doc.text(String(g.pin || "").split("").join(" "), x + 272, y + 196); }
+    doc.setTextColor(R[0], R[1], R[2]); doc.setFont("helvetica", "bold"); doc.setFontSize(12.5);
+    doc.text("Keep with security.", x + 200, y + (withPin ? 228 : 204)); doc.text("Do not give to staff.", x + 200, y + (withPin ? 244 : 220));
+    var name = "Gate_Pass_" + g.name + (withPin ? "_with_PIN" : "") + ".pdf";
+    download(doc.output("blob"), name); toast("Downloaded " + name);
+  }).catch(function (e) { toast(e.message || "PDF failed", true); }).then(function () { btn.disabled = false; btn.textContent = old; });
+}
 function vQR() {
   var all = emps(S.mon).filter(function (e) { return !e.left; }), list = filt(all), n = Object.keys(S.pick).length;
   return '<div class="vhead"><div><h1>QR cards</h1><p>' + list.length + ' working staff' + (function () { var n0 = list.filter(function (e) { return phOn(e.loc) && !photoOf(e); }).length; return n0 ? " (" + n0 + " without a photo; add it from Manpower)" : ""; })() + '. Download one card as a PDF, or pick several and get A4 sheets with 10 cards a page, ready to print and cut.</p></div><div class="tools">' + filters(all) + '<button class="ghost" data-act="qr-all">Pick all shown</button>' + (n ? '<button class="ghost" data-act="qr-none">Clear</button>' : "") + '<button class="pri" data-act="qr-pdfn" id="qrn">⬇ PDF of ' + (n || "picked") + " card" + (n === 1 ? "" : "s") + "</button></div></div>" +
@@ -1443,11 +1506,11 @@ function doPdf(ids, btn) {
 }
 
 /* =================== v8: personal logins + access by section =================== */
-var SECS = [["today", "Today"], ["attendance", "Attendance"], ["holidays", "Holidays"], ["statement", "Salary statement"], ["advances", "Advances"], ["bank", "Bank details"], ["staff", "Manpower"], ["qr", "QR cards"]];
+var SECS = [["today", "Today"], ["attendance", "Attendance"], ["holidays", "Holidays"], ["statement", "Salary statement"], ["advances", "Advances"], ["bank", "Bank details"], ["staff", "Manpower"], ["qr", "QR cards"], ["gate", "Gate pass"]];
 var PRESETS = {
   sup: { today: "V", attendance: "V", holidays: "V", staff: "V", qr: "V" },
   acc: { attendance: "V", salary: "V", statement: "V", advances: "E", bank: "E" },
-  hr: { today: "E", attendance: "E", holidays: "E", salary: "E", statement: "E", advances: "E", bank: "E", staff: "E", qr: "E" }
+  hr: { today: "E", attendance: "E", holidays: "E", salary: "E", statement: "E", advances: "E", bank: "E", staff: "E", qr: "E", gate: "E" }
 };
 S.users = {}; S.uform = null;
 function lvl(sec, l) {
