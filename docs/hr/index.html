@@ -187,6 +187,8 @@ button:disabled{opacity:.55;cursor:wait}
 #uf input[type=text],#uf input[type=email]{font:500 14px var(--f-body);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .rows{display:grid;gap:8px}.rw{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:13px}
 .track{height:16px;background:var(--sunk);border-radius:4px;display:flex;overflow:hidden}.track i{display:block;height:100%}
+.pill.tmgr{background:#FFF1D9;color:#9A5B00;margin-left:4px}.useg button.x{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.utm{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;background:#FFF6E6;color:#3D2A00;font-size:14px;max-width:720px}.utm input{margin-top:3px;width:18px;height:18px;flex:none}
 .legend2{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}.legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:18px}
 .acard{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--warn);border-radius:var(--r);padding:12px 14px}
@@ -653,9 +655,9 @@ function boot() {
   var mo = [], d = new Date(); d.setDate(1);
   for (var i = 0; i < 7; i++) { var k = isoD(d).slice(0, 7); mo.push('<option value="' + k + '">' + d.toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</option>"); d.setMonth(d.getMonth() - 1); }
   var both = logged().length > 1, vo = VIEW(), ro = READONLY();
-  var role = ADMIN() ? "Full access" : vo ? "Warehouse viewer" : ro ? "View only" : "Team member";
+  var role = ADMIN() ? "Full access" : vo ? "Warehouse viewer" : TEAM() ? "Team manager" : ro ? "View only" : "Team member";
   $("#app").innerHTML = '<div class="shell"><aside class="side"><div class="sbrand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd</small></div></div>' +
-    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["users", "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
+    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
     '<div class="sfoot"><div class="suser"><span class="av">' + esc(ini(S.name)) + '</span><div><b>' + esc(S.name || "User") + '</b><small>' + role + '</small></div><button class="hbtn" id="logout" title="Log out" aria-label="Log out">⏻</button></div></div></aside>' +
     '<div class="mainc"><header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + '</small></div></div>' +
     '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">' + (logged().length > 2 ? "All" : "Both") + '</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '">' + LOCN[l] + "</button>"; }).join("") + "</div>" +
@@ -687,7 +689,7 @@ function render() {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
-  var hasData = v === "users" ? logged().every(function (l) { return S.roles[l] !== "hr" || S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
+  var hasData = v === "users" ? uLocs().every(function (l) { return S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
   if (!hasData) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
   return (v === "users" ? needUsers() : need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; }).then(function () { return HOLV[v] ? needHols() : null; })).then(function () {
     if (seq !== renderSeq || !$("#warns")) return;
@@ -1455,60 +1457,68 @@ function lvl(sec, l) {
   if (r === "user") return (S.acc[l] || {})[sec] || "";
   return "";
 }
-function seeSec(sec) { if (sec === "users") return ADMIN(); return logged().some(function (l) { return !!lvl(sec, l); }); }
+/* Team manager: a user with "team:E" adds and manages only the users he added, in his warehouses, up to his own access */
+function teamAt(l) { return S.roles[l] === "user" && (S.acc[l] || {}).team === "E"; }
+function TEAM() { return !ADMIN() && logged().some(teamAt); }
+function uLocs() { return logged().filter(function (l) { return isHr(l) || teamAt(l); }); }
+function myMax(sec) { if (!TEAM()) return "E"; var m = ""; uLocs().forEach(function (l) { var v = (S.acc[l] || {})[sec] || ""; if (v === "E" || (v === "V" && !m)) m = v; }); return m; }
+function uSecs() { return SECS.filter(function (s) { return !!myMax(s[0]); }); }
+function clampAcc(a) { var o = {}; uSecs().forEach(function (s) { var v = a[s[0]], mx = myMax(s[0]); if (v) o[s[0]] = v === "E" && mx !== "E" ? "V" : v; }); if (!TEAM() && a.team) o.team = "E"; return o; }
+function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); return logged().some(function (l) { return !!lvl(sec, l); }); }
 function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
 function isHr(l) { return S.roles[l] === "hr"; }
 function ADMIN() { return logged().some(function (l) { return S.roles[l] === "hr"; }); }
 function READONLY() { return !SECS.some(function (s) { return canEd(s[0]); }); }
 function needUsers() {
-  var miss = logged().filter(function (l) { return S.roles[l] === "hr" && !S.users[l]; });
+  var miss = uLocs().filter(function (l) { return !S.users[l]; });
   return Promise.all(miss.map(function (l) { return call(l, { api: "hr_users" }).then(function (r) { S.users[l] = r.users; }, function (e) { S.warn[l] = e.message; }); }));
 }
 function allUsers() {
   var by = {};
-  logged().forEach(function (l) { (S.users[l] || []).forEach(function (u) { var x = by[u.email] || (by[u.email] = { email: u.email, name: u.name, acc: u.acc, status: u.status, last: u.last, locs: [], at: [] }); x.at.push(l); if (u.last > x.last) x.last = u.last; }); });
+  logged().forEach(function (l) { (S.users[l] || []).forEach(function (u) { var x = by[u.email] || (by[u.email] = { email: u.email, name: u.name, acc: u.acc, status: u.status, last: u.last, by: u.by || "", locs: [], at: [] }); x.at.push(l); if (u.last > x.last) x.last = u.last; }); });
   return Object.keys(by).map(function (k) { var x = by[k]; x.locs = x.at.slice(); return x; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
 }
-function accStr(o) { return SECS.filter(function (s) { return o[s[0]]; }).map(function (s) { return s[0] + ":" + o[s[0]]; }).join(","); }
+function accStr(o) { return SECS.filter(function (s) { return o[s[0]]; }).map(function (s) { return s[0] + ":" + o[s[0]]; }).concat(o.team === "E" ? ["team:E"] : []).join(","); }
 function vUsers() {
-  var list = allUsers(), f = S.uform;
-  var head = "<tr><th>User</th><th>Warehouses</th>" + SECS.map(function (s) { return '<th class="c2">' + s[1] + "</th>"; }).join("") + "<th>Status</th><th></th></tr>";
+  var list = allUsers(), f = S.uform, tm = TEAM(), cols = tm ? uSecs() : SECS;
+  var nameOf = function (em) { if (!em) return "Admin"; var x = list.filter(function (y) { return y.email === em; })[0]; return x ? x.name : em; };
+  var head = "<tr><th>User</th><th>Warehouses</th>" + cols.map(function (s) { return '<th class="c2">' + s[1] + "</th>"; }).join("") + (tm ? "" : "<th>Added by</th>") + "<th>Status</th><th></th></tr>";
   var rows = list.map(function (u) {
-    return '<tr class="nolink"><td><b>' + esc(u.name) + '</b><br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + "</span></td><td>" + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
-      SECS.map(function (s) { var a = u.acc[s[0]] || ""; return '<td class="c2"><span class="acc ' + (a || "N") + '">' + (a === "E" ? "Edit" : a === "V" ? "View" : "–") + "</span></td>"; }).join("") +
-      '<td><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span></td><td style="white-space:nowrap"><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button> <button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button> <button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></td></tr>';
+    return '<tr class="nolink"><td><b>' + esc(u.name) + "</b>" + (u.acc.team === "E" ? ' <span class="pill tmgr">Team manager</span>' : "") + '<br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + "</span></td><td>" + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
+      cols.map(function (s) { var a = u.acc[s[0]] || ""; return '<td class="c2"><span class="acc ' + (a || "N") + '">' + (a === "E" ? "Edit" : a === "V" ? "View" : "–") + "</span></td>"; }).join("") +
+      (tm ? "" : '<td class="small" style="white-space:nowrap">' + esc(nameOf(u.by)) + "</td>") + '<td><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span></td><td style="white-space:nowrap"><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button> <button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button> <button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></td></tr>';
   }).join("");
-  return '<div class="vhead"><div><h1>Users &amp; access</h1><p>Give each person their own login. Pick the warehouses and the sections they can open, View or Edit. When you save a new user, the sheet emails them the link and their own PIN.</p></div><div class="tools"><button class="pri" data-act="u-new">+ Add user</button></div></div>' +
+  return '<div class="vhead"><div><h1>' + (tm ? "My team" : "Users &amp; access") + '</h1><p>' + (tm ? list.length + " people you added. Only you and HR can see this list. You can give your own warehouses and sections, up to your own access. When you save a new person, the sheet emails them the link and their own PIN." : "Give each person their own login. Pick the warehouses and the sections they can open, View or Edit. Turn on Team manager to let a person add and manage their own team. When you save a new user, the sheet emails them the link and their own PIN.") + '</p></div><div class="tools"><button class="pri" data-act="u-new">+ Add user</button></div></div>' +
     (f ? userForm(f) : "") +
-    '<div class="scroll"><table class="utab"><thead>' + head + "</thead><tbody>" + (rows || '<tr class="nolink"><td colspan="12">No users yet. Tap “+ Add user”.</td></tr>') + "</tbody></table></div>" +
-    '<p class="note">You log in with the HR PIN as the admin. Edit and View apply on the next page load; Turn off stops a login at once. The warehouse viewer PIN in Settings B23 still works until you clear that cell.</p>';
+    '<div class="scroll"><table class="utab"><thead>' + head + "</thead><tbody>" + (rows || '<tr class="nolink"><td colspan="13">' + (tm ? "You have not added anyone yet. Tap “+ Add user”." : "No users yet. Tap “+ Add user”.") + '</td></tr>') + "</tbody></table></div>" +
+    (tm ? '<p class="note">Edit and View apply on their next page load; Turn off stops a login at once.</p>' : '<p class="note">You log in with the HR PIN as the admin. Edit and View apply on the next page load; Turn off stops a login at once. The warehouse viewer PIN in Settings B23 still works until you clear that cell.</p>');
 }
 function userForm(f) {
-  var mx = SECS.map(function (s) { var a = f.acc[s[0]] || "N"; return '<span>' + s[1] + '</span><span class="useg" data-s="' + s[0] + '">' + [["N", "No access"], ["V", "View"], ["E", "Edit"]].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (a === o[0] ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>"; }).join("");
+  var tm = TEAM(), mx = uSecs().map(function (s) { var a = f.acc[s[0]] || "N", top = myMax(s[0]); return '<span>' + s[1] + '</span><span class="useg" data-s="' + s[0] + '">' + [["N", "No access"], ["V", "View"], ["E", "Edit"]].map(function (o) { var no = o[0] === "E" && top !== "E"; return '<button type="button" data-v="' + o[0] + '"' + (no ? ' disabled title="You only have View here" class="x"' : a === o[0] ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>"; }).join("");
   return '<section class="panel" id="up" style="margin-bottom:16px"><h2>' + (f.old ? "Edit " + esc(f.name) : "Add user") + '</h2><form id="uf"><div class="form" style="margin-bottom:8px"><label>Full name<input type="text" id="u_n" required value="' + esc(f.name) + '" style="width:200px"></label><label>Email<input type="email" id="u_e" required value="' + esc(f.email) + '"' + (f.old ? " readonly" : "") + ' style="width:240px"></label>' +
-    '<label>Warehouses<span style="display:flex;gap:14px;padding:6px 0">' + LOCS.filter(function (l) { return S.roles[l] === "hr"; }).map(function (l) { return '<span style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" class="u_l" value="' + l + '"' + (f.locs.indexOf(l) >= 0 ? " checked" : "") + ">" + LOCN[l] + "</span>"; }).join("") + "</span></label></div>" +
-    '<div class="small" style="margin-bottom:6px">Quick start: <button type="button" class="ghost sm" data-pre="sup">Warehouse supervisor</button> <button type="button" class="ghost sm" data-pre="acc">Accounts / payroll</button> <button type="button" class="ghost sm" data-pre="hr">HR (full)</button> <button type="button" class="ghost sm" data-pre="none">Clear</button></div>' +
-    '<div class="umx">' + mx + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" type="submit">' + (f.old ? "Save changes" : "Save and email login") + '</button><button class="ghost" type="button" data-act="u-cancel">Cancel</button></div></form></section>';
+    '<label>Warehouses<span style="display:flex;gap:14px;padding:6px 0">' + uLocs().map(function (l) { return '<span style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" class="u_l" value="' + l + '"' + (f.locs.indexOf(l) >= 0 ? " checked" : "") + ">" + LOCN[l] + "</span>"; }).join("") + "</span></label></div>" +
+    '<div class="small" style="margin-bottom:6px">Quick start: <button type="button" class="ghost sm" data-pre="sup">Warehouse supervisor</button> <button type="button" class="ghost sm" data-pre="acc">Accounts / payroll</button> ' + (tm ? "" : '<button type="button" class="ghost sm" data-pre="hr">HR (full)</button>') + '<span></span> <button type="button" class="ghost sm" data-pre="none">Clear</button></div>' +
+    '<div class="umx">' + mx + '</div>' + (tm ? '<p class="note">Edit is greyed out where you only have View.</p>' : '<label class="utm"><input type="checkbox" id="u_tm"' + (f.acc.team === "E" ? " checked" : "") + '><span><b>Team manager</b><br>This person can add and manage their own team, only in their warehouses and only up to their own access. They will not see you or other users.</span></label>') + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" type="submit">' + (f.old ? "Save changes" : "Save and email login") + '</button><button class="ghost" type="button" data-act="u-cancel">Cancel</button></div></form></section>';
 }
-function userFromView() { var f = S.uform; if (!f) return; if ($("#u_n")) f.name = $("#u_n").value; if ($("#u_e")) f.email = $("#u_e").value; f.locs = [].map.call(document.querySelectorAll(".u_l:checked"), function (x) { return x.value; }); }
+function userFromView() { var f = S.uform; if (!f) return; if ($("#u_tm")) { if ($("#u_tm").checked) f.acc.team = "E"; else delete f.acc.team; } if ($("#u_n")) f.name = $("#u_n").value; if ($("#u_e")) f.email = $("#u_e").value; f.locs = [].map.call(document.querySelectorAll(".u_l:checked"), function (x) { return x.value; }); }
 function onUsersClick(ev) {
   var t = ev.target, f = S.uform;
-  var sb = t.closest && t.closest(".useg button"); if (sb && f) { userFromView(); var s = sb.parentNode.dataset.s; if (sb.dataset.v === "N") delete f.acc[s]; else f.acc[s] = sb.dataset.v; render(); return true; }
-  if (t.dataset && t.dataset.pre && f) { userFromView(); f.acc = Object.assign({}, PRESETS[t.dataset.pre] || {}); render(); return true; }
+  var sb = t.closest && t.closest(".useg button"); if (sb && f) { if (sb.disabled) return true; userFromView(); var s = sb.parentNode.dataset.s; if (sb.dataset.v === "N") delete f.acc[s]; else f.acc[s] = sb.dataset.v; render(); return true; }
+  if (t.dataset && t.dataset.pre && f) { userFromView(); var keep = f.acc.team; f.acc = clampAcc(PRESETS[t.dataset.pre] || {}); if (keep && !TEAM()) f.acc.team = keep; render(); return true; }
   return false;
 }
 function userAct(a, el) {
   var u = allUsers().filter(function (x) { return x.email === el.dataset.email; })[0];
-  if (a === "u-new") { S.uform = { old: null, name: "", email: "", locs: [], acc: Object.assign({}, PRESETS.sup) }; return render().then(function () { if ($("#u_n")) $("#u_n").focus(); }); }
+  if (a === "u-new") { S.uform = { old: null, name: "", email: "", locs: uLocs().length === 1 ? uLocs() : [], acc: clampAcc(PRESETS.sup) }; return render().then(function () { if ($("#u_n")) $("#u_n").focus(); }); }
   if (a === "u-cancel") { S.uform = null; return render(); }
-  if (a === "u-edit") { S.uform = { old: u, name: u.name, email: u.email, locs: u.locs.slice(), acc: Object.assign({}, u.acc) }; return render().then(function () { $("#up").scrollIntoView({ block: "start" }); }); }
+  if (a === "u-edit") { S.uform = { old: u, name: u.name, email: u.email, locs: u.locs.slice(), acc: TEAM() ? clampAcc(u.acc) : Object.assign({}, u.acc) }; return render().then(function () { $("#up").scrollIntoView({ block: "start" }); }); }
   if (a === "u-state") return write(u.at[0], { api: "hr_userstate", email: u.email, status: u.status === "Active" ? "Off" : "Active" }, u.status === "Active" ? u.name + " is turned off. Their login stops now." : u.name + " can log in again.");
   if (a === "u-pin") { if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: email new PIN"; el.className = "pri sm"; return; } return write(u.at[0], { api: "hr_resendpin", email: u.email }, "New PIN emailed to " + u.email); }
 }
 function saveUser(form) {
   userFromView(); var f = S.uform;
   if (!f.locs.length) return toast("Tick at least one warehouse.", true);
-  if (!Object.keys(f.acc).length) return toast("Give at least one section View or Edit.", true);
+  if (!SECS.some(function (s) { return f.acc[s[0]]; })) return toast("Give at least one section View or Edit.", true);
   var old = f.old, newpin = !old || f.locs.some(function (l) { return old.at.indexOf(l) < 0; });
   var handler = old && old.at.length ? old.at[0] : f.locs[0];
   write(handler, { api: "hr_saveuser", email: f.email.trim(), name: f.name.trim(), locs: f.locs.join(","), acc: accStr(f.acc), newpin: newpin ? "1" : "" }, function (r) {
