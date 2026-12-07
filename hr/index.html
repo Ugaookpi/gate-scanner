@@ -531,7 +531,7 @@ function fd(k) { return k ? pd(k).toLocaleDateString("en-GB", { day: "2-digit", 
 function t12(t) { if (!t) return "–"; var h = +t.slice(0, 2); return (h % 12 || 12) + ":" + t.slice(3, 5) + (h < 12 ? " AM" : " PM"); }
 function mins(t) { return t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : null; }
 function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
-function locs() { return LOCS.filter(function (l) { return S.keys[l] && (S.loc === "ALL" || S.loc === l); }); }
+function locs() { return LOCS.filter(function (l) { return S.keys[l] && (S.loc === "ALL" || S.loc === l) && (!S.only || S.only.indexOf(l) >= 0); }); }
 /* view-only login (warehouse PIN): attendance only, nothing can be changed */
 function VIEW() { return logged().some(function (l) { return S.roles[l] === "view"; }); }
 S.mc = {};
@@ -546,15 +546,26 @@ function toast(t, bad) { var el = document.createElement("div"); el.className = 
 function thisMonth() { return isoD(new Date()).slice(0, 7); }
 if (!S.month) S.month = thisMonth();
 
+var INFLIGHT = {};
 function call(loc, params) {
-  var p = Object.assign({ key: S.keys[loc] }, params);
+  var p0 = Object.assign({ key: S.keys[loc] }, params);
+  if (!/^hr_(today|month|bank|hols|gate|users|photos)$/.test(p0.api) || p0.photo) return call1(loc, p0);
+  var ik = loc + "|" + JSON.stringify(p0);
+  if (INFLIGHT[ik]) return INFLIGHT[ik];
+  var pr = call1(loc, p0); INFLIGHT[ik] = pr;
+  var done = function () { if (INFLIGHT[ik] === pr) delete INFLIGHT[ik]; };
+  pr.then(done, done);
+  return pr;
+}
+function call1(loc, p) {
   var q = Object.keys(p).map(function (k) { return k + "=" + encodeURIComponent(p[k] == null ? "" : p[k]); }).join("&");
-  return (p.photo ? fetch(APIS[loc], { method: "POST", body: JSON.stringify(p), redirect: "follow" }) : fetch(APIS[loc] + "?" + q, { method: "GET", redirect: "follow" })).then(function (r) { return r.json(); }).then(function (r) {
+  var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, /^hr_(today|month|bank|hols|gate|users|photos)$/.test(p.api) ? 45000 : 120000) : 0, sig = ac ? ac.signal : undefined;
+  return (p.photo ? fetch(APIS[loc], { method: "POST", body: JSON.stringify(p), redirect: "follow", signal: sig }) : fetch(APIS[loc] + "?" + q, { method: "GET", redirect: "follow", signal: sig })).then(function (r) { clearTimeout(tm); return r.json(); }).then(function (r) {
     if (r && r.needLogin) { delete S.keys[loc]; saveLocal(); throw new Error(LOCN[loc] + ": please log in again."); }
     if (r && r.error) throw new Error(r.error);
     if (r && r.ok === false) throw new Error(r.msg || "Request failed");
     return r;
-  }, function (e) { if (e && /log in/.test(e.message)) throw e; throw new Error("Could not reach " + LOCN[loc] + " sheet. Check internet."); });
+  }, function (e) { clearTimeout(tm); if (e && /log in/.test(e.message)) throw e; throw new Error(e && e.name === "AbortError" ? LOCN[loc] + " sheet is taking too long. It will try again." : "Could not reach " + LOCN[loc] + " sheet. Check internet."); });
 }
 
 /* =================== login =================== */
@@ -591,12 +602,12 @@ function showLogin(msg) {
 }
 
 /* =================== data =================== */
-function need(view) {
+function need(view, part) {
   var L = locs(), miss = L.filter(function (l) { return view === "today" ? !S.today[l] : !haveMon(l); });
   if (!miss.length) return Promise.resolve();
   return Promise.all(miss.map(function (l) {
     return (view === "today" ? call(l, { api: "hr_today" }) : call(l, { api: "hr_month", month: S.month })).then(function (r) {
-      r.emps.forEach(function (e) { e.loc = l; }); if (view === "today") S.today[l] = r; else { S.mon[l] = r; if (VIEW()) S.month = r.month; } delete S.warn[l];
+      r.emps.forEach(function (e) { e.loc = l; }); if (view === "today") S.today[l] = r; else { S.mon[l] = r; if (VIEW()) S.month = r.month; } delete S.warn[l]; if (part) part();
     }, function (e) { S.warn[l] = e.message; });
   })).then(saveCache);
 }
@@ -677,7 +688,7 @@ function boot() {
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
-  render(); if (had) quiet(cur() === "today" ? "today" : "month"); setTimeout(prefetch, 300);
+  Promise.resolve(render()).then(function () { if (had) quiet(cur() === "today" ? "today" : "month"); setTimeout(prefetch, 800); });
 }
 var ICON_H = '<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="m12 11.8 1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/>';
 var ICON = {"today": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "attendance": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 9.5h18M8 3v3M16 3v3\"/><path d=\"m9 15 2 2 4-4\"/>", "salary": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2.5\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\"/><path d=\"M6 9.5v5M18 9.5v5\"/>", "statement": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/>", "advances": "<path d=\"M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3.2-2 3.3-4.5 3.3-4.5-1.4-4.5-3.2\"/>", "bank": "<path d=\"M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18\"/>", "staff": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6\"/><path d=\"M16 4.6a3.2 3.2 0 0 1 0 6.3M21 20c0-2.7-1.6-5-4-5.7\"/>", "qr": "<rect x=\"3.5\" y=\"3.5\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"14\" y=\"3.5\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><rect x=\"3.5\" y=\"14\" width=\"6.5\" height=\"6.5\" rx=\"1\"/><path d=\"M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2\"/>", "users": "<path d=\"M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>"};
@@ -697,16 +708,23 @@ function render() {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
-  var hasData = v === "gate" ? gLocs().every(function (l) { return S.gate[l]; }) : v === "users" ? uLocs().every(function (l) { return S.users[l]; }) : v === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
-  if (!hasData) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
-  return (v === "gate" ? needGate() : v === "users" ? needUsers() : need(v === "today" ? "today" : "month").then(function () { return BANKV[v] ? needBank() : null; }).then(function () { return HOLV[v] ? needHols() : null; })).then(function () {
+  var L0 = v === "gate" ? gLocs() : v === "users" ? uLocs() : locs();
+  var ready = function (l) { return v === "gate" ? !!S.gate[l] : v === "users" ? !!S.users[l] : (v === "today" ? !!S.today[l] : haveMon(l)) && (!BANKV[v] || !!S.bank[l]) && (!HOLV[v] || !S.hols || !!S.hols[l]); };
+  var draw = function (final) {
     if (seq !== renderSeq || !$("#warns")) return;
-    $("#warns").innerHTML = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("");
+    var have = L0.filter(ready), wait = final ? [] : L0.filter(function (l) { return !ready(l); });
+    $("#warns").innerHTML = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("") +
+      (wait.length ? '<div class="small" style="margin:0 0 10px;display:flex;gap:8px;align-items:center"><span class="spin sm" style="border-color:var(--line);border-top-color:var(--brand)"></span>Still loading ' + wait.map(function (l) { return LOCN[l]; }).join(", ") + "…</div>" : "");
     if (!logged().length) return showLogin("Please log in again.");
     var hadQ = document.activeElement && document.activeElement.id === "q";
-    $("#view").innerHTML = VIEWS[v]();
-    wire(hadQ);
-  });
+    S.only = v === "users" ? null : have;
+    try { $("#view").innerHTML = VIEWS[v](); wire(hadQ); } finally { S.only = null; }
+  };
+  var have0 = L0.filter(ready);
+  if (!have0.length && L0.length) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
+  else if (have0.length < L0.length) draw(false);
+  var part = function () { if (seq === renderSeq && L0.filter(ready).length > have0.length) { have0 = L0.filter(ready); if (have0.length < L0.length) draw(false); } };
+  return (v === "gate" ? needGate(part) : v === "users" ? needUsers() : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
 }
 window.addEventListener("hashchange", function () { render(); });
 
@@ -753,9 +771,9 @@ function vToday() {
 
 /* =================== HOLIDAYS (v10) =================== */
 S.hols = {}; S.holForm = null;
-function needHols() {
+function needHols(part) {
   var miss = locs().filter(function (l) { return !S.hols[l]; });
-  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_hols" }).then(function (r) { S.hols[l] = r.hols; }, function (e) { S.hols[l] = { err: /Unknown request/.test(e.message) ? "old" : e.message }; }); }));
+  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_hols" }).then(function (r) { S.hols[l] = r.hols; if (part) part(); }, function (e) { S.hols[l] = { err: /Unknown request/.test(e.message) ? "old" : e.message }; }); }));
 }
 function holAll() {
   var by = {};
@@ -1139,9 +1157,9 @@ function loadJs(url) {
   loadJs.p = loadJs.p || {};
   return loadJs.p[url] || (loadJs.p[url] = new Promise(function (ok, bad) { var s = document.createElement("script"); s.src = url; s.onload = ok; s.onerror = function () { delete loadJs.p[url]; bad(new Error("Could not load the download tool. Check internet.")); }; document.head.appendChild(s); }));
 }
-function needBank() {
+function needBank(part) {
   var miss = locs().filter(function (l) { return !S.bank[l]; });
-  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_bank" }).then(function (r) { S.bank[l] = r.accts; }, function (e) { S.warn[l] = e.message; }); }));
+  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_bank" }).then(function (r) { S.bank[l] = r.accts; if (part) part(); }, function (e) { S.warn[l] = e.message; }); }));
 }
 function accOf(e) { var L = S.bank[e.loc] || []; for (var i = 0; i < L.length; i++) if (L[i].aid === e.aid) return L[i]; return null; }
 function monthRange() { var y = +S.month.slice(0, 4), m = +S.month.slice(5, 7), last = new Date(y, m, 0).getDate(); return [S.month + "-01", S.month + "-" + String(last).padStart(2, "0")]; }
@@ -1393,9 +1411,9 @@ function doXlsx(btn) {
 /* =================== v14: gate pass (guard QR card + Gate PIN) per warehouse =================== */
 S.gate = {}; S.gshow = {};
 function gLocs() { return locs().filter(function (l) { return !!lvl("gate", l); }); }
-function needGate() {
+function needGate(part) {
   var miss = gLocs().filter(function (l) { return !S.gate[l]; });
-  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_gate" }).then(function (r) { S.gate[l] = r; }, function (e) { S.warn[l] = /Unknown request/.test(e.message) ? "Paste the new v14 script in this sheet to see its gate pass." : e.message; S.gate[l] = { err: 1 }; }); }));
+  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_gate" }).then(function (r) { S.gate[l] = r; if (part) part(); }, function (e) { S.warn[l] = /Unknown request/.test(e.message) ? "Paste the new v14 script in this sheet to see its gate pass." : e.message; S.gate[l] = { err: 1 }; }); }));
 }
 function gateCard(g) {
   return '<div class="gpc"><div class="gtop"><img src="' + LOGO + '" alt="">GATE SCANNER · ' + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(g.url) + '"></div><div><h4>Open Gate Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Show staff cards to camera</li></ol><div class="gwarn">Keep with security. Do not give to staff.</div></div></div></div>';
