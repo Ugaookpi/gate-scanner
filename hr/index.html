@@ -445,6 +445,43 @@ th.act,td.act{position:sticky;right:0;background:var(--surface);box-shadow:-10px
 th.act{background:var(--sunk)}
 @media (max-width:560px){.fgrid{grid-template-columns:1fr}}
 </style>
+<style id="photo11">
+/* v11: Emerald staff pass + photos */
+.ecard{width:100%;max-width:460px;aspect-ratio:85.6/54;container-type:inline-size;border-radius:16px;overflow:hidden;background:#fff;color:#15231B;display:flex;flex-direction:column;text-align:left;box-shadow:0 1px 2px rgba(6,49,29,.08),0 14px 30px -14px rgba(6,49,29,.38)}
+.ecard .eh{display:flex;align-items:center;gap:2.6cqw;padding:2.8cqw 4cqw;background:linear-gradient(115deg,#06311D,#0A4A2B 55%,#0B6B3A);color:#fff;border-bottom:.7cqw solid #C9A24A;position:relative;overflow:hidden}
+.ecard .eh::after{content:"";position:absolute;right:-12cqw;top:-22cqw;width:44cqw;height:44cqw;border-radius:50%;border:1px solid rgba(255,255,255,.1);box-shadow:0 0 0 6cqw rgba(255,255,255,.035)}
+.ecard .eh img{width:8cqw;height:8cqw;border-radius:50%;background:#fff;padding:.4cqw;box-shadow:0 0 0 .45cqw #C9A24A}
+.ecard .eh b{display:block;font-size:4cqw;font-weight:800;line-height:1.1}.ecard .eh span{font-size:2.6cqw;opacity:.8}
+.ecard .eh em{margin-left:auto;font-style:normal;font-size:2.2cqw;font-weight:700;letter-spacing:.22em;color:#E6CB86;border:1px solid rgba(201,162,74,.6);padding:.8cqw 1.8cqw;border-radius:99px;z-index:1}
+.ecard .eb{flex:1;display:flex;align-items:center;gap:3.4cqw;padding:3cqw 4cqw;background:radial-gradient(120% 100% at 100% 100%,#EEF7F1,#fff 62%)}
+.ecard .eph{width:21cqw;flex:none;aspect-ratio:35/45;border-radius:2.4cqw;overflow:hidden;background:#EEF3EF;box-shadow:0 0 0 .5cqw #fff,0 0 0 .8cqw #CFE2D5,0 6px 14px -6px rgba(6,49,29,.4)}
+.ecard .eph img{width:100%;height:100%;object-fit:cover;display:block}
+.ecard .eph.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;background:linear-gradient(160deg,#0B6B3A,#06311D)}
+.ecard .eph.none span{color:#fff;font-weight:800;font-size:7cqw}.ecard .eph.none i{font-style:normal;color:rgba(255,255,255,.7);font-size:1.9cqw}
+.ecard .ein{flex:1;min-width:0}.ecard h3{margin:0;font-size:4.8cqw;font-weight:800;line-height:1.1;color:#06311D;overflow-wrap:anywhere}
+.ecard .ein p{margin:.9cqw 0 0;font-size:2.8cqw;color:#4B5D52;font-weight:600}
+.ecard dl{display:flex;flex-direction:column;gap:1.6cqw;margin:2.6cqw 0 0;padding-top:2.4cqw;border-top:1px dashed #CFE0D4}
+.ecard dt{font-size:2.2cqw;letter-spacing:.15em;text-transform:uppercase;color:#7A8B80;font-weight:700}.ecard dd{margin:.4cqw 0 0;font-weight:700;color:#15231B;font-size:3.2cqw}
+.ecard .eid{font-family:"JetBrains Mono",ui-monospace,monospace;color:#0B6B3A;letter-spacing:.04em}
+.ecard .eqt{width:23cqw;flex:none;padding:1.5cqw;background:#fff;border-radius:2.4cqw;border:1px solid #D6E7DB}
+.ecard .eqt .qr{width:100%;height:auto;line-height:0}.ecard .eqt .qr img,.ecard .eqt .qr canvas{width:100%!important;height:auto!important}
+.ecard .ef{display:flex;justify-content:space-between;gap:8px;padding:1.7cqw 4cqw;background:#E8F3EB;color:#0A4A2B;font-size:2.4cqw;font-weight:600}.ecard .ef span+span{color:#7A8B80;font-weight:500}
+.qgrid.eg{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px}.qgrid.eg .qcard{padding:10px}
+.newcard{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.newcard .ncw{width:min(100%,420px)}
+.phbox{display:flex;gap:14px;align-items:center;padding:12px;border:1.5px dashed var(--line);border-radius:14px;margin:4px 0 6px;background:var(--sunk)}
+.phbox.bad{border-color:var(--bad)}
+.phbox .pv{width:72px;flex:none;aspect-ratio:35/45;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#0B6B3A,#06311D);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px var(--surface),0 0 0 4px #CFE2D5}
+.phbox .pv img{width:100%;height:100%;object-fit:cover;display:block}
+.phbox .pbt{display:flex;flex-direction:column;gap:6px;min-width:0}.phbox .pbt span{font-size:12px;color:var(--muted);line-height:1.4}.phbox .dbtns{margin:2px 0 0}
+em.rq{color:#C2410C;font-style:normal;font-weight:700}
+.fl.bad input,.fl.bad select{border-color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.fl .fe{color:var(--bad);font-size:11.5px;font-weight:600}
+.ferr{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 10%,var(--surface));color:var(--bad);font-size:13px;font-weight:600}
+.nmc{display:flex;align-items:center;gap:10px}.nmc .th{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(160deg,#0B6B3A,#06311D);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+.nmc .th img{width:100%;height:100%;object-fit:cover}.nophoto{display:block;color:var(--muted);font-size:11px;font-weight:600}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+#nsprev .ecard{margin:2px 0 4px}
+</style>
 <div id="app"></div>
 <div id="layer"></div>
 
@@ -498,7 +535,7 @@ if (!S.month) S.month = thisMonth();
 function call(loc, params) {
   var p = Object.assign({ key: S.keys[loc] }, params);
   var q = Object.keys(p).map(function (k) { return k + "=" + encodeURIComponent(p[k] == null ? "" : p[k]); }).join("&");
-  return fetch(APIS[loc] + "?" + q, { method: "GET", redirect: "follow" }).then(function (r) { return r.json(); }).then(function (r) {
+  return (p.photo ? fetch(APIS[loc], { method: "POST", body: JSON.stringify(p), redirect: "follow" }) : fetch(APIS[loc] + "?" + q, { method: "GET", redirect: "follow" })).then(function (r) { return r.json(); }).then(function (r) {
     if (r && r.needLogin) { delete S.keys[loc]; saveLocal(); throw new Error(LOCN[loc] + ": please log in again."); }
     if (r && r.error) throw new Error(r.error);
     if (r && r.ok === false) throw new Error(r.msg || "Request failed");
@@ -622,7 +659,7 @@ function boot() {
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); } catch (e) {} showLogin("Logged out."); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); localStorage.removeItem("ugaooPh_GGN"); localStorage.removeItem("ugaooPh_KOL"); } catch (e) {} showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
@@ -874,8 +911,71 @@ function openAdv(key) {
 
 /* =================== STAFF =================== */
 function cardHtml(c) {
-  return '<section class="panel nolink" style="margin-bottom:16px;display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div class="idcard"><div class="ich"><img src="' + LOGO + '" alt="">Ugaoo Agritech' + (c.loc === "KOL" ? " - Kolkata" : "") + '</div><div class="icb"><div id="qrbox" class="qr"></div><div><b class="icn">' + esc(c.name) + "</b><div>ID: <b>" + esc(c.id) + "</b></div><small>" + esc(c.role) + " - " + esc(c.dept) + '</small><small class="ics">Show this card at the gate (IN and OUT)</small></div></div></div>' +
-    '<div style="min-width:0;flex:1"><h2>' + esc(c.name) + " added as " + esc(c.id) + '</h2><p class="note" style="margin:0 0 10px">Saved in the Employees tab. Take a screenshot of this card or print it, and give it to them. Their card works at the gate from the joining day.</p><button class="ghost" data-act="carddone">Done</button></div></section>';
+  return '<section class="panel nolink newcard"><div class="ncw">' + ecard(c) + '</div><div style="min-width:0;flex:1"><h2>' + esc(c.name) + " added as " + esc(c.id) + '</h2><p class="note" style="margin:0 0 10px">Saved in the Employees tab' + (photoOf(c) ? " with the photo" : "") + '. Download the card and print it, or take a screenshot. Their card works at the gate from the joining day.</p><div class="dbtns"><button class="pri" data-act="qr-pdf1" data-who="' + esc(c.id) + '">⬇ Download card</button><button class="ghost" data-act="carddone">Done</button></div></div></section>';
+}
+/* ---------- v11: photos + Emerald staff pass ---------- */
+S.ph = {}; S.phAt = {}; S.phOld = {}; S.draft = {};
+function hasV11(l) { return !!(S.mon[l] && S.mon[l].sv >= 11); }
+function phOn(l) { return hasV11(l) && !S.phOld[l]; }
+function phLoad(l) { if (S.ph[l]) return; S.ph[l] = {}; S.phAt[l] = 0; try { var x = JSON.parse(localStorage.getItem("ugaooPh_" + l) || "null"); if (x && x.ph) { S.ph[l] = x.ph; S.phAt[l] = x.at || 0; } } catch (e) {} }
+function phSave(l) { try { localStorage.setItem("ugaooPh_" + l, JSON.stringify({ at: S.phAt[l] || 0, ph: S.ph[l] || {} })); } catch (e) {} }
+function photoOf(e) { if (!e || !e.loc) return ""; phLoad(e.loc); return S.ph[e.loc][e.id] || ""; }
+var phLast = 0;
+function needPhotos(force) {
+  if (!force && Date.now() - phLast < 60000) return; phLast = Date.now();
+  var ls = logged().filter(function (l) { return !S.phOld[l] && (lvl("staff", l) || lvl("qr", l)); });
+  ls.forEach(phLoad);
+  Promise.all(ls.map(function (l) {
+    return call(l, { api: "hr_photos", since: S.phAt[l] || 0 }).then(function (r) {
+      var ch = false, keep = {}; (r.ids || []).forEach(function (id) { keep[id] = 1; });
+      Object.keys(S.ph[l]).forEach(function (id) { if (!keep[id]) { delete S.ph[l][id]; ch = true; } });
+      Object.keys(r.photos || {}).forEach(function (id) { var x = r.photos[id]; S.ph[l][id] = x[1]; if (x[0] > (S.phAt[l] || 0)) S.phAt[l] = x[0]; ch = true; });
+      if (ch) phSave(l); return ch;
+    }, function (e) { if (/Unknown request|access/i.test(e.message)) S.phOld[l] = true; return false; });
+  })).then(function (rs) {
+    if (rs.some(Boolean) && (cur() === "staff" || cur() === "qr") && !document.querySelector("#view form")) render();
+    if (rs.some(Boolean) && /^det:/.test(openId || "")) { var e = find(openId.slice(4)); if (e) { var ph = photoOf(e), pv = $("#ppphb .pv"), av = $(".drawer .dhead .av"); if (ph && pv && !S.draft.pp) pv.innerHTML = '<img src="' + ph + '" alt="">'; if (ph && av) av.innerHTML = '<img src="' + ph + '" alt="">'; } }
+  });
+}
+function cropPhoto(file) {
+  return new Promise(function (ok, bad) {
+    var rd = new FileReader(); rd.onerror = function () { bad(new Error("Could not read the photo. Try again.")); };
+    rd.onload = function () {
+      var im = new Image(); im.onerror = function () { bad(new Error("This file is not a photo.")); };
+      im.onload = function () {
+        var W = 180, H = 232, c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+        var r = Math.max(W / im.width, H / im.height), w = im.width * r, hh = im.height * r; g.drawImage(im, (W - w) / 2, Math.min(0, (H - hh) / 2.6), w, hh);
+        var d = ""; for (var q = 0.86; q > 0.3; q -= 0.08) { d = c.toDataURL("image/jpeg", q); if (d.length < 30000) break; }
+        ok(d);
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+function phBox(pre, e, can, note, req) {
+  var d = S.draft[pre] || (e ? photoOf(e) : "");
+  return '<div class="phbox" id="' + pre + 'phb"><div class="pv">' + (d ? '<img src="' + d + '" alt="">' : "<span>" + esc(e ? ini(e.name) : "?") + "</span>") + '</div><div class="pbt"><b>Passport photo' + (req ? ' <em class="rq">*</em>' : "") + '</b><span id="' + pre + 'phn">' + (note || "Face clearly visible, plain background. Cropped to passport size automatically.") + "</span>" +
+    (can ? '<div class="dbtns"><button type="button" class="pri sm" data-phcam="' + pre + '">📷 ' + (d ? "Retake" : "Take photo") + '</button><button type="button" class="ghost sm" data-phup="' + pre + '">⬆ Upload</button></div><input type="file" accept="image/*" capture="user" id="' + pre + 'fc" hidden><input type="file" accept="image/*" id="' + pre + 'fu" hidden>' : "") + "</div></div>";
+}
+function bindPhoto(pre, done) {
+  ["fc", "fu"].forEach(function (k) { var inp = $("#" + pre + k); if (inp) inp.onchange = function () { var f = inp.files[0]; inp.value = ""; if (!f) return; cropPhoto(f).then(function (d) { S.draft[pre] = d; var pv = $("#" + pre + "phb .pv"); if (pv) pv.innerHTML = '<img src="' + d + '" alt="">'; var hb = $("#" + pre + "phb"); if (hb) hb.classList.remove("bad"); done(d); }, function (er) { toast(er.message, true); }); }; });
+}
+function ecard(e, ph) {
+  ph = ph === undefined ? photoOf(e) : ph;
+  return '<article class="ecard"><div class="eh"><img src="' + LOGO + '" alt=""><div><b>Ugaoo Agritech</b><span>' + LOCN[e.loc] + ' Warehouse</span></div><em>STAFF PASS</em></div><div class="eb"><div class="eph' + (ph ? "" : " none") + '">' + (ph ? '<img src="' + ph + '" alt="">' : "<span>" + esc(ini(e.name || "?")) + "</span><i>Photo not added</i>") + '</div><div class="ein"><h3>' + esc(e.name || "Full name") + "</h3><p>" + esc(e.role || "Designation") + " · " + esc(e.dept || "Department") + '</p><dl><div><dt>Emp ID</dt><dd class="eid">' + esc(e.id) + "</dd></div><div><dt>Joined</dt><dd>" + (e.doj ? fd(e.doj) : "—") + '</dd></div></dl></div><div class="eqt"><div class="qr" data-qr="' + esc(e.id) + '"></div></div></div><div class="ef"><span>Scan at the gate for IN and OUT</span><span>Not transferable</span></div></article>';
+}
+function drawQr(root) { if (window.QRCode && root) root.querySelectorAll(".qr[data-qr]").forEach(function (el) { if (!el.firstChild) new QRCode(el, { text: el.dataset.qr, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); }); }
+function nextId(l) { var es = (S.mon[l] || {}).emps || [], pre = es.length ? (es[0].id.match(/^[A-Z]+/) || ["EMP"])[0] : l, mx = 0; es.forEach(function (x) { var n = parseInt(x.id.replace(/^[A-Z]+/, ""), 10); if (n > mx) mx = n; }); return pre + ("00" + (mx + 1)).slice(-3); }
+function reqCheck(pre, needPhoto) {
+  var errs = [], v = function (k) { var el = $("#" + pre + k); return el ? String(el.value || "").trim() : ""; };
+  var f = function (k, msg, ok) { var el = $("#" + pre + k), L = el && el.closest(".fl"); if (!L) return; L.classList.toggle("bad", !ok); var sm = L.querySelector(".fe"); if (!sm) { sm = document.createElement("small"); sm.className = "fe"; L.appendChild(sm); } sm.textContent = ok ? "" : msg; if (!ok) errs.push(msg); };
+  f("nm", "Write the full name", v("nm").length >= 2); f("dp", "Write the department", !!v("dp")); f("rl", "Write the designation", !!v("rl"));
+  f("sl", "Write the monthly salary", +v("sl") > 0); f("dj", "Pick the joining date", !!v("dj")); f("fa", "Write father / husband name", v("fa").length >= 2);
+  f("mo", "10-digit mobile number", /^[6-9]\d{9}$/.test(v("mo").replace(/\s/g, ""))); f("aa", "12-digit Aadhaar number", /^\d{12}$/.test(v("aa").replace(/\s/g, "")));
+  f("ec", "10 digits, or leave it empty", !v("ec") || /^\d{10}$/.test(v("ec").replace(/\s/g, "")));
+  if (needPhoto) { var ok = !!S.draft[pre], hb = $("#" + pre + "phb"); if (hb) hb.classList.toggle("bad", !ok); if (!ok) errs.unshift("Add a passport photo"); }
+  return errs;
 }
 
 /* =================== drawer: one person, day by day =================== */
@@ -914,6 +1014,9 @@ document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && 
 document.addEventListener("change", function (ev) { if (ev.target.id === "edkeep") syncTimes(); });
 $("#layer").addEventListener("click", function (ev) {
   var b = ev.target.closest("button"); if (!b || !openId) return;
+  if (b.dataset.phcam) { $("#" + b.dataset.phcam + "fc").click(); return; }
+  if (b.dataset.phup) { $("#" + b.dataset.phup + "fu").click(); return; }
+  if (b.dataset.cardpdf) return doPdf([b.dataset.cardpdf], b);
   if (b.dataset.advdel) { if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Confirm delete"; return; } var dk = b.dataset.advdel.split("|"); return write(dk[0], { api: "hr_deladv", row: dk[1] }, "Advance deleted", null, function () { closeEmp(); }); }
   if (b.dataset.rejoin) { var e9 = find(b.dataset.rejoin); return write(e9.loc, { api: "hr_left", id: e9.id, date: "" }, e9.name + " is working again", null, function () { openDetails(e9.id); }); }
   if (b.dataset.goto) { closeEmp(); location.hash = b.dataset.goto; S.accForm = { loc: S.loc === "ALL" ? locs()[0] : S.loc, aid: "" }; return; }
@@ -928,8 +1031,11 @@ $("#layer").addEventListener("submit", function (ev) {
   if (ev.target.id === "advef") { ev.preventDefault(); var ak = ev.target.dataset.key.split("|"), fm = $("#ed_f").value;
     return write(ak[0], { api: "hr_editadv", row: ak[1], date: $("#ed_d").value, amt: $("#ed_a").value, per: $("#ed_p").value, from: fm ? fm + "-01" : "", note: $("#ed_n").value }, "Advance updated", ev.target, function () { openAdv(ev.target.dataset.key); }); }
   if (ev.target.id === "lvf") { ev.preventDefault(); var e2 = find(ev.target.dataset.id); return write(e2.loc, { api: "hr_left", id: e2.id, date: $("#lvd").value, reason: $("#lvn").value }, e2.name + " marked as left", ev.target, function () { openDetails(e2.id); }); }
-  if (ev.target.id === "addsf") { ev.preventDefault(); var l3 = $("#nsloc").value, v3 = staffVals("ns");
-    return write(l3, Object.assign({ api: "hr_addemp" }, v3), function (r) { S.newCard = { loc: l3, id: r.id, name: v3.name, dept: v3.dept, role: v3.role }; return v3.name + " added as " + r.id; }, ev.target, function () { closeEmp(); window.scrollTo(0, 0); }); }
+  if (ev.target.id === "addsf") { ev.preventDefault(); var l3 = $("#nsloc").value, v3 = staffVals("ns"), nv = hasV11(l3), er = reqCheck("ns", nv), m3 = $("#nserr");
+    if (er.length) { m3.hidden = false; m3.textContent = "Please fill " + er.length + " required " + (er.length > 1 ? "fields" : "field") + ": " + er.join(" · "); var b3 = ev.target.querySelector(".fl.bad input,.fl.bad select"); if (b3) b3.focus(); else if ($("#nsphb")) $("#nsphb").scrollIntoView({ block: "center" }); return; }
+    m3.hidden = true; var ph3 = nv ? S.draft.ns : ""; v3.mobile = v3.mobile.replace(/\s/g, ""); v3.aadhaar = v3.aadhaar.replace(/\s/g, "");
+    if (nv) { v3.strict = "1"; v3.photo = ph3; }
+    return write(l3, Object.assign({ api: "hr_addemp" }, v3), function (r) { if (ph3) { phLoad(l3); S.ph[l3][r.id] = ph3; phSave(l3); } S.newCard = { loc: l3, id: r.id, name: v3.name, dept: v3.dept, role: v3.role, doj: v3.doj }; return v3.name + " added as " + r.id + (nv ? "" : ". Photo not saved: paste the v11 script in the sheet."); }, ev.target, function () { closeEmp(); needPhotos(true); window.scrollTo(0, 0); }); }
   if (ev.target.id !== "edf") return; ev.preventDefault();
   var e = find(openId), date = ev.target.dataset.date, code = $("#edst").value, reason = $("#ednote").value.trim();
   if (!reason) { toast("Write a reason for the change", true); $("#ednote").focus(); return; }
@@ -993,7 +1099,7 @@ function wire(hadQ) {
   var al = $("#aloc"); if (al) al.onchange = function () { S.accForm.loc = al.value; render(); };
   var acf = $("#accf"); if (acf) acf.onsubmit = function (ev) { ev.preventDefault(); var f = S.accForm, link = [].map.call(acf.querySelectorAll("input[name=alink]:checked"), function (x) { return x.value; });
     write(f.loc, { api: "hr_saveacc", aid: f.aid, holder: $("#aho").value, kind: $("#aki").value, bank: $("#aba").value, ac: $("#aac").value, ifsc: $("#aif").value, note: $("#ano").value, link: link.join(","), setlinks: "1" }, function (r) { S.accForm = null; return "Account " + r.aid + " saved in " + LOCN[f.loc] + " sheet"; }, acf); };
-  if (window.QRCode) document.querySelectorAll("#view .qr[data-qr]").forEach(function (el) { if (!el.firstChild) new QRCode(el, { text: el.dataset.qr, width: 104, height: 104, correctLevel: QRCode.CorrectLevel.M }); });
+  if (window.QRCode) document.querySelectorAll("#view .qr[data-qr]").forEach(function (el) { if (!el.firstChild) new QRCode(el, { text: el.dataset.qr, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); });
   var q = $("#q"); if (q) { q.oninput = function () { S.q = q.value; render(); }; if (hadQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   var d = $("#dept"); if (d) d.onchange = function () { S.dept = d.value; render(); };
   var bf = $("#bulkf"); if (bf) bf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#bloc").value, inn = $("#bin").value, out = $("#bout").value;
@@ -1005,7 +1111,7 @@ function wire(hadQ) {
     write(l, { api: "hr_addemp", name: c.name, dept: c.dept, role: c.role, sal: $("#nsal").value, doj: $("#ndoj").value }, function (r) { c.id = r.id; S.addStaff = false; S.newCard = c; return c.name + " added as " + r.id; }, nf); };
   var lf = $("#leavef"); if (lf) lf.onsubmit = function (ev) { ev.preventDefault(); var e = find(S.leaving);
     write(e.loc, { api: "hr_left", id: e.id, date: $("#ldate").value, reason: $("#lnote").value }, e.name + " marked as left", lf, function () { S.leaving = null; render(); }); };
-  if (S.newCard && $("#qrbox") && window.QRCode && !$("#qrbox").firstChild) new QRCode($("#qrbox"), { text: S.newCard.id, width: 208, height: 208, correctLevel: QRCode.CorrectLevel.M });
+  if (cur() === "staff" || cur() === "qr") needPhotos();
 }
 
 /* =================== v7: manpower, bank details, salary statement, QR cards =================== */
@@ -1050,7 +1156,7 @@ function vStaff() {
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
     list.map(function (e) {
       var a = accOf(e), shared = a && all.filter(function (x) { return x.loc === e.loc && x.aid === e.aid && !x.left; }).length > 1;
-      var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><b>" + esc(e.name) + "</b></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + inr(e.sal) + "</td><td>" + fd(e.doj) + "</td><td>" +
+      var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><div class=\"nmc\"><span class=\"th\">" + (photoOf(e) ? '<img src="' + photoOf(e) + '" alt="">' : esc(ini(e.name))) + "</span><div><b>" + esc(e.name) + "</b>" + (!e.left && phOn(e.loc) && !photoOf(e) ? '<small class="nophoto">No photo</small>' : "") + "</div></div></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + inr(e.sal) + "</td><td>" + fd(e.doj) + "</td><td>" +
         (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n act" style="white-space:nowrap">' + ('<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">' + (isHr(e.loc) ? "✎ Edit" : "View") + "</button>" + (!canEd("staff", e.loc) ? "" :
         e.left ? (isHr(e.loc) ? ' <button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : "") : ' <button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + "</td></tr>";
       if (S.leaving === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="leavef" class="form" style="margin:0"><b style="align-self:center">' + esc(e.name) + ' has left. Last working day:</b><input type="date" id="ldate" value="' + t + '" min="' + esc(e.doj || "") + '" required><input type="text" id="lnote" placeholder="Reason (optional)" style="width:180px"><button class="pri" type="submit">Confirm</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Their card stops working after this day. Past attendance and salary stay in the records, and this month is paid up to the last day.</p></td></tr>';
@@ -1088,52 +1194,72 @@ function openKpi(k) {
 var WOD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dlist(id, key, loc) { var o = {}; emps(S.mon).forEach(function (x) { if (x[key] && (!loc || x.loc === loc)) o[x[key]] = 1; }); return '<datalist id="' + id + '">' + Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist>"; }
 function fl(lab, inner, wide) { return '<label class="fl' + (wide ? " w" : "") + '"><span>' + lab + "</span>" + inner + "</label>"; }
-function staffFields(e, pre) {
-  e = e || {}; var t = isoD(new Date());
+function staffFields(e, pre, req) {
+  e = e || {}; var t = isoD(new Date()), R = ' <em class="rq">*</em>', s = req ? R : "";
   return '<h3 class="dsec">Job details</h3><div class="fgrid">' +
-    fl("Full name *", '<input type="text" id="' + pre + 'nm" required value="' + esc(e.name || "") + '">', 1) +
-    fl("Department", '<input type="text" id="' + pre + 'dp" list="dl_dept" value="' + esc(e.dept || "") + '" placeholder="e.g. B2B">') +
-    fl("Designation", '<input type="text" id="' + pre + 'rl" list="dl_role" value="' + esc(e.role || "") + '" placeholder="e.g. Packer">') +
-    fl("Monthly salary (₹) *", '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
-    fl("Date of joining *", '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
-    fl("Weekly off", '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
+    fl("Full name" + R, '<input type="text" id="' + pre + 'nm" required value="' + esc(e.name || "") + '" placeholder="As on Aadhaar">', 1) +
+    fl("Department" + s, '<input type="text" id="' + pre + 'dp" list="dl_dept" value="' + esc(e.dept || "") + '" placeholder="e.g. B2B">') +
+    fl("Designation" + s, '<input type="text" id="' + pre + 'rl" list="dl_role" value="' + esc(e.role || "") + '" placeholder="e.g. Packer">') +
+    fl("Monthly salary (₹)" + R, '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
+    fl("Date of joining" + R, '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
+    fl("Weekly off" + s, '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
     '</div><h3 class="dsec">Personal details</h3><div class="fgrid">' +
-    fl("Father / husband name", '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
-    fl("Mobile (10 digits)", '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
-    fl("Aadhaar (12 digits)", '<input type="text" id="' + pre + 'aa" inputmode="numeric" maxlength="14" value="' + esc(e.aadhaar || "") + '">') +
-    fl("Address", '<input type="text" id="' + pre + 'ad" value="' + esc(e.addr || "") + '">', 1) + "</div>" + dlist("dl_dept", "dept") + dlist("dl_role", "role");
+    fl("Father / husband name" + s, '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
+    fl("Mobile (10 digits)" + s, '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
+    fl("Aadhaar (12 digits)" + s, '<input type="text" id="' + pre + 'aa" inputmode="numeric" maxlength="14" value="' + esc(e.aadhaar || "") + '">') +
+    fl("Address", '<input type="text" id="' + pre + 'ad" value="' + esc(e.addr || "") + '" placeholder="Optional">', 1) +
+    fl("Emergency contact", '<input type="tel" id="' + pre + 'ec" inputmode="numeric" maxlength="11" value="' + esc(e.ec || "") + '" placeholder="Optional">') +
+    fl("Blood group", '<select id="' + pre + 'bg">' + ["", "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map(function (b) { return '<option value="' + b + '"' + ((e.bg || "") === b ? " selected" : "") + ">" + (b || "Optional") + "</option>"; }).join("") + "</select>") +
+    "</div>" + dlist("dl_dept", "dept") + dlist("dl_role", "role");
 }
-function staffVals(pre) { return { name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim() }; }
+function staffVals(pre) { return { name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim(), ec: $("#" + pre + "ec").value.replace(/\s/g, ""), bg: $("#" + pre + "bg").value }; }
 function drawer(title, sub, body) {
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="dhead"><span class="av big">' + esc(ini(title)) + '</span><div><h2>' + esc(title) + "</h2><p>" + sub + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' + body + "</aside>";
   $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
 }
 function openAddStaff() {
   var ls = locs().filter(function (l) { return canEd("staff", l); }); if (!ls.length) return;
-  openId = "add";
-  drawer("Add new staff", "Saved in the Employees tab. The next Emp ID is given automatically.",
-    '<form id="addsf">' + (ls.length > 1 ? '<div class="fgrid">' + fl("Warehouse *", '<select id="nsloc">' + ls.map(function (l) { return '<option value="' + l + '"' + (S.loc === l ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select>", 1) + "</div>" : '<input type="hidden" id="nsloc" value="' + ls[0] + '">') +
-    staffFields(null, "ns") + '<div class="dbtns"><button class="pri" type="submit">Add staff and make QR card</button><button class="ghost" type="button" id="xcancel">Cancel</button></div></form>');
+  openId = "add"; S.draft.ns = "";
+  drawer("Add new staff", "Saved in the Employees tab. The next Emp ID is given automatically. Fields with * are required.",
+    '<form id="addsf" novalidate>' + (ls.length > 1 ? '<div class="fgrid">' + fl("Warehouse" + ' <em class="rq">*</em>', '<select id="nsloc">' + ls.map(function (l) { return '<option value="' + l + '"' + (S.loc === l ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select>", 1) + "</div>" : '<input type="hidden" id="nsloc" value="' + ls[0] + '">') +
+    '<h3 class="dsec">Passport photo</h3>' + phBox("ns", null, true, "", true) +
+    staffFields(null, "ns", true) + '<h3 class="dsec">Card preview</h3><div id="nsprev"></div><p class="ferr" id="nserr" hidden></p>' +
+    '<div class="dbtns"><button class="pri" type="submit">Add staff and make QR card</button><button class="ghost" type="button" id="xcancel">Cancel</button></div></form>');
+  var upd = function () {
+    var l = $("#nsloc").value, v = staffVals("ns"), nv = hasV11(l);
+    $("#nsphn").textContent = nv ? "Face clearly visible, plain background. Cropped to passport size automatically." : "Photo can be saved once the latest (v11) sheet script is in the " + LOCN[l] + " sheet. You can add the staff now and the photo later.";
+    $("#nsprev").innerHTML = ecard({ loc: l, id: nextId(l), name: v.name, role: v.role, dept: v.dept, doj: v.doj }, S.draft.ns || ""); drawQr($("#nsprev"));
+  };
+  $("#addsf").addEventListener("input", function (ev) { var L = ev.target.closest(".fl"); if (L && L.classList.contains("bad")) { L.classList.remove("bad"); var s0 = L.querySelector(".fe"); if (s0) s0.textContent = ""; } upd(); }); $("#addsf").addEventListener("change", upd);
+  bindPhoto("ns", upd); upd();
   $("#xcancel").onclick = closeEmp; $("#nsnm").focus();
 }
 function openDetails(id) {
   var e = find(id); if (!e) return;
   openId = "det:" + id;
+  S.draft.pp = "";
   var ed = isHr(e.loc), lv = canEd("staff", e.loc), accts = S.bank[e.loc] || [], t = isoD(new Date());
   var status = e.left
     ? '<div class="stat left"><div><b>Left</b><span>Last working day ' + fd(e.left) + '</span></div>' + (ed ? '<button class="ghost" type="button" data-rejoin="' + esc(e.id) + '">Mark as working again</button>' : "") + "</div>"
     : '<div class="stat"><div><b>Working</b><span>Joined ' + fd(e.doj) + "</span></div></div>" + (!lv ? "" : '<form id="lvf" data-id="' + esc(e.id) + '" class="lvf"><div class="fgrid">' + fl("Last working day", '<input type="date" id="lvd" value="' + t + '" min="' + esc(e.doj || "") + '" required>') + fl("Reason (optional)", '<input type="text" id="lvn" placeholder="e.g. Resigned">') + '</div><button class="ghost danger" type="submit">Mark as left</button><p class="note">Their QR card stops working after this day. Past attendance and salary stay in the records.</p></form>');
   drawer(e.name, esc(e.id) + " · " + esc(e.role || "—") + " · " + esc(e.dept || "—") + " · " + LOCN[e.loc],
-    '<h3 class="dsec">Status</h3>' + status +
+    photoRow(e, ed, lv) + '<h3 class="dsec">Status</h3>' + status +
     (!ed ? staffInfo(e, accts) :
     '<form id="detf" data-id="' + esc(e.id) + '">' + staffFields(e, "d") + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save changes</button></div><p class="note">A salary change applies to the whole month in the salary sheet.</p>' : "") + "</form>" +
     '<form id="linkf" data-id="' + esc(e.id) + '"><h3 class="dsec">Salary paid to</h3><div class="fgrid">' + fl("Bank account", '<select id="dacc"><option value="">Not set</option>' +
     accts.map(function (a) { return '<option value="' + esc(a.aid) + '"' + (a.aid === e.aid ? " selected" : "") + ">" + esc(a.holder) + " · " + esc(a.bank) + " ··" + esc(a.ac.slice(-4)) + " (" + esc(a.aid) + ")</option>"; }).join("") +
     "</select>", 1) + "</div>" + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save account</button><button class="ghost" type="button" data-goto="bank">Add a new bank account</button></div>' : "") + '<p class="note">Several staff can be paid into one account (contractor or family). Their pay is added together in the Club Salary sheet of the statement.</p></form>'));
+  var ph0 = photoOf(e); if (ph0) $(".drawer .dhead .av").innerHTML = '<img src="' + ph0 + '" alt="">';
+  bindPhoto("pp", function (d) { write(e.loc, { api: "hr_setphoto", id: e.id, photo: d }, "Photo saved in " + LOCN[e.loc] + " sheet", null, function () { phLoad(e.loc); S.ph[e.loc][e.id] = d; phSave(e.loc); S.draft.pp = ""; needPhotos(true); if (openId === "det:" + e.id) openDetails(e.id); }); });
+}
+function photoRow(e, ed, lv) {
+  var has = !!photoOf(e), v = phOn(e.loc), can = v && (ed || (lv && !has));
+  var note = !v ? "Photos need the latest (v11) sheet script in the " + LOCN[e.loc] + " sheet." : has ? (ed ? "Tap Retake or Upload to change the photo." : "Only the HR admin can change the photo.") : "No photo yet. Add one for the staff pass.";
+  return '<h3 class="dsec">Photo and staff pass</h3>' + phBox("pp", e, can, note, false) + (e.left ? "" : '<div class="dbtns" style="margin-top:4px"><button class="ghost sm" type="button" data-cardpdf="' + esc(e.id) + '">⬇ Download staff pass</button></div>');
 }
 function staffInfo(e, accts) {
   var a = accts.filter(function (x) { return x.aid === e.aid; })[0], row = function (k, v) { return "<div><span>" + k + "</span><b>" + (v ? esc(v) : "—") + "</b></div>"; };
-  return '<h3 class="dsec">Details</h3><div class="sinfo">' + row("Department", e.dept) + row("Designation", e.role) + row("Date of joining", e.doj ? fd(e.doj) : "") + row("Weekly off", e.wo || "Sun") + row("Father / husband", e.father) + row("Mobile", e.mobile) + row("Salary paid to", a ? a.holder + " · " + a.bank : e.aid) + '</div><p class="note">Only the HR admin can change these details.</p>';
+  return '<h3 class="dsec">Details</h3><div class="sinfo">' + row("Department", e.dept) + row("Designation", e.role) + row("Date of joining", e.doj ? fd(e.doj) : "") + row("Weekly off", e.wo || "Sun") + row("Father / husband", e.father) + row("Mobile", e.mobile) + row("Emergency contact", e.ec) + row("Blood group", e.bg) + row("Salary paid to", a ? a.holder + " · " + a.bank : e.aid) + '</div><p class="note">Only the HR admin can change these details.</p>';
 }
 
 /* ---------- Bank details ---------- */
@@ -1249,24 +1375,49 @@ function doXlsx(btn) {
 /* ---------- QR cards ---------- */
 function vQR() {
   var all = emps(S.mon).filter(function (e) { return !e.left; }), list = filt(all), n = Object.keys(S.pick).length;
-  return '<div class="vhead"><div><h1>QR cards</h1><p>' + list.length + ' working staff. Download one card as a PDF, or pick several and get A4 sheets with 10 cards a page, ready to print and cut.</p></div><div class="tools">' + filters(all) + '<button class="ghost" data-act="qr-all">Pick all shown</button>' + (n ? '<button class="ghost" data-act="qr-none">Clear</button>' : "") + '<button class="pri" data-act="qr-pdfn" id="qrn">⬇ PDF of ' + (n || "picked") + " card" + (n === 1 ? "" : "s") + "</button></div></div>" +
-    '<div class="qgrid">' + list.map(function (e) { return '<div class="qcard nolink"><div class="idcard" style="width:auto"><div class="ich"><img src="' + LOGO + '" alt="">Ugaoo Agritech - ' + LOCN[e.loc] + '</div><div class="icb"><div class="qr" data-qr="' + esc(e.id) + '"></div><div><b class="icn">' + esc(e.name) + "</b><div>ID: <b>" + esc(e.id) + "</b></div><small>" + esc(e.role) + " - " + esc(e.dept) + "</small><small>Joined " + fd(e.doj) + '</small><small class="ics">Show this card at the gate (IN and OUT)</small></div></div></div><div class="qf"><label><input type="checkbox" data-pick="' + esc(e.id) + '"' + (S.pick[e.id] ? " checked" : "") + '> Pick</label><button class="ghost sm" data-act="qr-pdf1" data-who="' + esc(e.id) + '">⬇ PDF</button></div></div>'; }).join("") + "</div>";
+  return '<div class="vhead"><div><h1>QR cards</h1><p>' + list.length + ' working staff' + (function () { var n0 = list.filter(function (e) { return phOn(e.loc) && !photoOf(e); }).length; return n0 ? " (" + n0 + " without a photo; add it from Manpower)" : ""; })() + '. Download one card as a PDF, or pick several and get A4 sheets with 10 cards a page, ready to print and cut.</p></div><div class="tools">' + filters(all) + '<button class="ghost" data-act="qr-all">Pick all shown</button>' + (n ? '<button class="ghost" data-act="qr-none">Clear</button>' : "") + '<button class="pri" data-act="qr-pdfn" id="qrn">⬇ PDF of ' + (n || "picked") + " card" + (n === 1 ? "" : "s") + "</button></div></div>" +
+    '<div class="qgrid eg">' + list.map(function (e) { return '<div class="qcard nolink">' + ecard(e) + '<div class="qf"><label><input type="checkbox" data-pick="' + esc(e.id) + '"' + (S.pick[e.id] ? " checked" : "") + '> Pick</label><button class="ghost sm" data-act="qr-pdf1" data-who="' + esc(e.id) + '">⬇ PDF</button></div></div>'; }).join("") + "</div>";
 }
 function qrPng(text) { var d = document.createElement("div"); new QRCode(d, { text: text, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); var c = d.querySelector("canvas"); return c.toDataURL("image/png"); }
 function logoPng() {
   return logoPng.p || (logoPng.p = new Promise(function (ok) { var im = new Image(); im.onload = function () { var c = document.createElement("canvas"); c.width = c.height = 96; c.getContext("2d").drawImage(im, 0, 0, 96, 96); try { ok(c.toDataURL("image/png")); } catch (e) { ok(null); } }; im.onerror = function () { ok(null); }; im.src = LOGO; }));
 }
 function cardPdf(doc, x, y, e, logo) {
-  var W = 242.6, H = 153.4, G = [11, 107, 58];
-  doc.setDrawColor(G[0], G[1], G[2]); doc.setLineWidth(1.5); doc.roundedRect(x, y, W, H, 8, 8, "S");
-  doc.setFillColor(G[0], G[1], G[2]); doc.rect(x + 0.75, y + 0.75, W - 1.5, 25.25, "F");
-  if (logo) doc.addImage(logo, "PNG", x + 8, y + 3, 20, 20);
-  doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text("Ugaoo Agritech - " + LOCN[e.loc], x + 34, y + 17);
-  var qs = 90; doc.addImage(qrPng(e.id), "PNG", x + 6, y + H - 8 - qs, qs, qs);
-  var tx = x + qs + 12, nm = e.name; doc.setTextColor(G[0], G[1], G[2]); doc.setFontSize(nm.length <= 18 ? 12 : 10); doc.text(nm, tx, y + 46);
-  doc.setTextColor(51, 51, 51); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.text("ID: ", tx, y + 62); doc.setFont("helvetica", "bold"); doc.text(e.id, tx + 14, y + 62);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text((e.role + " - " + e.dept).slice(0, 30), tx, y + 75); if (e.doj) doc.text("Joined " + fd(e.doj), tx, y + 87);
-  doc.setFontSize(7); doc.text("Show this card at the gate", tx, y + H - 18); doc.text("(IN and OUT)", tx, y + H - 9);
+  var W = 242.6, H = 153.4, G0 = [6, 49, 29], G1 = [9, 74, 43], GD = [201, 162, 74], ph = photoOf(e), top = y + 40, bh = H - 58;
+  doc.setLineDashPattern([], 0);
+  doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, W, H, 9, 9, "F");
+  doc.setFillColor(G1[0], G1[1], G1[2]); doc.roundedRect(x, y, W, 38, 9, 9, "F"); doc.rect(x, y + 20, W, 18, "F");
+  doc.setFillColor(G0[0], G0[1], G0[2]); doc.roundedRect(x, y, 40, 38, 9, 9, "F"); doc.rect(x + 9, y, 31, 38, "F"); doc.rect(x, y + 20, 40, 18, "F");
+  for (var k = 0; k < 24; k++) { var t = k / 23, sx = x + 40 + k * (W * 0.62 / 24); doc.setFillColor(Math.round(G0[0] + (G1[0] - G0[0]) * t), Math.round(G0[1] + (G1[1] - G0[1]) * t), Math.round(G0[2] + (G1[2] - G0[2]) * t)); doc.rect(sx, y, W * 0.62 / 24 + 0.4, 38, "F"); }
+  doc.setFillColor(GD[0], GD[1], GD[2]); doc.rect(x, y + 38, W, 2, "F");
+  doc.setFillColor(255, 255, 255); doc.setDrawColor(GD[0], GD[1], GD[2]); doc.setLineWidth(1); doc.circle(x + 21, y + 19, 11, "FD");
+  if (logo) doc.addImage(logo, "PNG", x + 13.5, y + 11.5, 15, 15, "ugaoologo");
+  doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(11.5); doc.text("Ugaoo Agritech", x + 38, y + 17.5);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(205, 228, 213); doc.text(LOCN[e.loc] + " Warehouse", x + 38, y + 28);
+  doc.setDrawColor(GD[0], GD[1], GD[2]); doc.setLineWidth(0.6); doc.roundedRect(x + W - 74, y + 12, 62, 14, 7, 7, "S");
+  doc.setTextColor(230, 203, 134); doc.setFont("helvetica", "bold"); doc.setFontSize(6); doc.text("STAFF PASS", x + W - 43 - (doc.getTextWidth("STAFF PASS") + 9) / 2, y + 21.2, { charSpace: 1 });
+  doc.setFillColor(232, 243, 235); doc.roundedRect(x, y + H - 18, W, 18, 9, 9, "F"); doc.rect(x, y + H - 18, W, 9, "F");
+  doc.setTextColor(10, 74, 43); doc.setFont("helvetica", "bold"); doc.setFontSize(6.6); doc.text("Scan at the gate for IN and OUT", x + 12, y + H - 7);
+  doc.setTextColor(122, 139, 128); doc.setFont("helvetica", "normal"); doc.setFontSize(6.3); doc.text("Not transferable", x + W - 12, y + H - 7, { align: "right" });
+  var pw = 54, phh = 69.4, px = x + 12, py = top + (bh - phh) / 2;
+  doc.setFillColor(255, 255, 255); doc.setDrawColor(207, 226, 213); doc.setLineWidth(0.8); doc.roundedRect(px - 2.2, py - 2.2, pw + 4.4, phh + 4.4, 5, 5, "FD");
+  if (ph) { try { doc.addImage(ph, "JPEG", px, py, pw, phh, "ph_" + e.loc + e.id); } catch (er) { ph = ""; } }
+  if (!ph) { doc.setFillColor(G1[0], G1[1], G1[2]); doc.roundedRect(px, py, pw, phh, 4, 4, "F"); doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text(ini(e.name), px + pw / 2, py + phh / 2 + 3, { align: "center" }); doc.setFont("helvetica", "normal"); doc.setFontSize(5); doc.text("Photo not added", px + pw / 2, py + phh - 7, { align: "center" }); }
+  var ts = 70, tx0 = x + W - 12 - ts, ty0 = top + (bh - ts) / 2;
+  doc.setFillColor(255, 255, 255); doc.setDrawColor(214, 231, 219); doc.setLineWidth(0.8); doc.roundedRect(tx0, ty0, ts, ts, 6, 6, "FD");
+  doc.addImage(qrPng(e.id), "PNG", tx0 + 4, ty0 + 4, ts - 8, ts - 8, "qr_" + e.loc + e.id, "FAST");
+  var tx = px + pw + 12, mw = tx0 - tx - 8, fs = 11, nm = e.name || "";
+  doc.setFont("helvetica", "bold"); doc.setTextColor(G0[0], G0[1], G0[2]);
+  doc.setFontSize(fs); while (doc.getTextWidth(nm) > mw && fs > 7.5) { fs -= 0.5; doc.setFontSize(fs); }
+  var nl = doc.getTextWidth(nm) > mw ? doc.splitTextToSize(nm, mw).slice(0, 2) : [nm], ny = top + (nl.length > 1 ? 15 : 20);
+  doc.text(nl, tx, ny);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(75, 93, 82); var rl = [e.role, e.dept].filter(Boolean).join(" · "), rf = 7; doc.setFontSize(rf); while (doc.getTextWidth(rl) > mw && rf > 6) { rf -= 0.25; doc.setFontSize(rf); } while (doc.getTextWidth(rl) > mw && rl.length > 4) rl = rl.slice(0, -2) + "…"; doc.text(rl, tx, top + 31);
+  doc.setLineDashPattern([1.5, 1.5], 0); doc.setDrawColor(207, 224, 212); doc.setLineWidth(0.6); doc.line(tx, top + 37, tx + mw, top + 37); doc.setLineDashPattern([], 0);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(5.2); doc.setTextColor(122, 139, 128); doc.text("EMP ID", tx, top + 46, { charSpace: 0.6 });
+  doc.setFont("courier", "bold"); doc.setFontSize(10); doc.setTextColor(11, 107, 58); doc.text(e.id, tx, top + 56);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(5.2); doc.setTextColor(122, 139, 128); doc.text("JOINED", tx, top + 66, { charSpace: 0.6 });
+  doc.setFontSize(8); doc.setTextColor(21, 35, 27); doc.text(e.doj ? fd(e.doj) : "-", tx, top + 75);
+  doc.setDrawColor(214, 226, 218); doc.setLineWidth(0.6); doc.roundedRect(x, y, W, H, 9, 9, "S");
 }
 function doPdf(ids, btn) {
   var list = ids.map(find).filter(Boolean); if (!list.length) return toast("Pick some cards first, or tap Pick all shown.", true);
