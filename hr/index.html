@@ -686,7 +686,7 @@ function boot() {
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
   $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); localStorage.removeItem("ugaooPh_GGN"); localStorage.removeItem("ugaooPh_KOL"); } catch (e) {} showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
-  $("#view").addEventListener("change", function (ev) { var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
+  $("#view").addEventListener("change", function (ev) { if (ev.target.id === "pmode") { S.pmode = ev.target.value; return render(); } var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
   Promise.resolve(render()).then(function () { if (had) quiet(cur() === "today" ? "today" : "month"); setTimeout(prefetch, 800); });
 }
@@ -994,16 +994,24 @@ function phBox(pre, e, can, note, req) {
 function bindPhoto(pre, done) {
   ["fc", "fu"].forEach(function (k) { var inp = $("#" + pre + k); if (inp) inp.onchange = function () { var f = inp.files[0]; inp.value = ""; if (!f) return; cropPhoto(f).then(function (d) { S.draft[pre] = d; var pv = $("#" + pre + "phb .pv"); if (pv) pv.innerHTML = '<img src="' + d + '" alt="">'; var hb = $("#" + pre + "phb"); if (hb) hb.classList.remove("bad"); done(d); }, function (er) { toast(er.message, true); }); }; });
 }
+/* v17: the Emp ID printed on the pass. The QR code always holds the auto Emp ID (e.id). */
+S.pmode = "each";
+function passNo(e) {
+  var m = cur() === "qr" ? S.pmode : "each", old = e.oid || (e.pno && e.pno !== e.id ? e.pno : "");
+  if (m === "auto") return e.id;
+  if (m === "old") return old || e.id;
+  return e.pno || (e.pid === "old" && e.oid ? e.oid : e.id);
+}
 function ecard(e, ph) {
   ph = ph === undefined ? photoOf(e) : ph;
-  return '<article class="ecard"><div class="eh"><img src="' + LOGO + '" alt=""><div><b>Ugaoo Agritech</b><span>' + LOCN[e.loc] + ' Warehouse</span></div><em>STAFF PASS</em></div><div class="eb"><div class="eph' + (ph ? "" : " none") + '">' + (ph ? '<img src="' + ph + '" alt="">' : "<span>" + esc(ini(e.name || "?")) + "</span><i>Photo not added</i>") + '</div><div class="ein"><h3>' + esc(e.name || "Full name") + "</h3><p>" + esc(e.role || "Designation") + " · " + esc(e.dept || "Department") + '</p><dl><div><dt>Emp ID</dt><dd class="eid">' + esc(e.id) + "</dd></div><div><dt>Joined</dt><dd>" + (e.doj ? fd(e.doj) : "—") + '</dd></div></dl></div><div class="eqt"><div class="qr" data-qr="' + esc(e.id) + '"></div></div></div><div class="ef"><span>Scan at the gate for IN and OUT</span><span>Not transferable</span></div></article>';
+  return '<article class="ecard"><div class="eh"><img src="' + LOGO + '" alt=""><div><b>Ugaoo Agritech</b><span>' + LOCN[e.loc] + ' Warehouse</span></div><em>STAFF PASS</em></div><div class="eb"><div class="eph' + (ph ? "" : " none") + '">' + (ph ? '<img src="' + ph + '" alt="">' : "<span>" + esc(ini(e.name || "?")) + "</span><i>Photo not added</i>") + '</div><div class="ein"><h3>' + esc(e.name || "Full name") + "</h3><p>" + esc(e.role || "Designation") + " · " + esc(e.dept || "Department") + '</p><dl><div><dt>Emp ID</dt><dd class="eid">' + esc(passNo(e)) + "</dd></div><div><dt>Joined</dt><dd>" + (e.doj ? fd(e.doj) : "—") + '</dd></div></dl></div><div class="eqt"><div class="qr" data-qr="' + esc(e.id) + '"></div></div></div><div class="ef"><span>Scan at the gate for IN and OUT</span><span>Not transferable</span></div></article>';
 }
 function drawQr(root) { if (window.QRCode && root) root.querySelectorAll(".qr[data-qr]").forEach(function (el) { if (!el.firstChild) new QRCode(el, { text: el.dataset.qr, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); }); }
 function nextId(l) { var es = (S.mon[l] || {}).emps || [], pre = es.length ? (es[0].id.match(/^[A-Z]+/) || ["EMP"])[0] : l, mx = 0; es.forEach(function (x) { var n = parseInt(x.id.replace(/^[A-Z]+/, ""), 10); if (n > mx) mx = n; }); return pre + ("00" + (mx + 1)).slice(-3); }
 function reqCheck(pre, needPhoto) {
   var errs = [], v = function (k) { var el = $("#" + pre + k); return el ? String(el.value || "").trim() : ""; };
   var f = function (k, msg, ok) { var el = $("#" + pre + k), L = el && el.closest(".fl"); if (!L) return; L.classList.toggle("bad", !ok); var sm = L.querySelector(".fe"); if (!sm) { sm = document.createElement("small"); sm.className = "fe"; L.appendChild(sm); } sm.textContent = ok ? "" : msg; if (!ok) errs.push(msg); };
-  f("nm", "Write the full name", v("nm").length >= 2); f("gn", "Pick the gender", !!v("gn")); f("dp", "Write the department", !!v("dp")); f("rl", "Write the designation", !!v("rl"));
+  f("nm", "Write the full name", v("nm").length >= 2); f("gn", "Pick the gender", !!v("gn")); f("pi", "Fill the Existing Emp ID, or pick Auto", v("pi") !== "old" || !!v("oi")); f("dp", "Write the department", !!v("dp")); f("rl", "Write the designation", !!v("rl"));
   f("sl", "Write the monthly salary", +v("sl") > 0); f("dj", "Pick the joining date", !!v("dj")); f("fa", "Write father / husband name", v("fa").length >= 2);
   f("mo", "10-digit mobile number", /^[6-9]\d{9}$/.test(v("mo").replace(/\s/g, ""))); f("aa", "12-digit Aadhaar number", /^\d{12}$/.test(v("aa").replace(/\s/g, "")));
   f("ec", "10 digits, or leave it empty", !v("ec") || /^\d{10}$/.test(v("ec").replace(/\s/g, "")));
@@ -1068,7 +1076,7 @@ $("#layer").addEventListener("submit", function (ev) {
     if (er.length) { m3.hidden = false; m3.textContent = "Please fill " + er.length + " required " + (er.length > 1 ? "fields" : "field") + ": " + er.join(" · "); var b3 = ev.target.querySelector(".fl.bad input,.fl.bad select"); if (b3) b3.focus(); else if ($("#nsphb")) $("#nsphb").scrollIntoView({ block: "center" }); return; }
     m3.hidden = true; var ph3 = nv ? S.draft.ns : ""; v3.mobile = v3.mobile.replace(/\s/g, ""); v3.aadhaar = v3.aadhaar.replace(/\s/g, "");
     if (nv) { v3.strict = "1"; v3.photo = ph3; }
-    return write(l3, Object.assign({ api: "hr_addemp" }, v3), function (r) { if (ph3) { phLoad(l3); S.ph[l3][r.id] = ph3; phSave(l3); } S.newCard = { loc: l3, id: r.id, name: v3.name, dept: v3.dept, role: v3.role, doj: v3.doj }; return v3.name + " added as " + r.id + (nv ? "" : ". Photo not saved: paste the v11 script in the sheet.") + (nv && !((S.mon[l3] || {}).sv >= 16) ? " Gender and existing ID not saved: paste the v16 script in the " + LOCN[l3] + " sheet." : ""); }, ev.target, function () { closeEmp(); needPhotos(true); window.scrollTo(0, 0); }); }
+    return write(l3, Object.assign({ api: "hr_addemp" }, v3), function (r) { if (ph3) { phLoad(l3); S.ph[l3][r.id] = ph3; phSave(l3); } S.newCard = { loc: l3, id: r.id, name: v3.name, dept: v3.dept, role: v3.role, doj: v3.doj, oid: v3.oid, pid: v3.pid }; return v3.name + " added as " + r.id + (nv ? "" : ". Photo not saved: paste the v11 script in the sheet.") + (nv && !((S.mon[l3] || {}).sv >= 16) ? " Gender and existing ID not saved: paste the v16 script in the " + LOCN[l3] + " sheet." : ""); }, ev.target, function () { closeEmp(); needPhotos(true); window.scrollTo(0, 0); }); }
   if (ev.target.id !== "edf") return; ev.preventDefault();
   var e = find(openId), date = ev.target.dataset.date, code = $("#edst").value, reason = $("#ednote").value.trim();
   if (!reason) { toast("Write a reason for the change", true); $("#ednote").focus(); return; }
@@ -1235,6 +1243,7 @@ function staffFields(e, pre, req) {
     fl("Full name" + R, '<input type="text" id="' + pre + 'nm" required value="' + esc(e.name || "") + '" placeholder="As on Aadhaar">', 1) +
     fl("Gender" + R, '<select id="' + pre + 'gn"><option value="">Select</option>' + ["Male", "Female", "Other"].map(function (g) { return '<option' + (e.gen === g ? " selected" : "") + ">" + g + "</option>"; }).join("") + "</select>") +
     fl("Existing Emp ID", '<input type="text" id="' + pre + 'oi" maxlength="30" value="' + esc(e.oid || "") + '" placeholder="Optional, e.g. old or agency ID">') +
+    fl("Emp ID printed on the pass", '<select id="' + pre + 'pi"><option value="auto">Auto Emp ID (default)</option><option value="old"' + (e.pid === "old" ? " selected" : "") + ">Existing Emp ID</option></select>") +
     fl("Department" + s, '<input type="text" id="' + pre + 'dp" list="dl_dept" value="' + esc(e.dept || "") + '" placeholder="e.g. B2B">') +
     fl("Designation" + s, '<input type="text" id="' + pre + 'rl" list="dl_role" value="' + esc(e.role || "") + '" placeholder="e.g. Packer">') +
     fl("Monthly salary (₹)" + R, '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
@@ -1249,7 +1258,7 @@ function staffFields(e, pre, req) {
     fl("Blood group", '<select id="' + pre + 'bg">' + ["", "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map(function (b) { return '<option value="' + b + '"' + ((e.bg || "") === b ? " selected" : "") + ">" + (b || "Optional") + "</option>"; }).join("") + "</select>") +
     "</div>" + dlist("dl_dept", "dept") + dlist("dl_role", "role");
 }
-function staffVals(pre) { return { name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim(), gen: $("#" + pre + "gn").value, oid: $("#" + pre + "oi").value.trim(), ec: $("#" + pre + "ec").value.replace(/\s/g, ""), bg: $("#" + pre + "bg").value }; }
+function staffVals(pre) { return { name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim(), gen: $("#" + pre + "gn").value, oid: $("#" + pre + "oi").value.trim(), pid: $("#" + pre + "pi").value, ec: $("#" + pre + "ec").value.replace(/\s/g, ""), bg: $("#" + pre + "bg").value }; }
 function drawer(title, sub, body) {
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="dhead"><span class="av big">' + esc(ini(title)) + '</span><div><h2>' + esc(title) + "</h2><p>" + sub + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' + body + "</aside>";
   $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
@@ -1265,7 +1274,7 @@ function openAddStaff() {
   var upd = function () {
     var l = $("#nsloc").value, v = staffVals("ns"), nv = hasV11(l);
     $("#nsphn").textContent = nv ? "Face clearly visible, plain background. Cropped to passport size automatically." : "Photo can be saved once the latest (v11) sheet script is in the " + LOCN[l] + " sheet. You can add the staff now and the photo later.";
-    $("#nsprev").innerHTML = ecard({ loc: l, id: nextId(l), name: v.name, role: v.role, dept: v.dept, doj: v.doj }, S.draft.ns || ""); drawQr($("#nsprev"));
+    $("#nsprev").innerHTML = ecard({ loc: l, id: nextId(l), name: v.name, role: v.role, dept: v.dept, doj: v.doj, oid: v.oid, pid: v.pid }, S.draft.ns || ""); drawQr($("#nsprev"));
   };
   $("#addsf").addEventListener("input", function (ev) { var L = ev.target.closest(".fl"); if (L && L.classList.contains("bad")) { L.classList.remove("bad"); var s0 = L.querySelector(".fe"); if (s0) s0.textContent = ""; } upd(); }); $("#addsf").addEventListener("change", upd);
   bindPhoto("ns", upd); upd();
@@ -1296,7 +1305,7 @@ function photoRow(e, ed, lv) {
 }
 function staffInfo(e, accts) {
   var a = accts.filter(function (x) { return x.aid === e.aid; })[0], row = function (k, v) { return "<div><span>" + k + "</span><b>" + (v ? esc(v) : "—") + "</b></div>"; };
-  return '<h3 class="dsec">Details</h3><div class="sinfo">' + row("Gender", e.gen) + row("Existing Emp ID", e.oid) + row("Department", e.dept) + row("Designation", e.role) + row("Date of joining", e.doj ? fd(e.doj) : "") + row("Weekly off", e.wo || "Sun") + row("Father / husband", e.father) + row("Mobile", e.mobile) + row("Emergency contact", e.ec) + row("Blood group", e.bg) + row("Salary paid to", a ? a.holder + " · " + a.bank : e.aid) + '</div><p class="note">Only the HR admin can change these details.</p>';
+  return '<h3 class="dsec">Details</h3><div class="sinfo">' + row("Gender", e.gen) + row("Existing Emp ID", e.oid) + row("Emp ID on the pass", passNo(e) + (passNo(e) !== e.id ? " (existing)" : " (auto)")) + row("Department", e.dept) + row("Designation", e.role) + row("Date of joining", e.doj ? fd(e.doj) : "") + row("Weekly off", e.wo || "Sun") + row("Father / husband", e.father) + row("Mobile", e.mobile) + row("Emergency contact", e.ec) + row("Blood group", e.bg) + row("Salary paid to", a ? a.holder + " · " + a.bank : e.aid) + '</div><p class="note">Only the HR admin can change these details.</p>';
 }
 
 /* ---------- Bank details ---------- */
@@ -1466,7 +1475,7 @@ function gatePdf(g, withPin, btn) {
 }
 function vQR() {
   var all = emps(S.mon).filter(function (e) { return !e.left; }), list = filt(all), n = Object.keys(S.pick).length;
-  return '<div class="vhead"><div><h1>QR cards</h1><p>' + list.length + ' working staff' + (function () { var n0 = list.filter(function (e) { return phOn(e.loc) && !photoOf(e); }).length; return n0 ? " (" + n0 + " without a photo; add it from Manpower)" : ""; })() + '. Download one card as a PDF, or pick several and get A4 sheets with 10 cards a page, ready to print and cut.</p></div><div class="tools">' + filters(all) + '<button class="ghost" data-act="qr-all">Pick all shown</button>' + (n ? '<button class="ghost" data-act="qr-none">Clear</button>' : "") + '<button class="pri" data-act="qr-pdfn" id="qrn">⬇ PDF of ' + (n || "picked") + " card" + (n === 1 ? "" : "s") + "</button></div></div>" +
+  return '<div class="vhead"><div><h1>QR cards</h1><p>' + list.length + ' working staff' + (function () { var n0 = list.filter(function (e) { return phOn(e.loc) && !photoOf(e); }).length; return n0 ? " (" + n0 + " without a photo; add it from Manpower)" : ""; })() + '. Download one card as a PDF, or pick several and get A4 sheets with 10 cards a page, ready to print and cut.</p></div><div class="tools">' + filters(all) + '<label class="small" style="display:flex;gap:6px;align-items:center">Emp ID on cards <select id="pmode"><option value="each"' + (S.pmode === "each" ? " selected" : "") + '>As set for each staff</option><option value="auto"' + (S.pmode === "auto" ? " selected" : "") + '>Auto Emp ID for all</option><option value="old"' + (S.pmode === "old" ? " selected" : "") + '>Existing Emp ID where there is one</option></select></label><button class="ghost" data-act="qr-all">Pick all shown</button>' + (n ? '<button class="ghost" data-act="qr-none">Clear</button>' : "") + '<button class="pri" data-act="qr-pdfn" id="qrn">⬇ PDF of ' + (n || "picked") + " card" + (n === 1 ? "" : "s") + "</button></div></div>" +
     '<div class="qgrid eg">' + list.map(function (e) { return '<div class="qcard nolink">' + ecard(e) + '<div class="qf"><label><input type="checkbox" data-pick="' + esc(e.id) + '"' + (S.pick[e.id] ? " checked" : "") + '> Pick</label><button class="ghost sm" data-act="qr-pdf1" data-who="' + esc(e.id) + '">⬇ PDF</button></div></div>'; }).join("") + "</div>";
 }
 function qrPng(text) { var d = document.createElement("div"); new QRCode(d, { text: text, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); var c = d.querySelector("canvas"); return c.toDataURL("image/png"); }
@@ -1505,7 +1514,7 @@ function cardPdf(doc, x, y, e, logo) {
   doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(75, 93, 82); var rl = [e.role, e.dept].filter(Boolean).join(" · "), rf = 7; doc.setFontSize(rf); while (doc.getTextWidth(rl) > mw && rf > 6) { rf -= 0.25; doc.setFontSize(rf); } while (doc.getTextWidth(rl) > mw && rl.length > 4) rl = rl.slice(0, -2) + "…"; doc.text(rl, tx, top + 31);
   doc.setLineDashPattern([1.5, 1.5], 0); doc.setDrawColor(207, 224, 212); doc.setLineWidth(0.6); doc.line(tx, top + 37, tx + mw, top + 37); doc.setLineDashPattern([], 0);
   doc.setFont("helvetica", "bold"); doc.setFontSize(5.2); doc.setTextColor(122, 139, 128); doc.text("EMP ID", tx, top + 46, { charSpace: 0.6 });
-  doc.setFont("courier", "bold"); doc.setFontSize(10); doc.setTextColor(11, 107, 58); doc.text(e.id, tx, top + 56);
+  doc.setFont("courier", "bold"); doc.setFontSize(10); doc.setTextColor(11, 107, 58); doc.text(String(passNo(e)).slice(0, 20), tx, top + 56);
   doc.setFont("helvetica", "bold"); doc.setFontSize(5.2); doc.setTextColor(122, 139, 128); doc.text("JOINED", tx, top + 66, { charSpace: 0.6 });
   doc.setFontSize(8); doc.setTextColor(21, 35, 27); doc.text(e.doj ? fd(e.doj) : "-", tx, top + 75);
   doc.setDrawColor(214, 226, 218); doc.setLineWidth(0.6); doc.roundedRect(x, y, W, H, 9, 9, "S");
