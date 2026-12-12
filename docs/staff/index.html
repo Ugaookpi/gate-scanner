@@ -30,7 +30,6 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}input,selec
 .sync{font-size:12px;color:var(--mut);text-align:center;padding:8px}.inst{background:#fff4dd;border-radius:12px;padding:12px;font-size:13.5px;margin:14px 14px 0;line-height:1.5}
 </style></head><body>
 <div class="scr login" id="sLogin"><button class="lang" data-t="lang" onclick="tl()"></button><img class="logo" src="icon-192.png" alt=""><h2 data-t="welcome"></h2><p data-t="loginp"></p>
-<label data-t="wh"></label><select id="lw"><option value="">—</option><option value="GGN">Gurgaon</option><option value="KOL">Kolkata</option><option value="BLR">Bangalore</option><option value="HYD">Hyderabad</option></select>
 <label data-t="empid"></label><input id="li" autocapitalize="characters" autocomplete="username" placeholder="e.g. BLR001">
 <label data-t="code"></label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">
 <div class="note" data-t="codehint" style="margin-top:6px"></div>
@@ -64,17 +63,27 @@ function api(p) {
 }
 function show(id) { document.querySelectorAll(".scr").forEach(function (s) { s.classList.add("hidden"); }); $("#" + id).classList.remove("hidden"); }
 function login() {
-  var w = $("#lw").value, id = $("#li").value.trim().toUpperCase(), c = $("#lp").value.trim(); $("#lerr").textContent = "";
-  if (!w) return ($("#lerr").textContent = t("pickwh")); if (!id) return ($("#lerr").textContent = t("noid")); if (!/^\d{4}$/.test(c)) return ($("#lerr").textContent = t("nocode"));
-  ST.loc = w; $("#lgo").disabled = true;
-  api({ api: "st_login", id: id, code: c }).then(function (r) { ST.key = r.key; ST.id = r.id; ST.name = r.name; ST.data = {}; save(); $("#lp").value = ""; if (r.needPin) { show("sPin"); $("#np").focus(); } else enter(); }, function (e) { $("#lerr").textContent = e.message; }).then(function () { $("#lgo").disabled = false; });
+  var id = $("#li").value.trim().toUpperCase(), c = $("#lp").value.trim(); $("#lerr").textContent = "";
+  if (!id) return ($("#lerr").textContent = t("noid")); if (!/^\d{4}$/.test(c)) return ($("#lerr").textContent = t("nocode"));
+  $("#lgo").disabled = true;
+  findLogin(id, c).then(function (r) { ST.key = r.key; ST.id = r.id; ST.name = r.name; ST.data = {}; save(); $("#lp").value = ""; if (r.needPin) { show("sPin"); $("#np").focus(); } else enter(); }, function (e) { $("#lerr").textContent = e.message; }).then(function () { $("#lgo").disabled = false; });
+}
+/* v20: no warehouse picker. The Emp ID prefix (GGN, KOL, BLR, HYD) picks the sheet; any other ID is tried in all 4 sheets. */
+function findLogin(id, c) {
+  var pre = id.slice(0, 3), order = APIS[pre] ? [pre] : Object.keys(APIS);
+  var one = function (l) { ST.loc = l; var url = APIS[l]; return fetch(url, { method: "POST", body: JSON.stringify({ api: "st_login", id: id, code: c }), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (r) { r.loc = l; return r; }, function () { return { ok: false, net: 1 }; }); };
+  return Promise.all(order.map(one)).then(function (rs) {
+    var ok = rs.filter(function (r) { return r.ok; })[0]; if (ok) { ST.loc = ok.loc; return ok; }
+    var m = rs.filter(function (r) { return r.msg && !/Unknown request/.test(r.msg); })[0];
+    throw new Error(m ? m.msg : rs.every(function (r) { return r.net; }) ? t("net0") : rs.some(function (r) { return /Unknown request/.test(r.msg || ""); }) ? "The app is not switched on for your warehouse yet. Ask HR." : t("net0"));
+  });
 }
 function setPin() {
   var a = $("#np").value.trim(), b = $("#np2").value.trim(); $("#perr").textContent = "";
   if (!/^\d{4}$/.test(a)) return ($("#perr").textContent = t("pin4")); if (a !== b) return ($("#perr").textContent = t("wrongpin"));
   $("#pgo").disabled = true; api({ api: "st_setpin", key: ST.key, pin: a }).then(function () { $("#np").value = $("#np2").value = ""; enter(); }, function (e) { $("#perr").textContent = e.message; }).then(function () { $("#pgo").disabled = false; });
 }
-function logout(silent) { if (!silent && !confirm(t("logoutq"))) return; ST.key = ""; ST.data = {}; save(); $("#nav").classList.add("hidden"); $("#lw").value = ST.loc; $("#li").value = ST.id; show("sLogin"); }
+function logout(silent) { if (!silent && !confirm(t("logoutq"))) return; ST.key = ""; ST.data = {}; save(); $("#nav").classList.add("hidden"); $("#li").value = ST.id; show("sLogin"); }
 function curMonth() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
 function enter() { if (!ST.month) ST.month = curMonth(); $("#nav").classList.remove("hidden"); go(ST.tab); load(); }
 var busy = false;
@@ -155,8 +164,7 @@ function standalone() { return window.matchMedia("(display-mode: standalone)").m
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), IOSOTHER = IOS && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 function instBox() { if (standalone()) return ""; return '<div class="inst">' + (IOSOTHER ? t("instc") : IOS ? t("insti") : t("inst")) + (deferredInstall ? '<br><button class="btn2" style="margin-top:8px" onclick="deferredInstall.prompt();deferredInstall=null">' + t("instb") + "</button>" : "") + "</div>"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-var qs = new URLSearchParams(location.search); if (qs.get("w") && APIS[qs.get("w").toUpperCase()]) ST.loc = qs.get("w").toUpperCase();
-tr(); $("#lw").value = ST.loc; $("#li").value = ST.id;
+tr(); $("#li").value = ST.id;
 $("#lp").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); }); $("#np2").addEventListener("keydown", function (e) { if (e.key === "Enter") setPin(); });
 if (ST.key) enter(); else show("sLogin");
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && ST.key && !busy) load(); });
