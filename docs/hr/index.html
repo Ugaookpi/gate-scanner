@@ -1451,8 +1451,9 @@ function needGate(part) {
 }
 function deptUrl(g, d) { return g.url + (g.url.indexOf("?") < 0 ? "?" : "&") + "place=" + encodeURIComponent(d); }
 function deptCard(g, d, l) {
-  return '<div><div class="gpc dp"><div class="gtop"><img src="' + LOGO + '" alt="">' + esc(d.toUpperCase()) + " SCANNER · " + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(deptUrl(g, d)) + '"></div><div><h4>Open ' + esc(d) + ' Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Scan staff coming to ' + esc(d) + '</li></ol><div class="gwarn">Keep at ' + esc(d) + ' entry.</div></div></div></div>' +
-    '<div class="gacts" style="margin-top:8px"><button class="ghost sm" data-act="gate-dl" data-loc="' + l + '" data-dept="' + esc(d) + '">⬇ Download ' + esc(d) + ' pass</button></div></div>';
+  return '<div><div class="gpc dp"><div class="gtop"><img src="' + LOGO + '" alt="">' + esc(d.toUpperCase()) + " SCANNER · " + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(deptUrl(g, d)) + '"></div><div><h4>Open ' + esc(d) + ' Scanner</h4><ol><li>Scan with phone camera</li><li>Enter ' + esc(d) + ' PIN (once a day)</li><li>Scan staff coming to ' + esc(d) + '</li></ol><div class="gwarn">Keep at ' + esc(d) + ' entry.</div></div></div></div>' +
+    (g.dpins ? '<div class="gpin" style="margin-top:8px"><span>' + esc(d) + ' PIN</span><b>' + (S.gshow[l + "|" + d] ? esc(g.dpins[d] || "not set") : "••••••") + '</b><button class="ghost sm" data-act="gate-show" data-loc="' + l + '" data-dept="' + esc(d) + '">' + (S.gshow[l + "|" + d] ? "Hide" : "Show") + "</button>" + (g.dphones && g.dphones[d] ? '<span class="small">' + g.dphones[d] + " phone" + (g.dphones[d] > 1 ? "s" : "") + " today</span>" : "") + "</div>" : "") +
+    '<div class="gacts" style="margin-top:8px"><button class="ghost sm" data-act="gate-dl" data-loc="' + l + '" data-dept="' + esc(d) + '">⬇ Download ' + esc(d) + ' pass</button>' + (g.dpins ? '<button class="ghost sm" data-act="gate-dl" data-pin="1" data-loc="' + l + '" data-dept="' + esc(d) + '">⬇ With PIN printed</button>' + (canEd("gate", l) ? '<button class="ghost sm" data-act="gate-new" data-loc="' + l + '" data-dept="' + esc(d) + '">Change PIN</button>' : "") : "") + "</div></div>";
 }
 function gateCard(g) {
   return '<div class="gpc"><div class="gtop"><img src="' + LOGO + '" alt="">GATE SCANNER · ' + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(g.url) + '"></div><div><h4>Open Gate Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Show staff cards to camera</li></ol><div class="gwarn">Keep with security. Do not give to staff.</div></div></div></div>';
@@ -1467,15 +1468,21 @@ function vGate() {
       '<div class="gacts"><button class="pri" data-act="gate-dl" data-loc="' + l + '">⬇ Download gate pass</button><button class="ghost" data-act="gate-dl" data-pin="1" data-loc="' + l + '">⬇ With PIN printed</button>' +
       (ed ? '<button class="ghost" data-act="gate-new" data-loc="' + l + '">Change PIN</button>' : "") + "</div>" +
       '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div>" +
-      '<div class="dpw"><h3>Department scanners</h3><p class="note" style="margin:0">One pass per department, for the phone kept at that department\'s entry. Same Gate PIN. It opens the scanner already set to that department.</p>' +
-      (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>The ' + LOCN[l] + ' sheet is still running the old script.</b> In Apps Script, after pasting v18 and Save: Deploy → Manage deployments → Edit (pencil) → Version: <b>New version</b> → Deploy. Saving alone does not update it. Then reload this page.</p>") + "</div></section>";
+      '<div class="dpw"><h3>Department scanners</h3><p class="note" style="margin:0">One pass per department, for the phone kept at that department\'s entry. Each department has its own PIN: it opens only that department\'s scanner. Changing it logs out only that department\'s phones.</p>' +
+      (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>The ' + LOCN[l] + ' sheet is still running the old script.</b> In Apps Script, after pasting v18 and Save: Deploy → Manage deployments → Edit (pencil) → Version: <b>New version</b> → Deploy. Saving alone does not update it. Then reload this page.</p>') + "</div></section>";
   }).join("");
   return '<div class="vhead"><div><h1>Gate pass</h1><p>One security card per warehouse. Print it for the guard and tell them the Gate PIN.' + (L.some(function (l) { return canEd("gate", l); }) ? " Changing a PIN logs out every gate phone of that warehouse, so the guard must enter the new PIN." : "") + '</p></div></div>' +
     (L.length ? '<div class="gpgrid">' + cards + "</div>" : '<p class="note">No warehouse to show.</p>');
 }
 function gateAct(a, el) {
   var l = el.dataset.loc, g = S.gate[l];
-  if (a === "gate-show") { S.gshow[l] = !S.gshow[l]; return render(); }
+  var dk = el.dataset.dept ? l + "|" + el.dataset.dept : l;
+  if (a === "gate-show") { S.gshow[dk] = !S.gshow[dk]; return render(); }
+  if (a === "gate-new" && el.dataset.dept) {
+    var dd = el.dataset.dept;
+    if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: new " + dd + " PIN"; el.className = "pri sm"; return; }
+    return write(l, { api: "hr_setgate", dept: dd }, function (r) { delete S.gate[l]; S.gshow[dk] = 1; return LOCN[l] + " " + dd + " scanner has a new PIN: " + r.pin + ". Its phones must enter it again."; });
+  }
   if (a === "gate-dl") return gatePdf(g, !!el.dataset.pin, el, el.dataset.dept);
   if (a === "gate-new") {
     if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: new PIN for " + LOCN[l]; el.className = "pri"; return; }
@@ -1495,8 +1502,9 @@ function gatePdf(g, withPin, btn, dept) {
     doc.addImage(qrPng(dept ? deptUrl(g, dept) : g.url), "PNG", x + 22, y + 72, 160, 160);
     doc.setTextColor(R[0], R[1], R[2]); doc.setFontSize(dept ? 18 : 22); doc.text(dept ? "Open " + dept.slice(0, 14) + " Scanner" : "Open Gate Scanner", x + 200, y + 88);
     doc.setTextColor(50, 50, 50); doc.setFont("helvetica", "normal"); doc.setFontSize(13);
-    ["1. Scan with phone camera", "2. Enter Gate PIN (once a day)", dept ? "3. Scan staff coming to " + dept.slice(0, 12) : "3. Show staff cards to camera"].forEach(function (t, i) { doc.text(t, x + 200, y + 116 + i * 21); });
-    if (withPin) { doc.setFillColor(226, 240, 230); doc.roundedRect(x + 198, y + 172, 196, 34, 7, 7, "F"); doc.setTextColor(11, 107, 58); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Gate PIN:", x + 208, y + 194); doc.setFontSize(20); doc.text(String(g.pin || "").split("").join(" "), x + 272, y + 196); }
+    ["1. Scan with phone camera", dept ? "2. Enter " + dept.slice(0, 12) + " PIN (once a day)" : "2. Enter Gate PIN (once a day)", dept ? "3. Scan staff coming to " + dept.slice(0, 12) : "3. Show staff cards to camera"].forEach(function (t, i) { doc.text(t, x + 200, y + 116 + i * 21); });
+    var pinV = dept ? (g.dpins || {})[dept] : g.pin;
+    if (withPin) { doc.setFillColor(226, 240, 230); doc.roundedRect(x + 198, y + 172, 196, 34, 7, 7, "F"); doc.setTextColor(11, 107, 58); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(dept ? "PIN:" : "Gate PIN:", x + 208, y + 194); doc.setFontSize(20); doc.text(String(pinV || "").split("").join(" "), x + 272, y + 196); }
     doc.setTextColor(R[0], R[1], R[2]); doc.setFont("helvetica", "bold"); doc.setFontSize(12.5);
     doc.text(dept ? "Keep at " + dept.slice(0, 14) + " entry." : "Keep with security.", x + 200, y + (withPin ? 228 : 204)); doc.text("Do not give to staff.", x + 200, y + (withPin ? 244 : 220));
     var name = (dept ? "Dept_Scanner_" + dept.replace(/[^A-Za-z0-9]+/g, "_") + "_" : "Gate_Pass_") + g.name + (withPin ? "_with_PIN" : "") + ".pdf";
