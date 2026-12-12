@@ -690,7 +690,7 @@ function boot() {
   var both = logged().length > 1, vo = VIEW(), ro = READONLY();
   var role = ADMIN() ? "Full access" : vo ? "Warehouse viewer" : TEAM() ? "Team manager" : ro ? "View only" : "Team member";
   $("#app").innerHTML = '<div class="shell"><aside class="side"><div class="sbrand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd</small></div></div>' +
-    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
+    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["apppins", "Staff app PINs"], ["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
     '<div class="sfoot"><div class="suser"><span class="av">' + esc(ini(S.name)) + '</span><div><b>' + esc(S.name || "User") + '</b><small>' + role + '</small></div><button class="hbtn" id="logout" title="Log out" aria-label="Log out">⏻</button></div></div></aside>' +
     '<div class="mainc"><header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + '</small></div></div>' +
     '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">' + (logged().length > 2 ? "All" : "Both") + '</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '">' + LOCN[l] + "</button>"; }).join("") + "</div>" +
@@ -699,7 +699,7 @@ function boot() {
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); LOCS.forEach(function (l) { localStorage.removeItem("ugaooPh_" + l); }); } catch (e) {} IDBC = null; IDBPH = {}; idbDone = false; idbSet("c", null); LOCS.forEach(function (l) { idbSet("ph_" + l, null); }); showLogin("Logged out."); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; S.apins = {}; S.apShow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); LOCS.forEach(function (l) { localStorage.removeItem("ugaooPh_" + l); }); } catch (e) {} IDBC = null; IDBPH = {}; idbDone = false; idbSet("c", null); LOCS.forEach(function (l) { idbSet("ph_" + l, null); }); showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { if (ev.target.id === "pmode") { S.pmode = ev.target.value; return render(); } var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
@@ -710,8 +710,9 @@ var ICON = {"today": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "attendance": "<rec
 ICON.holidays = ICON_H;
 function ini(n) { return String(n || "HR").split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
 function hello() { var h = new Date().getHours(); return (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + (S.name && S.name !== "HR Admin" ? ", " + S.name.split(" ")[0] : ""); }
+ICON.apppins = '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10.5 10V8.5a1.5 1.5 0 0 1 3 0V10"/>';
 ICON.gate = '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 11.5h5"/><rect x="8" y="14" width="4" height="4" rx=".6"/>';
-var VIEWS = { gate: vGate, today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
+var VIEWS = { apppins: vAppPins, gate: vGate, today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
 delete VIEWS.salary; /* Salary tab hidden: Salary statement has the same numbers */
 var BANKV = { staff: 1, bank: 1, statement: 1 };
 var HOLV = { holidays: 1, attendance: 1 };
@@ -723,8 +724,8 @@ function render() {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
-  var L0 = v === "gate" ? gLocs() : v === "users" ? uLocs() : locs();
-  var ready = function (l) { return v === "gate" ? !!S.gate[l] : v === "users" ? !!S.users[l] : (v === "today" ? !!S.today[l] : haveMon(l)) && (!BANKV[v] || !!S.bank[l]) && (!HOLV[v] || !S.hols || !!S.hols[l]); };
+  var L0 = v === "gate" ? gLocs() : v === "users" ? uLocs() : v === "apppins" ? apLocs() : locs();
+  var ready = function (l) { return v === "gate" ? !!S.gate[l] : v === "users" ? !!S.users[l] : v === "apppins" ? !!S.apins[l] && haveMon(l) : (v === "today" ? !!S.today[l] : haveMon(l)) && (!BANKV[v] || !!S.bank[l]) && (!HOLV[v] || !S.hols || !!S.hols[l]); };
   var draw = function (final) {
     if (seq !== renderSeq || !$("#warns")) return;
     var have = L0.filter(ready), wait = final ? [] : L0.filter(function (l) { return !ready(l); });
@@ -739,7 +740,7 @@ function render() {
   if (!have0.length && L0.length) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading…</div>';
   else if (have0.length < L0.length) draw(false);
   var part = function () { if (seq === renderSeq && L0.filter(ready).length > have0.length) { have0 = L0.filter(ready); if (have0.length < L0.length) draw(false); } };
-  return (v === "gate" ? needGate(part) : v === "users" ? needUsers() : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
+  return (v === "gate" ? needGate(part) : v === "users" ? needUsers() : v === "apppins" ? Promise.all([need("month", part), needAppPins(part)]) : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
 }
 window.addEventListener("hashchange", function () { render(); });
 
@@ -1128,6 +1129,7 @@ function write(loc, params, okMsg, formEl, after) {
 }
 function onViewClick(ev) {
   if (cur() === "users" && onUsersClick(ev)) return;
+  if (cur() === "apppins" && onApClick(ev)) return;
   var act = ev.target.closest("[data-act]");
   if (act) {
     var a = act.dataset.act;
@@ -1630,13 +1632,51 @@ function uLocs() { return logged().filter(function (l) { return isHr(l) || teamA
 function myMax(sec) { if (!TEAM()) return "E"; var m = ""; uLocs().forEach(function (l) { var v = (S.acc[l] || {})[sec] || ""; if (v === "E" || (v === "V" && !m)) m = v; }); return m; }
 function uSecs() { return SECS.filter(function (s) { return !!myMax(s[0]); }); }
 function clampAcc(a) { var o = {}; uSecs().forEach(function (s) { var v = a[s[0]], mx = myMax(s[0]); if (v) o[s[0]] = v === "E" && mx !== "E" ? "V" : v; }); if (!TEAM() && a.team) o.team = "E"; return o; }
-function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); return logged().some(function (l) { return !!lvl(sec, l); }); }
+function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); if (sec === "apppins") return logged().some(function (l) { return isHr(l) || (teamAt(l) && !!lvl("staff", l)); }); return logged().some(function (l) { return !!lvl(sec, l); }); }
 function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
 function isHr(l) { return S.roles[l] === "hr"; }
 /* v19: HR admin, or a team manager with Manpower Edit, can edit and delete staff */
 function stEd(l) { return isHr(l) || (teamAt(l) && canEd("staff", l)); }
 function ADMIN() { return logged().some(function (l) { return S.roles[l] === "hr"; }); }
 function READONLY() { return !SECS.some(function (s) { return canEd(s[0]); }); }
+/* =================== v20: Staff app PINs (HR admin + team managers) =================== */
+S.apins = {}; S.apShow = {}; S.apConf = null;
+var APP_URL = "https://ugaookpi.github.io/gate-scanner/staff/";
+function apLocs() { return locs().filter(function (l) { return isHr(l) || (teamAt(l) && !!lvl("staff", l)); }); }
+function needAppPins(part) {
+  return Promise.all(apLocs().filter(function (l) { return !S.apins[l]; }).map(function (l) {
+    return call(l, { api: "hr_stpins" }).then(function (r) { S.apins[l] = r.pins || {}; if (part) part(); }, function (e) { S.apins[l] = { __err: /Unknown request|needs the v/.test(e.message) ? "old" : e.message }; if (part) part(); });
+  }));
+}
+function vAppPins() {
+  var L = apLocs().filter(function (l) { return S.apins[l] && S.mon[l]; }), rows = [], old = [];
+  L.forEach(function (l) { var P = S.apins[l]; if (P.__err) { old.push(l); return; } S.mon[l].emps.forEach(function (e) { if (e.left && e.left < isoD(new Date())) return; rows.push({ e: e, p: P[e.id] || { pin: "" } }); }); });
+  var list = rows.filter(function (x) { return (!S.dept || x.e.dept === S.dept) && (!S.q || (x.e.name + " " + x.e.id).toLowerCase().indexOf(S.q.toLowerCase()) >= 0); }), set = list.filter(function (x) { return x.p.pin; }).length;
+  var fdt = function (s) { return s ? fd(s.slice(0, 10)) + " " + s.slice(11) : ""; };
+  return '<div class="vhead"><div><h1>Staff app PINs</h1><p>The PIN each staff member uses to open the <b>My Attendance</b> app (' + esc(APP_URL.replace("https://", "")) + '). Staff make it themselves the first time, or you give a new one here. Every change shows here at once.</p></div><div class="tools">' + filters(rows.map(function (x) { return x.e; })) + '<button class="pri" data-act="ap-print">⎙ Print PIN slips</button></div></div>' +
+    old.map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ':</b> paste the v20 script in this sheet and Deploy, New version, to switch on the staff app.</div>'; }).join("") +
+    '<div class="kpis">' + kpi("Staff", list.length, "", "") + kpi("App PIN set", set, "", "ok") + kpi("Not started yet", list.length - set, "log in first with Aadhaar last 4", list.length - set ? "warn" : "") + "</div>" +
+    '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Department</th><th>Location</th><th>App PIN</th><th>Set by</th><th>Last opened</th><th class="act"></th></tr></thead><tbody>' +
+    list.map(function (x) { var e = x.e, p = x.p, k = e.loc + "|" + e.id, sh = S.apShow[k], cf = S.apConf === k;
+      return '<tr class="nolink' + (cf ? " edrow" : "") + '"><td class="id">' + esc(e.id) + "</td><td><b>" + esc(e.name) + "</b></td><td>" + esc(e.dept) + "</td><td>" + LOCN[e.loc] + "</td><td>" +
+        (p.pin ? '<b style="font-family:ui-monospace,monospace;letter-spacing:.2em;font-size:15px' + (sh ? "" : ";color:var(--muted,#9aa49d)") + '">' + (sh ? esc(p.pin) : "••••") + "</b>" : '<span class="pill abs">Not set</span>') + "</td><td>" +
+        (p.pin ? esc(p.by) + '<br><span class="small">' + esc(fdt(p.at)) + "</span>" : '<span class="small">First login with Aadhaar last 4</span>') + "</td><td>" + (p.last ? esc(fdt(p.last)) : '<span class="small">Never</span>') + '</td><td class="n act" style="white-space:nowrap">' +
+        (p.pin ? '<button class="ghost sm" data-act="ap-show" data-k="' + esc(k) + '">' + (sh ? "Hide" : "Show PIN") + "</button> " : "") +
+        (cf ? '<button class="pri sm" data-act="ap-ok" data-k="' + esc(k) + '">Confirm new PIN</button> <button class="ghost sm" data-act="ap-no">Cancel</button>' : '<button class="ghost sm" data-act="ap-chg" data-k="' + esc(k) + '">' + (p.pin ? "Change PIN" : "Set PIN") + "</button>") + "</td></tr>"; }).join("") +
+    '</tbody></table></div><p class="note">Staff open the app, pick their warehouse and log in with Emp ID + last 4 digits of Aadhaar (or mobile, if no Aadhaar is on file), then make their own 4-digit PIN. If someone forgets it, tap Show PIN, or Change PIN to give a new one: their phone will ask them to log in again with it. Only the HR admin and team managers see this page.</p>';
+}
+function onApClick(ev) {
+  var a = ev.target.closest("[data-act]"); if (!a) return false; var act = a.dataset.act, k = a.dataset.k || "", l = k.split("|")[0], id = k.split("|")[1];
+  if (act === "ap-show") { S.apShow[k] = !S.apShow[k]; render(); return true; }
+  if (act === "ap-chg") { S.apConf = k; render(); return true; }
+  if (act === "ap-no") { S.apConf = null; render(); return true; }
+  if (act === "ap-ok") { var e = find(id) || { name: id }; write(l, { api: "hr_stpin", id: id }, function (r) { return "New app PIN for " + e.name + ": " + r.pin; }, null, function (r) { S.apConf = null; if (S.apins[l]) S.apins[l][id] = { pin: r.pin, by: S.name || "HR", at: isoD(new Date()) + " " + new Date().toTimeString().slice(0, 5), last: (S.apins[l][id] || {}).last || "" }; S.apShow[k] = true; render(); }); return true; }
+  if (act === "ap-print") { var L = apLocs(), out = []; L.forEach(function (l2) { var P = S.apins[l2]; if (!P || P.__err || !S.mon[l2]) return; S.mon[l2].emps.forEach(function (e2) { if (!e2.left && P[e2.id] && P[e2.id].pin && (!S.dept || e2.dept === S.dept)) out.push({ e: e2, pin: P[e2.id].pin }); }); });
+    if (!out.length) { toast("No app PINs to print yet.", true); return true; }
+    var w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups to print.", true); return true; }
+    w.document.write('<html><head><title>My Attendance PIN slips</title><style>body{font-family:sans-serif;margin:10mm}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.s{border:1px dashed #888;border-radius:6px;padding:4mm;font-size:11pt}.s b{font-size:13pt}.p{font-family:monospace;font-size:18pt;letter-spacing:4px;margin:2mm 0}.m{font-size:8.5pt;color:#555}</style></head><body><div class="g">' + out.map(function (x) { return '<div class="s"><b>' + esc(x.e.name) + "</b><br>" + esc(x.e.id) + " · " + LOCN[x.e.loc] + '<div class="p">PIN ' + esc(x.pin) + '</div><div class="m">My Attendance app: ' + esc(APP_URL.replace("https://", "")) + "<br>Do not share your PIN.</div></div>"; }).join("") + "</div><script>window.print()<\/script></body></html>"); w.document.close(); return true; }
+  return false;
+}
 function needUsers() {
   var miss = uLocs().filter(function (l) { return !S.users[l]; });
   return Promise.all(miss.map(function (l) { return call(l, { api: "hr_users" }).then(function (r) { S.users[l] = r.users; }, function (e) { S.warn[l] = e.message; }); }));

@@ -1,0 +1,162 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>My Attendance · Ugaoo</title>
+<meta name="theme-color" content="#0B6B3A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My Attendance"><meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--g:#0B6B3A;--g2:#e3f1e8;--ink:#15231B;--mut:#6b766f;--line:#e4e7e1;--red:#C2412D;--amb:#B26F08;--blue:#2563A8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+.scr{flex:1;overflow:auto;padding-bottom:16px}.hidden{display:none!important}
+.hdr{background:var(--g);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;position:relative}.hdr small{opacity:.85;font-size:12px}.hdr h2{margin:2px 0;font-size:20px}
+.who{display:flex;gap:12px;align-items:center}.av{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.today{margin:-12px 14px 0;background:#fff;border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.09);display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--g2);color:var(--g);white-space:nowrap}.pill.o{background:#e1ebf7;color:var(--blue)}.pill.n{background:#eee;color:#666}
+.sec{padding:14px 14px 0}.sec h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:6px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tile{background:#f6f8f4;border-radius:12px;padding:10px 4px;text-align:center}.tile b{display:block;font-size:20px}.tile span{font-size:11px;color:var(--mut)}
+.big{background:var(--g2);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.big b{font-size:22px;color:var(--g)}.big span{font-size:12px;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal .h{font-size:11px;color:var(--mut);text-align:center}
+.d{aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;border:2px solid transparent;cursor:pointer}.d small{font-size:9px}
+.P{background:var(--g2);color:var(--g)}.A{background:#fbe3de;color:var(--red)}.L{background:#e1ebf7;color:var(--blue)}.WO,.H{background:#eee;color:#777}.HD{background:#fbefd7;color:var(--amb)}.WW{background:#c6e9d2;color:var(--g)}.MP{background:#fbe3de;color:var(--red)}.F{background:#fafafa;color:#c5c5c5}.sel{border-color:var(--ink)}
+.leg{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--mut);margin-top:8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;font-size:14px}.card .r{display:flex;justify-content:space-between;gap:8px;margin:2px 0}.m{color:var(--mut);font-size:12.5px;margin-top:3px}.warn{color:var(--amb);font-size:12.5px;margin-top:3px}.bad{color:var(--red);font-size:12.5px;margin-top:3px}
+.rows .r{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.rows .r.t{font-weight:700;font-size:17px;border:0;color:var(--g)}.neg{color:var(--red)}
+.nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom);position:sticky;bottom:0}.nav button{flex:1;border:0;background:none;padding:9px 0 11px;font:inherit;font-size:11px;color:var(--mut);cursor:pointer}.nav button i{display:block;font-style:normal;font-size:19px;line-height:1.3}.nav button.on{color:var(--g);font-weight:700}
+.login{padding:calc(40px + env(safe-area-inset-top)) 24px 30px;position:relative}.login h2{margin:16px 0 4px}.login p{color:var(--mut);font-size:14px;margin:0 0 14px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}input,select{width:100%;padding:12px;border:1px solid #cfd5cc;border-radius:10px;font:inherit;font-size:16px;background:#fff}
+.btn{width:100%;background:var(--g);color:#fff;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:16px;margin-top:18px;cursor:pointer}.btn:disabled{opacity:.5}
+.btn2{background:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.err{color:var(--red);font-size:14px;margin-top:10px}.logo{width:64px;height:64px;border-radius:18px}
+.top2{padding:calc(16px + env(safe-area-inset-top)) 16px 4px;display:flex;justify-content:space-between;align-items:center;gap:10px}.top2 h2{margin:0;font-size:20px}.top2 select{width:auto;padding:7px 10px;font-size:14px}
+.lang{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;font-size:12px;background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:999px;padding:5px 11px;cursor:pointer}.login .lang{background:var(--g2);color:var(--g)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.5}.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--g);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
+.sync{font-size:12px;color:var(--mut);text-align:center;padding:8px}.inst{background:#fff4dd;border-radius:12px;padding:12px;font-size:13.5px;margin:14px 14px 0;line-height:1.5}
+</style></head><body>
+<div class="scr login" id="sLogin"><button class="lang" data-t="lang" onclick="tl()"></button><img class="logo" src="icon-192.png" alt=""><h2 data-t="welcome"></h2><p data-t="loginp"></p>
+<label data-t="wh"></label><select id="lw"><option value="">—</option><option value="GGN">Gurgaon</option><option value="KOL">Kolkata</option><option value="BLR">Bangalore</option><option value="HYD">Hyderabad</option></select>
+<label data-t="empid"></label><input id="li" autocapitalize="characters" autocomplete="username" placeholder="e.g. BLR001">
+<label data-t="code"></label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">
+<div class="note" data-t="codehint" style="margin-top:6px"></div>
+<button class="btn" id="lgo" data-t="login" onclick="login()"></button><div class="err" id="lerr"></div></div>
+<div class="scr login hidden" id="sPin"><img class="logo" src="icon-192.png" alt=""><h2 data-t="setpin"></h2><p data-t="setpinp"></p><label data-t="newpin"></label><input id="np" type="password" inputmode="numeric" maxlength="4"><label data-t="again"></label><input id="np2" type="password" inputmode="numeric" maxlength="4"><button class="btn" id="pgo" data-t="save" onclick="setPin()"></button><div class="err" id="perr"></div></div>
+<div class="scr hidden" id="sHome"></div><div class="scr hidden" id="sAtt"></div><div class="scr hidden" id="sOT"></div><div class="scr hidden" id="sSal"></div>
+<div class="nav hidden" id="nav"><button data-s="sHome" class="on"><i>⌂</i><span data-t="home"></span></button><button data-s="sAtt"><i>▦</i><span data-t="attendance"></span></button><button data-s="sOT"><i>⏱</i><span data-t="ot"></span></button><button data-s="sSal"><i>₹</i><span data-t="salary"></span></button><button data-s="out"><i>⏻</i><span data-t="logout"></span></button></div>
+<script>
+var APIS = {
+  GGN: "https://script.google.com/macros/s/AKfycbys37pfvVvmmgRB27Nhy-FnDkTgCeeR4iP-YQgZ_Y_ToZxA1GkMwfar3Itasripn8s3/exec",
+  KOL: "https://script.google.com/macros/s/AKfycbyeeZFLj3h6D1AhuXlgfO6r2ztdRhEadqgNp4caHvRrpedzYrxtHPq1lxUQ9hxVplf0vg/exec",
+  BLR: "https://script.google.com/macros/s/AKfycbyNsO08wopc8ldglCHR246YjHjslPrZVAti_VXnpJFuwnZYxVYNJxDcoYY0E9dGY5Ou/exec",
+  HYD: "https://script.google.com/macros/s/AKfycbzFsxJR6NPMpEKXw1uaM1Vr2l5i4uRDWdVur1hfyIK4o_gIUEsXKVTS6ccBeq7ORlUzbw/exec"
+};
+var T = {
+en: { lang: "हिंदी", welcome: "My Attendance", loginp: "Ugaoo staff: see your attendance, OT and salary.", wh: "Warehouse", empid: "Emp ID (on your pass)", code: "PIN", codehint: "First time: write the last 4 digits of your Aadhaar. Then you will make your own PIN.", login: "Log in", setpin: "Make your PIN", setpinp: "From next time, log in with this PIN. Do not share it.", newpin: "New 4-digit PIN", again: "Write it again", save: "Save PIN", hello: "Hello", todayl: "Today", notyet: "No scan yet today", inside: "Inside", out: "Out", thism: "This month", present: "Present", absent: "Absent", leave: "Leave", oth: "OT hours", recent: "Recent days", attendance: "Attendance", half: "Half day", weekoff: "Week off / holiday", worked2: "Off day worked", missed: "Missed scan", ot: "Overtime", otp: "OT is paid after 9 hours of work, in half hours, from 30 minutes.", totot: "Total OT", otamt: "OT amount", nood: "No OT this month.", noreason: "No reason written", salary: "Salary", home: "Home", logout: "Log out", sofar: "so far", sal: "Monthly salary", paid: "Paid days", earned: "Earned", extra: "Sunday / holiday extra", otl: "OT", adv: "Advance cut", oth2: "Other cut", net: "Net salary", netsofar: "Net so far", salnote: "Same numbers as HR's salary statement. Ask HR if something looks wrong.", nodata: "No attendance this month.", wrongpin: "PINs do not match.", pin4: "Write 4 digits.", pickwh: "Pick your warehouse.", noid: "Write your Emp ID.", nocode: "Write 4 digits.", net0: "Could not reach the office sheet. Check internet.", updating: "Updating…", updated: "Updated", late: "Late", travel: "Late travel cut from OT", tr: "Moved to", reached: "Reached", refused: "Scan refused at", otr: "OT reason", day: "Day", in: "IN", outl: "OUT", future: "Coming day", noscan: "No scan", logoutq: "Log out from this phone?", inst: "Tip: add this app to your home screen. Chrome menu ⋮ → Install app / Add to Home screen.", instb: "Install app", left: "Left on" },
+hi: { lang: "English", welcome: "मेरी हाज़िरी", loginp: "Ugaoo स्टाफ: अपनी हाज़िरी, OT और सैलरी देखें।", wh: "वेयरहाउस", empid: "Emp ID (पास पर लिखा)", code: "PIN", codehint: "पहली बार: आधार के आख़िरी 4 अंक लिखें। फिर अपना PIN बनाएँ।", login: "लॉग इन", setpin: "अपना PIN बनाएँ", setpinp: "अगली बार से इसी PIN से लॉग इन करें। किसी को न बताएँ।", newpin: "नया 4 अंकों का PIN", again: "फिर से लिखें", save: "PIN सेव करें", hello: "नमस्ते", todayl: "आज", notyet: "आज अभी स्कैन नहीं", inside: "अंदर", out: "बाहर", thism: "इस महीने", present: "हाज़िर", absent: "ग़ैरहाज़िर", leave: "छुट्टी", oth: "OT घंटे", recent: "पिछले दिन", attendance: "हाज़िरी", half: "आधा दिन", weekoff: "साप्ताहिक / त्योहार छुट्टी", worked2: "छुट्टी पर काम", missed: "स्कैन छूटा", ot: "ओवरटाइम", otp: "9 घंटे काम के बाद OT, आधे घंटे में, 30 मिनट से।", totot: "कुल OT", otamt: "OT राशि", nood: "इस महीने OT नहीं।", noreason: "कारण नहीं लिखा", salary: "सैलरी", home: "होम", logout: "लॉग आउट", sofar: "अब तक", sal: "मासिक सैलरी", paid: "भुगतान दिन", earned: "कमाई", extra: "रविवार / छुट्टी अतिरिक्त", otl: "OT", adv: "एडवांस कटौती", oth2: "अन्य कटौती", net: "कुल सैलरी", netsofar: "अब तक कुल", salnote: "HR के सैलरी स्टेटमेंट जैसे ही आँकड़े। कुछ गलत लगे तो HR से पूछें।", nodata: "इस महीने हाज़िरी नहीं।", wrongpin: "PIN मेल नहीं खाते।", pin4: "4 अंक लिखें।", pickwh: "अपना वेयरहाउस चुनें।", noid: "अपना Emp ID लिखें।", nocode: "4 अंक लिखें।", net0: "ऑफ़िस शीट से जुड़ नहीं पाए। इंटरनेट देखें।", updating: "अपडेट हो रहा है…", updated: "अपडेट हुआ", late: "देर", travel: "देर से पहुँचे: OT से कटा", tr: "भेजा गया", reached: "पहुँचे", refused: "स्कैन मना हुआ", otr: "OT कारण", day: "दिन", in: "IN", outl: "OUT", future: "आने वाला दिन", noscan: "स्कैन नहीं", logoutq: "इस फ़ोन से लॉग आउट करें?", inst: "टिप: इस ऐप को होम स्क्रीन पर जोड़ें। Chrome मेनू ⋮ → Install app / Add to Home screen।", instb: "ऐप इंस्टॉल करें", left: "छोड़ा" }
+};
+var ST = { lang: "en", loc: "", key: "", id: "", name: "", month: "", data: {}, tab: "sHome", sel: null };
+try { var sv = JSON.parse(localStorage.getItem("myAtt") || "{}"); ["lang", "loc", "key", "id", "name"].forEach(function (k) { if (sv[k]) ST[k] = sv[k]; }); ST.data = JSON.parse(localStorage.getItem("myAttD") || "{}"); } catch (e) {}
+function save() { try { localStorage.setItem("myAtt", JSON.stringify({ lang: ST.lang, loc: ST.loc, key: ST.key, id: ST.id, name: ST.name })); localStorage.setItem("myAttD", JSON.stringify(ST.data)); } catch (e) {} }
+function t(k) { return T[ST.lang][k] || k; }
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function tr() { document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.dataset.t); }); document.documentElement.lang = ST.lang; }
+function tl() { ST.lang = ST.lang === "en" ? "hi" : "en"; save(); tr(); if (ST.key) draw(); }
+function api(p) {
+  var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 45000);
+  return fetch(APIS[ST.loc], { method: "POST", body: JSON.stringify(p), redirect: "follow", signal: ac.signal }).then(function (r) { clearTimeout(tm); return r.json(); }, function () { clearTimeout(tm); throw new Error(t("net0")); })
+    .then(function (r) { if (r && r.needLogin) { logout(true); throw new Error(r.msg); } if (r && r.error) throw new Error(r.error); if (r && r.ok === false) throw new Error(/Unknown request/.test(r.msg) ? "The app is not switched on for this warehouse yet. Ask HR." : r.msg); return r; });
+}
+function show(id) { document.querySelectorAll(".scr").forEach(function (s) { s.classList.add("hidden"); }); $("#" + id).classList.remove("hidden"); }
+function login() {
+  var w = $("#lw").value, id = $("#li").value.trim().toUpperCase(), c = $("#lp").value.trim(); $("#lerr").textContent = "";
+  if (!w) return ($("#lerr").textContent = t("pickwh")); if (!id) return ($("#lerr").textContent = t("noid")); if (!/^\d{4}$/.test(c)) return ($("#lerr").textContent = t("nocode"));
+  ST.loc = w; $("#lgo").disabled = true;
+  api({ api: "st_login", id: id, code: c }).then(function (r) { ST.key = r.key; ST.id = r.id; ST.name = r.name; ST.data = {}; save(); $("#lp").value = ""; if (r.needPin) { show("sPin"); $("#np").focus(); } else enter(); }, function (e) { $("#lerr").textContent = e.message; }).then(function () { $("#lgo").disabled = false; });
+}
+function setPin() {
+  var a = $("#np").value.trim(), b = $("#np2").value.trim(); $("#perr").textContent = "";
+  if (!/^\d{4}$/.test(a)) return ($("#perr").textContent = t("pin4")); if (a !== b) return ($("#perr").textContent = t("wrongpin"));
+  $("#pgo").disabled = true; api({ api: "st_setpin", key: ST.key, pin: a }).then(function () { $("#np").value = $("#np2").value = ""; enter(); }, function (e) { $("#perr").textContent = e.message; }).then(function () { $("#pgo").disabled = false; });
+}
+function logout(silent) { if (!silent && !confirm(t("logoutq"))) return; ST.key = ""; ST.data = {}; save(); $("#nav").classList.add("hidden"); $("#lw").value = ST.loc; $("#li").value = ST.id; show("sLogin"); }
+function curMonth() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function enter() { if (!ST.month) ST.month = curMonth(); $("#nav").classList.remove("hidden"); go(ST.tab); load(); }
+var busy = false;
+function load() {
+  var mo = ST.month; busy = true; draw();
+  api({ api: "st_me", key: ST.key, month: mo }).then(function (r) { ST.data[mo] = r; ST.name = r.me.name; var ks = Object.keys(ST.data).sort(); while (ks.length > 3) delete ST.data[ks.shift()]; save(); busy = false; draw(); }, function (e) { busy = false; ST.err = e.message; draw(); ST.err = ""; });
+}
+function go(s) { if (s === "out") return logout(); ST.tab = s; document.querySelectorAll(".nav button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === s); }); show(s); draw(); }
+document.querySelectorAll(".nav button").forEach(function (b) { b.onclick = function () { go(b.dataset.s); }; });
+var MN = { en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], hi: ["जन", "फ़र", "मार्च", "अप्रै", "मई", "जून", "जुला", "अग", "सित", "अक्टू", "नव", "दिस"] };
+var WDN = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], hi: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"] }, WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function pd(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+function dname(iso) { var d = pd(iso); return WDN[ST.lang][d.getDay()] + " " + d.getDate() + " " + MN[ST.lang][d.getMonth()]; }
+function mname(m) { return MN[ST.lang][+m.slice(5) - 1] + " " + m.slice(0, 4); }
+function hm(s) { if (!s) return "—"; var h = +s.slice(0, 2), m = s.slice(3, 5); return (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM"); }
+function inr(n) { return "₹" + Math.round(+n || 0).toLocaleString("en-IN"); }
+function months() { var out = [], d = new Date(); d.setDate(1); var doj = (cur() && cur().me.doj || "").slice(0, 7); for (var i = 0; i < 6; i++) { var k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); if (doj && k < doj) break; out.push(k); d.setMonth(d.getMonth() - 1); } return out; }
+function cur() { return ST.data[ST.month] || ST.data[curMonth()] || null; }
+function moSel() { return '<select onchange="ST.month=this.value;ST.sel=null;draw();load()">' + months().map(function (k) { return '<option value="' + k + '"' + (k === ST.month ? " selected" : "") + ">" + mname(k) + (k === curMonth() ? " (" + t("sofar") + ")" : "") + "</option>"; }).join("") + "</select>"; }
+function cells(r) {
+  var out = [], m = r.m; if (!m) return out;
+  for (var k = 0; k < r.days; k++) {
+    var date = r.month + "-" + String(k + 1).padStart(2, "0"), st = m.days.st[k] || "", wd = WD[pd(date).getDay()], hol = r.hol[k], off = r.me.wo === wd || !!hol, code = st;
+    var active = (!r.me.doj || date >= r.me.doj) && (!r.me.left || date <= r.me.left);
+    if ((st === "P" || st === "HD") && off) code = "WW"; else if (!st && off && active && date <= r.today) code = hol ? "H" : "WO";
+    if (date > r.today || !active) code = code || "F";
+    out.push({ k: k, date: date, code: code || (date <= r.today ? "A" : "F"), st: st, inn: m.days.inn[k], out: m.days.out[k], ot: +m.days.ot[k] || 0, hol: hol, mv: (r.moves || []).filter(function (x) { return x.date === date; }) });
+  }
+  return out;
+}
+function mvLines(c) {
+  return c.mv.map(function (x) {
+    if (x.act === "TRANSFER") return '<div class="m">' + hm(x.t) + " · " + t("tr") + " " + esc(x.to) + "</div>";
+    if (x.act === "REACHED") return '<div class="' + (x.late > 0 ? "warn" : "m") + '">' + hm(x.t) + " · " + t("reached") + " " + esc(x.to) + (x.late > 0 ? " · " + x.late + " min " + t("late").toLowerCase() + " · " + t("travel") : "") + "</div>";
+    if (x.act === "REFUSED") return '<div class="bad">' + hm(x.t) + " · " + t("refused") + " " + esc(x.to) + "</div>";
+    if (x.act === "OUT" && /OT reason:/.test(x.note || "")) return '<div class="m">' + t("otr") + ": " + esc((x.note.split("OT reason:")[1] || "").trim()) + "</div>";
+    return "";
+  }).join("");
+}
+var LBL = { P: "present", A: "absent", L: "leave", HD: "half", WO: "weekoff", H: "weekoff", WW: "worked2", MP: "missed" };
+function dayCard(c) {
+  if (c.code === "F") return '<div class="card"><b>' + dname(c.date) + '</b><div class="m">' + t("future") + "</div></div>";
+  var lab = t(LBL[c.code] || "present") + (c.hol ? " · " + esc(c.hol) : "");
+  return '<div class="card"><div class="r"><b>' + dname(c.date) + "</b><span>" + (c.inn ? hm(c.inn) + " – " + (c.out ? hm(c.out) : "…") : '<span class="m">' + (c.code === "A" ? t("noscan") : "") + "</span>") + '</span></div><div class="m">' + lab + (c.ot ? ' · <b style="color:var(--g)">OT ' + c.ot + " h</b>" : "") + "</div>" + mvLines(c) + "</div>";
+}
+function draw() {
+  tr(); var r = cur(), s = ST.tab, el = $("#" + s);
+  var sync = '<div class="sync">' + (busy ? '<span class="spin"></span> ' + t("updating") : ST.err ? '<span style="color:var(--red)">' + esc(ST.err) + "</span>" : "") + "</div>";
+  if (!r) { el.innerHTML = '<div class="sync" style="padding-top:80px"><span class="spin"></span> ' + (ST.err ? esc(ST.err) : t("updating")) + "</div>"; return; }
+  var me = r.me, m = r.m || { sum: {}, pay: {} }, cs = cells(r), sm = m.sum || {}, py = m.pay || {}, isCur = r.month === curMonth();
+  if (s === "sHome") {
+    var tp = (r.punches || []), last = tp[tp.length - 1], tstat = !isCur ? "" : !tp.length ? '<span class="pill n">' + t("notyet") + "</span>" : last.type === "IN" ? '<span class="pill">' + t("inside") + "</span>" : '<span class="pill o">' + t("out") + "</span>";
+    var firstIn = tp.filter(function (x) { return x.type === "IN"; })[0], lastOut = tp.filter(function (x) { return x.type === "OUT"; }).pop();
+    var rec = cs.filter(function (c) { return c.code !== "F" && c.date <= r.today; }).slice(-6).reverse();
+    el.innerHTML = '<div class="hdr"><button class="lang" onclick="tl()">' + t("lang") + '</button><div class="who"><div class="av">' + esc(me.name.split(" ").map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</div><div><small>" + t("hello") + "</small><h2>" + esc(me.name) + "</h2><small>" + esc(me.pno || me.id) + " · " + esc(me.dept) + (me.role ? " · " + esc(me.role) : "") + " · " + esc(r.wh) + (me.left ? " · " + t("left") + " " + esc(me.left) : "") + "</small></div></div></div>" +
+      (isCur ? '<div class="today"><div><span class="m" style="margin:0">' + t("todayl") + ", " + dname(r.today) + "</span><br><b>" + (firstIn ? "IN " + hm(firstIn.t) : "—") + (lastOut ? " · OUT " + hm(lastOut.t) : "") + "</b></div>" + tstat + "</div>" : "") +
+      '<div class="sec"><h3>' + (isCur ? t("thism") : mname(r.month)) + '</h3><div class="tiles"><div class="tile"><b>' + ((sm.P || 0) + (sm.WOW || 0) + (sm.HW || 0)) + "</b><span>" + t("present") + '</span></div><div class="tile"><b style="color:var(--red)">' + (sm.A || 0) + "</b><span>" + t("absent") + '</span></div><div class="tile"><b style="color:var(--blue)">' + (sm.L || 0) + "</b><span>" + t("leave") + '</span></div><div class="tile"><b style="color:var(--g)">' + (py.otHrs || sm.OT || 0) + "</b><span>" + t("oth") + "</span></div></div></div>" +
+      '<div class="sec"><h3>' + t("recent") + "</h3>" + (rec.length ? rec.map(dayCard).join("") : '<p class="note">' + t("nodata") + "</p>") + "</div>" + sync + instBox();
+  } else if (s === "sAtt") {
+    if (ST.sel == null || !cs[ST.sel]) { ST.sel = 0; cs.forEach(function (c, i) { if (c.date <= r.today) ST.sel = i; }); }
+    var lead = pd(r.month + "-01").getDay(), h = WDN[ST.lang].map(function (x) { return '<div class="h">' + x.slice(0, ST.lang === "en" ? 1 : 3) + "</div>"; }).join(""); for (var i = 0; i < lead; i++) h += "<div></div>";
+    var sh = { P: "P", A: "A", L: "L", HD: "½", WO: "WO", H: "H", WW: "2×", MP: "?", F: "" };
+    cs.forEach(function (c, i) { h += '<div class="d ' + c.code + (i === ST.sel ? " sel" : "") + '" onclick="ST.sel=' + i + ';draw()">' + (i + 1) + "<small>" + (sh[c.code] || "") + (c.ot ? "+" : "") + "</small></div>"; });
+    el.innerHTML = '<div class="top2"><h2>' + t("attendance") + "</h2>" + moSel() + '</div><div class="sec" style="padding-top:6px"><div class="cal">' + h + '</div><div class="leg"><span><i class="P"></i>' + t("present") + '</span><span><i class="HD"></i>' + t("half") + '</span><span><i class="A"></i>' + t("absent") + '</span><span><i class="L"></i>' + t("leave") + '</span><span><i class="WO"></i>' + t("weekoff") + '</span><span><i class="WW"></i>' + t("worked2") + '</span><span><i class="MP"></i>' + t("missed") + '</span></div><div style="margin-top:12px">' + (cs[ST.sel] ? dayCard(cs[ST.sel]) : "") + "</div></div>" + sync;
+  } else if (s === "sOT") {
+    var od = cs.filter(function (c) { return c.ot > 0 || c.mv.some(function (x) { return (x.act === "REACHED" && x.late > 0) || (x.act === "OUT" && /OT reason:/.test(x.note || "")); }); }).reverse();
+    el.innerHTML = '<div class="top2"><h2>' + t("ot") + "</h2>" + moSel() + '</div><div class="sec"><p class="note" style="margin-top:0">' + t("otp") + '</p><div class="big"><div><span>' + t("totot") + "</span><br><b>" + (py.otHrs || 0) + ' h</b></div><div style="text-align:right"><span>' + t("otamt") + "</span><br><b>" + inr(py.otAmt) + "</b></div></div>" +
+      (od.length ? od.map(function (c) { var why = c.mv.filter(function (x) { return x.act === "OUT" && /OT reason:/.test(x.note || ""); }).map(function (x) { return (x.note.split("OT reason:")[1] || "").trim(); }).join("; "), lt = c.mv.filter(function (x) { return x.act === "REACHED" && x.late > 0; });
+        return '<div class="card"><div class="r"><b>' + dname(c.date) + '</b><b style="color:' + (c.ot ? "var(--g)" : "var(--mut)") + '">' + c.ot + " h" + (c.ot && py.otRate ? " · " + inr(c.ot * py.otRate) : "") + '</b></div><div class="m">OUT ' + hm(c.out) + " · " + (why ? esc(why) : t("noreason")) + "</div>" + lt.map(function (x) { return '<div class="warn">' + x.late + " min · " + t("travel") + "</div>"; }).join("") + "</div>"; }).join("") : '<p class="note">' + t("nood") + "</p>") + "</div>" + sync;
+  } else if (s === "sSal") {
+    var rows = [[t("sal"), inr(me.sal)], [t("paid"), (py.payable != null ? py.payable : "—") + (isCur ? " (" + t("sofar") + ")" : " / " + r.days)], [t("earned"), inr(py.earned)], [t("extra"), inr(py.extra)], [t("otl") + " " + (py.otHrs || 0) + " h × " + inr(py.otRate), inr(py.otAmt)], [t("adv"), (py.adv ? "−" : "") + inr(py.adv)], [t("oth2"), (py.other ? "−" : "") + inr(py.other)], [isCur ? t("netsofar") : t("net"), inr(py.net)]];
+    el.innerHTML = '<div class="top2"><h2>' + t("salary") + "</h2>" + moSel() + '</div><div class="sec rows">' + rows.map(function (x, i) { return '<div class="r' + (i === rows.length - 1 ? " t" : "") + '"><span>' + x[0] + '</span><span class="' + (/^−/.test(x[1]) ? "neg" : "") + '">' + x[1] + "</span></div>"; }).join("") + '<p class="note">' + t("salnote") + "</p></div>" + sync;
+  }
+}
+var deferredInstall = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; if (ST.key) draw(); });
+function standalone() { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone; }
+function instBox() { if (standalone()) return ""; return '<div class="inst">' + t("inst") + (deferredInstall ? '<br><button class="btn2" style="margin-top:8px" onclick="deferredInstall.prompt();deferredInstall=null">' + t("instb") + "</button>" : "") + "</div>"; }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+var qs = new URLSearchParams(location.search); if (qs.get("w") && APIS[qs.get("w").toUpperCase()]) ST.loc = qs.get("w").toUpperCase();
+tr(); $("#lw").value = ST.loc; $("#li").value = ST.id;
+$("#lp").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); }); $("#np2").addEventListener("keydown", function (e) { if (e.key === "Enter") setPin(); });
+if (ST.key) enter(); else show("sLogin");
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && ST.key && !busy) load(); });
+</script></body></html>
