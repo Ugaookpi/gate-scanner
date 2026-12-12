@@ -1426,10 +1426,23 @@ function buildXlsx() {
     R.getCell(5 + days + 7).font = { bold: true };
   });
   // 4. OT
-  var wo = sheet("OT", "Overtime", ["S.No", "Emp ID", "Name", "Total OT hours", "Total OT amount"], [6, 10, 24, 15, 17], GREEN, true), ot = list.filter(function (e) { return e.pay.otHrs > 0 || e.pay.otAmt > 0; });
-  ot.forEach(function (e, i) { var R = row(wo, 5 + i, [i + 1, e.id, e.name, e.pay.otHrs, e.pay.otAmt], [5]); R.getCell(4).alignment = R.getCell(5).alignment = { horizontal: "center" }; });
+  // v19: OT remarks = OT reason written at the scanner, plus late travel cut, day by day
+  var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], dshort = function (d) { return +d.slice(8, 10) + " " + MN[+d.slice(5, 7) - 1]; };
+  var otDays = function (e) { var M = S.mon[e.loc] || {}, by = {}, out = [];
+    (M.moves || []).forEach(function (m) { if (m.id !== e.id) return; var d = by[m.date] = by[m.date] || { why: [], late: 0, out: "" };
+      if (m.act === "OUT") { var w = /OT reason:\s*(.*)/.exec(m.note || ""); if (w && w[1].trim()) d.why.push(w[1].trim()); d.out = m.t; }
+      if (m.act === "REACHED" && m.late > 0) d.late += +m.late; });
+    (e.days.ot || []).forEach(function (h, k) { var date = (M.month || "") + "-" + ("0" + (k + 1)).slice(-2), d = by[date]; h = +h || 0; if (h > 0 || (d && (d.why.length || d.late))) out.push({ date: date, h: h, why: d ? d.why.join("; ") : "", late: d ? d.late : 0, out: d ? d.out : "" }); });
+    return out; };
+  var remark = function (x) { return dshort(x.date) + ": " + (x.h ? x.h + " h" : "no OT") + (x.why ? " · " + x.why : x.h ? " · no reason recorded" : "") + (x.late ? " · late travel " + x.late + " min cut" : ""); };
+  var wo = sheet("OT", "Overtime", ["S.No", "Emp ID", "Name", "Total OT hours", "Total OT amount", "OT remarks"], [6, 10, 24, 15, 17, 70], GREEN, true), ot = list.filter(function (e) { return e.pay.otHrs > 0 || e.pay.otAmt > 0; });
+  ot.forEach(function (e, i) { var R = row(wo, 5 + i, [i + 1, e.id, e.name, e.pay.otHrs, e.pay.otAmt, otDays(e).map(remark).join("\n")], [5]); R.getCell(4).alignment = R.getCell(5).alignment = { horizontal: "center", vertical: "top" }; R.getCell(6).alignment = { wrapText: true, vertical: "top" }; });
   total(wo, 5 + ot.length, "TOTAL", 3, { 4: ot.reduce(function (s, e) { return s + e.pay.otHrs; }, 0), 5: ot.reduce(function (s, e) { return s + e.pay.otAmt; }, 0) });
   wo.getRow(5 + ot.length).getCell(4).numFmt = "0.0";
+  // 4b. OT Details: one row per day
+  var wd = sheet("OT Details", "OT day by day", ["S.No", "Date", "Emp ID", "Name", "Department", "OUT time", "OT hours", "Late travel cut (min)", "OT reason"], [6, 11, 10, 24, 14, 10, 10, 14, 50], GREEN, true), rr = 5;
+  list.forEach(function (e) { otDays(e).forEach(function (x) { var R = row(wd, rr, [rr - 4, x.date.slice(8, 10) + "-" + x.date.slice(5, 7) + "-" + x.date.slice(0, 4), e.id, e.name, e.dept, x.out, x.h || "", x.late || "", x.why || (x.h ? "No reason recorded" : "")]); R.getCell(9).alignment = { wrapText: true, vertical: "top" }; if (x.h && !x.why) R.getCell(9).font = { color: { argb: "FFC2412D" } }; rr++; }); });
+  if (rr === 5) wd.getCell("A5").value = "No OT this month.";
   // 5. Manpower Details (HR's own layout)
   var wm = sheet("Manpower Details", "Manpower Details", ["Serial No.", "Employee Name", "DOJ", "Salary", "Emp ID", "Location", "Department", "Designation"], [10, 24, 12, 10, 9, 10, 15, 16], YELLOW, false);
   list.forEach(function (e, i) { var R = row(wm, 5 + i, [i + 1, e.name, e.doj ? e.doj.slice(8, 10) + "-" + e.doj.slice(5, 7) + "-" + e.doj.slice(0, 4) : "", e.sal, e.id, LOCN[e.loc], e.dept, e.role], [4]); R.eachCell(function (c, n) { if (n !== 2) c.alignment = { horizontal: "center" }; }); });
