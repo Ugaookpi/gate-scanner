@@ -488,6 +488,7 @@ th.act{background:var(--sunk)}
 .phbox .pv img{width:100%;height:100%;object-fit:cover;display:block}
 .phbox .pbt{display:flex;flex-direction:column;gap:6px;min-width:0}.phbox .pbt span{font-size:12px;color:var(--muted);line-height:1.4}.phbox .dbtns{margin:2px 0 0}
 em.rq{color:#C2410C;font-style:normal;font-weight:700}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fl.bad input,.fl.bad select{border-color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
 .fl .fe{color:var(--bad);font-size:11.5px;font-weight:600}
 .ferr{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 10%,var(--surface));color:var(--bad);font-size:13px;font-weight:600}
@@ -1028,7 +1029,7 @@ function nextId(l) { var es = (S.mon[l] || {}).emps || [], pre = es.length ? (es
 function reqCheck(pre, needPhoto) {
   var errs = [], v = function (k) { var el = $("#" + pre + k); return el ? String(el.value || "").trim() : ""; };
   var f = function (k, msg, ok) { var el = $("#" + pre + k), L = el && el.closest(".fl"); if (!L) return; L.classList.toggle("bad", !ok); var sm = L.querySelector(".fe"); if (!sm) { sm = document.createElement("small"); sm.className = "fe"; L.appendChild(sm); } sm.textContent = ok ? "" : msg; if (!ok) errs.push(msg); };
-  f("nm", "Write the full name", v("nm").length >= 2); f("gn", "Pick the gender", !!v("gn")); f("pi", "Fill the Existing Emp ID, or pick Auto", v("pi") !== "old" || !!v("oi")); f("dp", "Write the department", !!v("dp")); f("rl", "Write the designation", !!v("rl"));
+  f("nm", "Write the full name", v("nm").length >= 2); f("gn", "Pick the gender", !!v("gn")); f("pi", "Fill the Existing Emp ID, or pick Auto", v("pi") !== "old" || !!v("oi")); f("dp", "Choose the department", !!v("dp")); f("rl", "Choose the designation", !!v("rl"));
   f("sl", "Write the monthly salary", +v("sl") > 0); f("dj", "Pick the joining date", !!v("dj")); f("fa", "Write father / husband name", v("fa").length >= 2);
   f("mo", "10-digit mobile number", /^[6-9]\d{9}$/.test(v("mo").replace(/\s/g, ""))); f("aa", "12-digit Aadhaar number", /^\d{12}$/.test(v("aa").replace(/\s/g, "")));
   f("ec", "10 digits, or leave it empty", !v("ec") || /^\d{10}$/.test(v("ec").replace(/\s/g, "")));
@@ -1129,8 +1130,8 @@ function onViewClick(ev) {
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
     if (a === "carddone") { S.newCard = null; return render(); }
     if (a === "leave") { S.leaving = act.dataset.who; return render().then(function () { if ($("#ldate")) $("#ldate").focus(); }); }
-    if (a === "cancel") { S.leaving = null; S.deleting = null; return render(); }
-    if (a === "delemp") { S.leaving = null; S.deleting = act.dataset.who; return render().then(function () { if ($("#dreason")) $("#dreason").focus(); }); }
+    if (a === "cancel") { S.leaving = null; S.deleting = null; S.delStep = 1; S.delWhy = ""; return render(); }
+    if (a === "delemp") { S.leaving = null; S.deleting = act.dataset.who; S.delStep = 1; S.delWhy = ""; return render().then(function () { if ($("#dreason")) $("#dreason").focus(); }); }
     if (a === "details") return openDetails(act.dataset.who);
     if (a.indexOf("u-") === 0) return userAct(a, act);
     if (a.indexOf("gate-") === 0) return gateAct(a, act);
@@ -1173,10 +1174,12 @@ function wire(hadQ) {
     write(l, { api: "hr_addemp", name: c.name, dept: c.dept, role: c.role, sal: $("#nsal").value, doj: $("#ndoj").value }, function (r) { c.id = r.id; S.addStaff = false; S.newCard = c; return c.name + " added as " + r.id; }, nf); };
   var lf = $("#leavef"); if (lf) lf.onsubmit = function (ev) { ev.preventDefault(); var e = find(S.leaving);
     write(e.loc, { api: "hr_left", id: e.id, date: $("#ldate").value, reason: $("#lnote").value }, e.name + " marked as left", lf, function () { S.leaving = null; render(); }); };
-  var df = $("#delf"); if (df) { var de = find(S.deleting), dchk = function () { $("#dgo").disabled = !($("#dreason").value && $("#dconf").value.trim().toUpperCase() === de.id); };
-    $("#dreason").onchange = dchk; $("#dconf").oninput = dchk;
-    df.onsubmit = function (ev) { ev.preventDefault(); if ($("#dgo").disabled) return;
-      write(de.loc, { api: "hr_delemp", id: de.id, reason: $("#dreason").value, confirm: $("#dconf").value.trim() }, de.name + " (" + de.id + ") deleted permanently", df, function () { S.deleting = null; render(); }); }; }
+  var df = $("#delf"); if (df) { var de = find(S.deleting);
+    if (S.delStep !== 2) { $("#dreason").onchange = function () { $("#dgo").disabled = !$("#dreason").value; }; $("#dgo").disabled = !$("#dreason").value;
+      df.onsubmit = function (ev) { ev.preventDefault(); if (!$("#dreason").value) return; S.delWhy = $("#dreason").value; S.delStep = 2; render().then(function () { if ($("#dconf")) $("#dconf").focus(); }); }; }
+    else { $("#dconf").oninput = function () { $("#dgo").disabled = $("#dconf").value.trim().toUpperCase() !== de.id; };
+      df.onsubmit = function (ev) { ev.preventDefault(); if ($("#dgo").disabled) return;
+        write(de.loc, { api: "hr_delemp", id: de.id, reason: S.delWhy, confirm: $("#dconf").value.trim() }, de.name + " (" + de.id + ") deleted permanently", df, function () { S.deleting = null; S.delStep = 1; S.delWhy = ""; render(); }); }; } }
   if (cur() === "staff" || cur() === "qr") needPhotos();
 }
 
@@ -1226,7 +1229,9 @@ function vStaff() {
       var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><div class=\"nmc\"><span class=\"th\">" + (photoOf(e) ? '<img src="' + photoOf(e) + '" alt="">' : esc(ini(e.name))) + "</span><div><b>" + esc(e.name) + "</b>" + (!e.left && phOn(e.loc) && !photoOf(e) ? '<small class="nophoto">No photo</small>' : "") + "</div></div></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + inr(e.sal) + "</td><td>" + fd(e.doj) + "</td><td>" +
         (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n act" style="white-space:nowrap">' + ('<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">' + (stEd(e.loc) ? "✎ Edit" : "View") + "</button>" + (!canEd("staff", e.loc) ? "" :
         e.left ? (stEd(e.loc) ? ' <button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : "") : ' <button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + (stEd(e.loc) ? ' <button class="ghost sm danger" data-act="delemp" data-who="' + esc(e.id) + '">🗑 Delete</button>' : "") + "</td></tr>";
-      if (S.deleting === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="delf" class="form" style="margin:0"><b style="align-self:center;color:var(--bad)">Delete ' + esc(e.name) + ' (' + esc(e.id) + ') permanently?</b><select id="dreason" required><option value="">Choose a reason</option><option>Duplicate entry</option><option>Added by mistake</option><option>Wrong warehouse</option><option>Never joined</option></select><input type="text" id="dconf" autocomplete="off" placeholder="Type ' + esc(e.id) + ' to confirm" style="width:190px"><button class="pri" type="submit" id="dgo" disabled style="background:var(--bad);border-color:var(--bad)">Delete permanently</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Removed from Manpower, Attendance, Salary and QR cards, and their card stops working at every scanner. This cannot be undone. For staff who resigned, use Mark as left instead. Salary already paid stays in past statements.</p></td></tr>';
+      if (S.deleting === e.id) row += '<tr class="edrow nolink"><td colspan="12">' + (S.delStep !== 2
+        ? '<form id="delf" class="form" style="margin:0"><b style="align-self:center;color:var(--bad)">Step 1 of 2 · Delete ' + esc(e.name) + ' (' + esc(e.id) + ', ' + esc(e.dept) + ')?</b><select id="dreason" required><option value="">Choose a reason</option>' + ["Duplicate entry", "Added by mistake", "Wrong warehouse", "Never joined"].map(function (x) { return "<option" + (S.delWhy === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select><button class="pri" type="submit" id="dgo" disabled style="background:var(--bad);border-color:var(--bad)">Yes, continue</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">They will be removed from Manpower, Attendance, Salary and QR cards, and their card stops working at every scanner. For staff who resigned, use Mark as left instead.</p>'
+        : '<form id="delf" class="form" style="margin:0"><b style="align-self:center;color:var(--bad)">Step 2 of 2 · Final confirmation. This cannot be undone.</b><input type="text" id="dconf" autocomplete="off" placeholder="Type ' + esc(e.id) + ' to confirm" style="width:200px"><button class="pri" type="submit" id="dgo" disabled style="background:var(--bad);border-color:var(--bad)">Delete permanently</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Deleting <b>' + esc(e.name) + ' (' + esc(e.id) + ')</b> for good. Reason: ' + esc(S.delWhy || "") + '. Salary already paid stays in past statements.</p>') + '</td></tr>';
       if (S.leaving === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="leavef" class="form" style="margin:0"><b style="align-self:center">' + esc(e.name) + ' has left. Last working day:</b><input type="date" id="ldate" value="' + t + '" min="' + esc(e.doj || "") + '" required><input type="text" id="lnote" placeholder="Reason (optional)" style="width:180px"><button class="pri" type="submit">Confirm</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Their card stops working after this day. Past attendance and salary stay in the records, and this month is paid up to the last day.</p></td></tr>';
       return row;
     }).join("") + "</tbody></table></div>";
@@ -1262,6 +1267,9 @@ function openKpi(k) {
 var WOD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dlist(id, key, loc) { var o = {}; emps(S.mon).forEach(function (x) { if (x[key] && (!loc || x.loc === loc)) o[x[key]] = 1; }); return '<datalist id="' + id + '">' + Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist>"; }
 function fl(lab, inner, wide) { return '<label class="fl' + (wide ? " w" : "") + '"><span>' + lab + "</span>" + inner + "</label>"; }
+/* v19: fixed lists for Department and Designation (same in all warehouses). An old value not in the list still shows for existing staff. */
+var DEPTS = ["B2B", "B2C", "Inventory", "Security Guard", "Loader & Unloader", "Corporate", "Housekeeper"], ROLES = ["Picker", "Packer", "Supervisor", "Loader & Unloader", "Security Guard", "Helper"];
+function fixSel(id, list, cur, lab) { cur = String(cur || "").trim(); var all = cur && list.indexOf(cur) < 0 ? list.concat([cur]) : list; return '<select id="' + id + '" required><option value="">Choose ' + lab + "</option>" + all.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + (list.indexOf(x) < 0 ? " (old)" : "") + "</option>"; }).join("") + "</select>"; }
 function staffFields(e, pre, req) {
   e = e || {}; var t = isoD(new Date()), R = ' <em class="rq">*</em>', s = req ? R : "";
   return '<h3 class="dsec">Job details</h3><div class="fgrid">' +
@@ -1269,8 +1277,8 @@ function staffFields(e, pre, req) {
     fl("Gender" + R, '<select id="' + pre + 'gn"><option value="">Select</option>' + ["Male", "Female", "Other"].map(function (g) { return '<option' + (e.gen === g ? " selected" : "") + ">" + g + "</option>"; }).join("") + "</select>") +
     fl("Existing Emp ID", '<input type="text" id="' + pre + 'oi" maxlength="30" value="' + esc(e.oid || "") + '" placeholder="Optional, e.g. old or agency ID">') +
     fl("Emp ID printed on the pass", '<select id="' + pre + 'pi"><option value="auto">Auto Emp ID (default)</option><option value="old"' + (e.pid === "old" ? " selected" : "") + ">Existing Emp ID</option></select>") +
-    fl("Department" + s, '<input type="text" id="' + pre + 'dp" list="dl_dept" value="' + esc(e.dept || "") + '" placeholder="e.g. B2B">') +
-    fl("Designation" + s, '<input type="text" id="' + pre + 'rl" list="dl_role" value="' + esc(e.role || "") + '" placeholder="e.g. Packer">') +
+    fl("Department" + R, fixSel(pre + "dp", DEPTS, e.dept, "department")) +
+    fl("Designation" + R, fixSel(pre + "rl", ROLES, e.role, "designation")) +
     fl("Monthly salary (₹)" + R, '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
     fl("Date of joining" + R, '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
     fl("Weekly off" + s, '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
