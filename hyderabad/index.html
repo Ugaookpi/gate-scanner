@@ -119,7 +119,7 @@ function api(params) {
 KEY = gk();
 
 /* ---------- login ---------- */
-function showPin(msg) { stopLoop(); show("pin"); $("er").textContent = msg || ""; }
+function showPin(msg) { stopLoop(); show("pin"); $("er").textContent = msg || ""; if (PLACEQ) { $("n").value = $("n").value || PLACEQ + " scanner"; $("er").textContent = (msg ? msg + " " : "") + "This phone will be the " + PLACEQ + " scanner."; } }
 $("go").onclick = function () {
   $("er").textContent = "Checking…";
   api({ api: "login", pin: $("p").value, name: $("n").value || "Gate phone" }).then(function (r) {
@@ -129,8 +129,10 @@ $("go").onclick = function () {
 };
 
 /* ---------- where this phone stands (v18) ---------- */
-var PLACE = "";
-function pickPlace() {
+var PLACE = "", PLACEQ = (function () { var m = location.search.match(/[?&]place=([^&#]+)/); return m ? decodeURIComponent(m[1].replace(/\+/g, " ")).trim() : ""; })();
+if (PLACEQ) { document.title = PLACEQ + " Scanner"; }
+function pickPlace(manual) {
+  if (PLACEQ && !manual) { api({ api: "setplace", key: KEY, place: PLACEQ }).then(function (x) { if (x.ok) { PLACE = x.place; startScan(); } else { PLACEQ = ""; pickPlace(true); } }).catch(function () { PLACEQ = ""; pickPlace(true); }); return; }
   stopLoop(); show("place"); $("plist").innerHTML = "Loading…"; $("per").textContent = "";
   api({ api: "places", key: KEY }).then(function (r) {
     if (r.needPin) { KEY = ""; sk(""); showPin("Enter the Gate PIN."); return; }
@@ -142,13 +144,14 @@ function pickPlace() {
       $("plist").appendChild(b); });
   }).catch(function () { $("per").textContent = "No internet. Check mobile data."; });
 }
-$("chpl").onclick = function () { stopCam(); pickPlace(); };
+$("chpl").onclick = function () { stopCam(); pickPlace(true); };
 
 /* ---------- scanning ---------- */
 function startScan() {
   show("scan"); busy = false; lastAt = Date.now(); $("hint").textContent = "Show your QR card to the camera";
   api({ api: "check", key: KEY }).then(function (r) {
     if (!r.ok) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); }
+    else if (PLACEQ && String(r.place || "").toUpperCase() !== PLACEQ.toUpperCase() && r.place !== undefined) { pickPlace(); }
     else { PLACE = r.place || ""; $("dev").innerHTML = "Logged in: " + r.name + ' <span class="place">' + (PLACE ? PLACE + " scanner" : "Main gate") + "</span>"; }
   }).catch(function () {});
   startCam();

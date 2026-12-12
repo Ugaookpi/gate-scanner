@@ -196,6 +196,11 @@ button:disabled{opacity:.55;cursor:wait}
 .gpin{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:#E2F0E6;color:#0B6B3A;max-width:520px}.gpin span{font-size:13px;font-weight:700}.gpin b{font-size:22px;letter-spacing:5px;min-width:110px;font-variant-numeric:tabular-nums}
 .gacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media (max-width:420px){.gpc .gbd{grid-template-columns:1fr;justify-items:center}}
+.gpc.dp{border-color:#7030A0}.gpc.dp .gtop{background:#7030A0}.gpc.dp h4,.gpc.dp .gwarn{color:#7030A0}
+.dpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.dpgrid .gpc .gbd{grid-template-columns:auto 1fr;padding:10px;gap:10px}.dpgrid .gpc .qr,.dpgrid .gpc .qr img,.dpgrid .gpc .qr canvas{width:96px!important;height:96px!important}
+.dpgrid .gpc h4{font-size:16px}.dpgrid .gpc ol{font-size:12.5px}
+.dpw{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.dpw h3{margin:0 0 2px;font-size:16px}
 .legend2{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}.legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:18px}
 .acard{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--warn);border-radius:var(--r);padding:12px 14px}
@@ -1440,6 +1445,11 @@ function needGate(part) {
   var miss = gLocs().filter(function (l) { return !S.gate[l]; });
   return Promise.all(miss.map(function (l) { return call(l, { api: "hr_gate" }).then(function (r) { S.gate[l] = r; if (part) part(); }, function (e) { S.warn[l] = /Unknown request/.test(e.message) ? "Paste the new v14 script in this sheet to see its gate pass." : e.message; S.gate[l] = { err: 1 }; }); }));
 }
+function deptUrl(g, d) { return g.url + (g.url.indexOf("?") < 0 ? "?" : "&") + "place=" + encodeURIComponent(d); }
+function deptCard(g, d, l) {
+  return '<div><div class="gpc dp"><div class="gtop"><img src="' + LOGO + '" alt="">' + esc(d.toUpperCase()) + " SCANNER · " + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(deptUrl(g, d)) + '"></div><div><h4>Open ' + esc(d) + ' Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Scan staff coming to ' + esc(d) + '</li></ol><div class="gwarn">Keep at ' + esc(d) + ' entry.</div></div></div></div>' +
+    '<div class="gacts" style="margin-top:8px"><button class="ghost sm" data-act="gate-dl" data-loc="' + l + '" data-dept="' + esc(d) + '">⬇ Download ' + esc(d) + ' pass</button></div></div>';
+}
 function gateCard(g) {
   return '<div class="gpc"><div class="gtop"><img src="' + LOGO + '" alt="">GATE SCANNER · ' + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(g.url) + '"></div><div><h4>Open Gate Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Show staff cards to camera</li></ol><div class="gwarn">Keep with security. Do not give to staff.</div></div></div></div>';
 }
@@ -1452,7 +1462,9 @@ function vGate() {
       '<div class="gpin"><span>Gate PIN</span><b>' + (sh ? esc(g.pin || "not set") : "••••••") + '</b><button class="ghost sm" data-act="gate-show" data-loc="' + l + '">' + (sh ? "Hide" : "Show") + "</button></div>" +
       '<div class="gacts"><button class="pri" data-act="gate-dl" data-loc="' + l + '">⬇ Download gate pass</button><button class="ghost" data-act="gate-dl" data-pin="1" data-loc="' + l + '">⬇ With PIN printed</button>' +
       (ed ? '<button class="ghost" data-act="gate-new" data-loc="' + l + '">Change PIN</button>' : "") + "</div>" +
-      '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div></section>";
+      '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div>" +
+      '<div class="dpw"><h3>Department scanners</h3><p class="note" style="margin:0">One pass per department, for the phone kept at that department\'s entry. Same Gate PIN. It opens the scanner already set to that department.</p>' +
+      (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>Paste the v18 script in the ' + LOCN[l] + " sheet to see the department scanners.</b></p>") + "</div></section>";
   }).join("");
   return '<div class="vhead"><div><h1>Gate pass</h1><p>One security card per warehouse. Print it for the guard and tell them the Gate PIN.' + (L.some(function (l) { return canEd("gate", l); }) ? " Changing a PIN logs out every gate phone of that warehouse, so the guard must enter the new PIN." : "") + '</p></div></div>' +
     (L.length ? '<div class="gpgrid">' + cards + "</div>" : '<p class="note">No warehouse to show.</p>');
@@ -1460,30 +1472,30 @@ function vGate() {
 function gateAct(a, el) {
   var l = el.dataset.loc, g = S.gate[l];
   if (a === "gate-show") { S.gshow[l] = !S.gshow[l]; return render(); }
-  if (a === "gate-dl") return gatePdf(g, !!el.dataset.pin, el);
+  if (a === "gate-dl") return gatePdf(g, !!el.dataset.pin, el, el.dataset.dept);
   if (a === "gate-new") {
     if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: new PIN for " + LOCN[l]; el.className = "pri"; return; }
     return write(l, { api: "hr_setgate" }, function (r) { delete S.gate[l]; S.gshow[l] = 1; return LOCN[l] + " has a new Gate PIN: " + r.pin + ". Gate phones there must enter it again."; });
   }
 }
-function gatePdf(g, withPin, btn) {
+function gatePdf(g, withPin, btn, dept) {
   var old = btn.textContent; btn.disabled = true; btn.textContent = "Preparing…";
   Promise.all([loadJs(PDF_URL), logoPng()]).then(function (r) {
-    var J = window.jspdf.jsPDF, logo = r[1], W = 420, H = 270, x = 12, y = 12, R = [192, 0, 0];
+    var J = window.jspdf.jsPDF, logo = r[1], W = 420, H = 270, x = 12, y = 12, R = dept ? [112, 48, 160] : [192, 0, 0];
     var doc = new J({ unit: "pt", format: [W + 24, H + 24], orientation: "landscape" });
     doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, W, H, 14, 14, "F");
     doc.setFillColor(R[0], R[1], R[2]); doc.roundedRect(x, y, W, 50, 14, 14, "F"); doc.rect(x, y + 30, W, 20, "F");
     doc.setDrawColor(R[0], R[1], R[2]); doc.setLineWidth(4); doc.roundedRect(x + 2, y + 2, W - 4, H - 4, 12, 12, "S");
     if (logo) { doc.setFillColor(255, 255, 255); doc.circle(x + 31, y + 25, 17, "F"); doc.addImage(logo, "PNG", x + 17, y + 11, 28, 28); }
-    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text("GATE SCANNER - " + g.name.toUpperCase(), x + 58, y + 31);
-    doc.addImage(qrPng(g.url), "PNG", x + 22, y + 72, 160, 160);
-    doc.setTextColor(R[0], R[1], R[2]); doc.setFontSize(22); doc.text("Open Gate Scanner", x + 200, y + 88);
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text((dept ? dept.toUpperCase().slice(0, 14) + " SCANNER - " : "GATE SCANNER - ") + g.name.toUpperCase(), x + 58, y + 31);
+    doc.addImage(qrPng(dept ? deptUrl(g, dept) : g.url), "PNG", x + 22, y + 72, 160, 160);
+    doc.setTextColor(R[0], R[1], R[2]); doc.setFontSize(dept ? 18 : 22); doc.text(dept ? "Open " + dept.slice(0, 14) + " Scanner" : "Open Gate Scanner", x + 200, y + 88);
     doc.setTextColor(50, 50, 50); doc.setFont("helvetica", "normal"); doc.setFontSize(13);
-    ["1. Scan with phone camera", "2. Enter Gate PIN (once a day)", "3. Show staff cards to camera"].forEach(function (t, i) { doc.text(t, x + 200, y + 116 + i * 21); });
+    ["1. Scan with phone camera", "2. Enter Gate PIN (once a day)", dept ? "3. Scan staff coming to " + dept.slice(0, 12) : "3. Show staff cards to camera"].forEach(function (t, i) { doc.text(t, x + 200, y + 116 + i * 21); });
     if (withPin) { doc.setFillColor(226, 240, 230); doc.roundedRect(x + 198, y + 172, 196, 34, 7, 7, "F"); doc.setTextColor(11, 107, 58); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Gate PIN:", x + 208, y + 194); doc.setFontSize(20); doc.text(String(g.pin || "").split("").join(" "), x + 272, y + 196); }
     doc.setTextColor(R[0], R[1], R[2]); doc.setFont("helvetica", "bold"); doc.setFontSize(12.5);
-    doc.text("Keep with security.", x + 200, y + (withPin ? 228 : 204)); doc.text("Do not give to staff.", x + 200, y + (withPin ? 244 : 220));
-    var name = "Gate_Pass_" + g.name + (withPin ? "_with_PIN" : "") + ".pdf";
+    doc.text(dept ? "Keep at " + dept.slice(0, 14) + " entry." : "Keep with security.", x + 200, y + (withPin ? 228 : 204)); doc.text("Do not give to staff.", x + 200, y + (withPin ? 244 : 220));
+    var name = (dept ? "Dept_Scanner_" + dept.replace(/[^A-Za-z0-9]+/g, "_") + "_" : "Gate_Pass_") + g.name + (withPin ? "_with_PIN" : "") + ".pdf";
     download(doc.output("blob"), name); toast("Downloaded " + name);
   }).catch(function (e) { toast(e.message || "PDF failed", true); }).then(function () { btn.disabled = false; btn.textContent = old; });
 }
