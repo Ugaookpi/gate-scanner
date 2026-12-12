@@ -630,8 +630,15 @@ function fresh(ls, withToday) {
 function reload(view) { locs().forEach(function (l) { if (view !== "month") delete S.today[l]; if (view !== "today") delete S.mon[l]; }); return render(); }
 /* keep the last data on this device so the page opens instantly, then update quietly */
 function saveCache() { try { var c = {}; logged().forEach(function (l) { haveMon(l); var ms = Object.keys(S.mc).filter(function (k) { return k.indexOf(l + "|") === 0; }).sort().slice(-3).map(function (k) { return S.mc[k]; });
-  c[l] = { key: S.keys[l], today: S.today[l] || null, mon: S.mon[l] || null, ms: ms, bank: S.bank[l] || null, hols: S.hols && S.hols[l] && !S.hols[l].err ? S.hols[l] : null }; }); localStorage.setItem("ugaooHRc", JSON.stringify(c)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem("ugaooHRc") || "{}"); logged().forEach(function (l) { var x = c[l]; if (!x || x.key !== S.keys[l]) return; if (x.today && !S.today[l]) S.today[l] = x.today; if (x.mon && !S.mon[l]) S.mon[l] = x.mon; (x.ms || []).forEach(function (m) { if (!S.mc[l + "|" + m.month]) S.mc[l + "|" + m.month] = m; }); if (x.bank && !S.bank[l]) S.bank[l] = x.bank; if (x.hols && S.hols && !S.hols[l]) S.hols[l] = x.hols; }); } catch (e) {} }
+  c[l] = { key: S.keys[l], today: S.today[l] || null, mon: S.mon[l] || null, ms: ms, bank: S.bank[l] || null, hols: S.hols && S.hols[l] && !S.hols[l].err ? S.hols[l] : null }; }); clearTimeout(savT); savT = setTimeout(function () { idbSet("c", c); }, 300); try { localStorage.removeItem("ugaooHRc"); } catch (e) {} } catch (e) {} }
+/* v19: the device cache lives in IndexedDB (no 5 MB limit like localStorage, which photos + 4 warehouses overflowed, so every reload loaded from Google again) */
+var IDB = null, IDBC = null, IDBPH = {};
+function idb() { if (IDB) return IDB; IDB = new Promise(function (ok) { try { var r = indexedDB.open("ugaooHR", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); return IDB; }
+function idbGet(k) { return idb().then(function (db) { return db ? new Promise(function (ok) { try { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }) : null; }); }
+function idbSet(k, v) { return idb().then(function (db) { if (db) try { db.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch (e) {} }); }
+function idbLoad() { var ks = ["c"].concat(LOCS.map(function (l) { return "ph_" + l; })); return Promise.all(ks.map(idbGet)).then(function (v) { IDBC = v[0] || null; LOCS.forEach(function (l, i) { if (v[i + 1]) IDBPH[l] = v[i + 1]; }); }, function () {}); }
+var savT = null;
+function loadCache() { try { var c = IDBC || JSON.parse(localStorage.getItem("ugaooHRc") || "{}"); logged().forEach(function (l) { var x = c[l]; if (!x || x.key !== S.keys[l]) return; if (x.today && !S.today[l]) S.today[l] = x.today; if (x.mon && !S.mon[l]) S.mon[l] = x.mon; (x.ms || []).forEach(function (m) { if (!S.mc[l + "|" + m.month]) S.mc[l + "|" + m.month] = m; }); if (x.bank && !S.bank[l]) S.bank[l] = x.bank; if (x.hols && S.hols && !S.hols[l]) S.hols[l] = x.hols; }); } catch (e) {} }
 /* load every warehouse and every page's data in the background, so switching tabs or warehouses never shows "Loading" */
 var prefetching = false;
 function prefetch() {
@@ -672,8 +679,10 @@ function filt(list) { return list.filter(function (e) { return (!S.dept || e.dep
 function find(id) { var e = null; emps(S.mon).concat(emps(S.today)).forEach(function (x) { if (x.id === id && !e) e = x; }); return e; }
 
 /* =================== shell =================== */
+var idbDone = false;
 function boot() {
   if (!logged().length) return showLogin();
+  if (!idbDone) { idbDone = true; return idbLoad().then(boot, boot); }
   loadCache();
   if (S.loc !== "ALL" && !S.keys[S.loc]) S.loc = "ALL";
   var mo = [], d = new Date(); d.setDate(1);
@@ -690,7 +699,7 @@ function boot() {
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); localStorage.removeItem("ugaooPh_GGN"); localStorage.removeItem("ugaooPh_KOL"); } catch (e) {} showLogin("Logged out."); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); LOCS.forEach(function (l) { localStorage.removeItem("ugaooPh_" + l); }); } catch (e) {} IDBC = null; IDBPH = {}; idbDone = false; idbSet("c", null); LOCS.forEach(function (l) { idbSet("ph_" + l, null); }); showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { if (ev.target.id === "pmode") { S.pmode = ev.target.value; return render(); } var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
@@ -727,7 +736,7 @@ function render() {
     try { $("#view").innerHTML = VIEWS[v](); wire(hadQ); } finally { S.only = null; }
   };
   var have0 = L0.filter(ready);
-  if (!have0.length && L0.length) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading from Google Sheets…' + (v !== "today" && !VIEW() ? '<div class="small" style="margin-top:6px">Opening a month also sets it as the Salary month in the sheet.</div>' : "") + "</div>";
+  if (!have0.length && L0.length) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading…</div>';
   else if (have0.length < L0.length) draw(false);
   var part = function () { if (seq === renderSeq && L0.filter(ready).length > have0.length) { have0 = L0.filter(ready); if (have0.length < L0.length) draw(false); } };
   return (v === "gate" ? needGate(part) : v === "users" ? needUsers() : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
@@ -968,8 +977,8 @@ function cardHtml(c) {
 S.ph = {}; S.phAt = {}; S.phOld = {}; S.draft = {};
 function hasV11(l) { return !!(S.mon[l] && S.mon[l].sv >= 11); }
 function phOn(l) { return hasV11(l) && !S.phOld[l]; }
-function phLoad(l) { if (S.ph[l]) return; S.ph[l] = {}; S.phAt[l] = 0; try { var x = JSON.parse(localStorage.getItem("ugaooPh_" + l) || "null"); if (x && x.ph) { S.ph[l] = x.ph; S.phAt[l] = x.at || 0; } } catch (e) {} }
-function phSave(l) { try { localStorage.setItem("ugaooPh_" + l, JSON.stringify({ at: S.phAt[l] || 0, ph: S.ph[l] || {} })); } catch (e) {} }
+function phLoad(l) { if (S.ph[l]) return; S.ph[l] = {}; S.phAt[l] = 0; try { var x = IDBPH[l] || JSON.parse(localStorage.getItem("ugaooPh_" + l) || "null"); if (x && x.ph) { S.ph[l] = x.ph; S.phAt[l] = x.at || 0; } } catch (e) {} }
+function phSave(l) { var v = { at: S.phAt[l] || 0, ph: S.ph[l] || {} }; IDBPH[l] = v; idbSet("ph_" + l, v); try { localStorage.removeItem("ugaooPh_" + l); } catch (e) {} }
 function photoOf(e) { if (!e || !e.loc) return ""; phLoad(e.loc); return S.ph[e.loc][e.id] || ""; }
 var phLast = 0;
 function needPhotos(force) {
