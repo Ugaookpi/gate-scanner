@@ -1114,7 +1114,7 @@ function write(loc, params, okMsg, formEl, after) {
     S.busy = false; toast(typeof okMsg === "function" ? okMsg(r) : okMsg);
     delete S.bank[loc]; if (S.hols) delete S.hols[loc]; S.users = {};
     return fresh([loc], params.api !== "hr_addadv").then(function () { if (after) after(r); });
-  }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast(err.message, true); });
+  }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast(/^Unknown request/.test(err.message) ? "The " + LOCN[loc] + " sheet needs the v19 script. Paste it, then Deploy, New version." : err.message, true); });
 }
 function onViewClick(ev) {
   if (cur() === "users" && onUsersClick(ev)) return;
@@ -1129,7 +1129,8 @@ function onViewClick(ev) {
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
     if (a === "carddone") { S.newCard = null; return render(); }
     if (a === "leave") { S.leaving = act.dataset.who; return render().then(function () { if ($("#ldate")) $("#ldate").focus(); }); }
-    if (a === "cancel") { S.leaving = null; return render(); }
+    if (a === "cancel") { S.leaving = null; S.deleting = null; return render(); }
+    if (a === "delemp") { S.leaving = null; S.deleting = act.dataset.who; return render().then(function () { if ($("#dreason")) $("#dreason").focus(); }); }
     if (a === "details") return openDetails(act.dataset.who);
     if (a.indexOf("u-") === 0) return userAct(a, act);
     if (a.indexOf("gate-") === 0) return gateAct(a, act);
@@ -1172,6 +1173,10 @@ function wire(hadQ) {
     write(l, { api: "hr_addemp", name: c.name, dept: c.dept, role: c.role, sal: $("#nsal").value, doj: $("#ndoj").value }, function (r) { c.id = r.id; S.addStaff = false; S.newCard = c; return c.name + " added as " + r.id; }, nf); };
   var lf = $("#leavef"); if (lf) lf.onsubmit = function (ev) { ev.preventDefault(); var e = find(S.leaving);
     write(e.loc, { api: "hr_left", id: e.id, date: $("#ldate").value, reason: $("#lnote").value }, e.name + " marked as left", lf, function () { S.leaving = null; render(); }); };
+  var df = $("#delf"); if (df) { var de = find(S.deleting), dchk = function () { $("#dgo").disabled = !($("#dreason").value && $("#dconf").value.trim().toUpperCase() === de.id); };
+    $("#dreason").onchange = dchk; $("#dconf").oninput = dchk;
+    df.onsubmit = function (ev) { ev.preventDefault(); if ($("#dgo").disabled) return;
+      write(de.loc, { api: "hr_delemp", id: de.id, reason: $("#dreason").value, confirm: $("#dconf").value.trim() }, de.name + " (" + de.id + ") deleted permanently", df, function () { S.deleting = null; render(); }); }; }
   if (cur() === "staff" || cur() === "qr") needPhotos();
 }
 
@@ -1212,15 +1217,16 @@ function vStaff() {
   if (ent.length > 8) { var o = z(); ent.slice(7).forEach(function (x) { LOCS.forEach(function (l) { o[l] += x[1][l]; }); }); ent = ent.slice(0, 7).concat([["Others (" + (ent.length - 7) + ")", o]]); }
   var mx = Math.max.apply(null, ent.map(function (x) { return sum(x[1]); }).concat([1]));
   var bars = ent.map(function (x) { var c = x[1]; return '<div class="rw"><span>' + esc(x[0]) + '</span><div class="track" title="' + LL.map(function (l) { return LOCN[l] + " " + c[l]; }).join(", ") + '">' + LL.map(function (l) { return '<i style="width:' + c[l] / mx * 100 + '%;background:' + LOCC[l] + '"></i>'; }).join("") + '</div><b class="n">' + sum(c) + "</b></div>"; }).join("");
-  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (ADMIN() ? "edit their details or mark them as left" : canEd("staff") ? "see their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + (S.newCard ? cardHtml(S.newCard) : "") +
+  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (logged().some(stEd) ? "edit their details or mark them as left" : canEd("staff") ? "see their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + (S.newCard ? cardHtml(S.newCard) : "") +
     '<div class="kpis">' + kpi("Working staff", work.length, S.loc === "ALL" ? LL.map(function (l) { return LOCN[l] + " " + work.filter(function (e) { return e.loc === l; }).length; }).join(" · ") : LOCN[S.loc], "") + kpi("Joined in " + mname(true), joined, "", "ok") + kpi("Left in " + mname(true), left, "", left ? "bad" : "") + kpi("Monthly salary bill", inr(bill), "fixed salary, before OT", "") + kpi("Details missing", missing, "no mobile or no salary account", missing ? "warn" : "") + "</div>" +
     '<section class="panel" style="margin-bottom:16px"><h2>Working staff by department</h2><div class="rows">' + bars + '</div><div class="legend2">' + LL.map(function (l) { return '<span><i style="background:' + LOCC[l] + '"></i>' + LOCN[l] + "</span>"; }).join("") + '</div></section>' +
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
     list.map(function (e) {
       var a = accOf(e), shared = a && all.filter(function (x) { return x.loc === e.loc && x.aid === e.aid && !x.left; }).length > 1;
       var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><div class=\"nmc\"><span class=\"th\">" + (photoOf(e) ? '<img src="' + photoOf(e) + '" alt="">' : esc(ini(e.name))) + "</span><div><b>" + esc(e.name) + "</b>" + (!e.left && phOn(e.loc) && !photoOf(e) ? '<small class="nophoto">No photo</small>' : "") + "</div></div></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + inr(e.sal) + "</td><td>" + fd(e.doj) + "</td><td>" +
-        (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n act" style="white-space:nowrap">' + ('<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">' + (isHr(e.loc) ? "✎ Edit" : "View") + "</button>" + (!canEd("staff", e.loc) ? "" :
-        e.left ? (isHr(e.loc) ? ' <button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : "") : ' <button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + "</td></tr>";
+        (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n act" style="white-space:nowrap">' + ('<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">' + (stEd(e.loc) ? "✎ Edit" : "View") + "</button>" + (!canEd("staff", e.loc) ? "" :
+        e.left ? (stEd(e.loc) ? ' <button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : "") : ' <button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + (stEd(e.loc) ? ' <button class="ghost sm danger" data-act="delemp" data-who="' + esc(e.id) + '">🗑 Delete</button>' : "") + "</td></tr>";
+      if (S.deleting === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="delf" class="form" style="margin:0"><b style="align-self:center;color:var(--bad)">Delete ' + esc(e.name) + ' (' + esc(e.id) + ') permanently?</b><select id="dreason" required><option value="">Choose a reason</option><option>Duplicate entry</option><option>Added by mistake</option><option>Wrong warehouse</option><option>Never joined</option></select><input type="text" id="dconf" autocomplete="off" placeholder="Type ' + esc(e.id) + ' to confirm" style="width:190px"><button class="pri" type="submit" id="dgo" disabled style="background:var(--bad);border-color:var(--bad)">Delete permanently</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Removed from Manpower, Attendance, Salary and QR cards, and their card stops working at every scanner. This cannot be undone. For staff who resigned, use Mark as left instead. Salary already paid stays in past statements.</p></td></tr>';
       if (S.leaving === e.id) row += '<tr class="edrow nolink"><td colspan="12"><form id="leavef" class="form" style="margin:0"><b style="align-self:center">' + esc(e.name) + ' has left. Last working day:</b><input type="date" id="ldate" value="' + t + '" min="' + esc(e.doj || "") + '" required><input type="text" id="lnote" placeholder="Reason (optional)" style="width:180px"><button class="pri" type="submit">Confirm</button><button class="ghost" type="button" data-act="cancel">Cancel</button></form><p class="note" style="margin:6px 0 0">Their card stops working after this day. Past attendance and salary stay in the records, and this month is paid up to the last day.</p></td></tr>';
       return row;
     }).join("") + "</tbody></table></div>";
@@ -1303,7 +1309,7 @@ function openDetails(id) {
   var e = find(id); if (!e) return;
   openId = "det:" + id;
   S.draft.pp = "";
-  var ed = isHr(e.loc), lv = canEd("staff", e.loc), accts = S.bank[e.loc] || [], t = isoD(new Date());
+  var ed = stEd(e.loc), lv = canEd("staff", e.loc), accts = S.bank[e.loc] || [], t = isoD(new Date());
   var status = e.left
     ? '<div class="stat left"><div><b>Left</b><span>Last working day ' + fd(e.left) + '</span></div>' + (ed ? '<button class="ghost" type="button" data-rejoin="' + esc(e.id) + '">Mark as working again</button>' : "") + "</div>"
     : '<div class="stat"><div><b>Working</b><span>Joined ' + fd(e.doj) + "</span></div></div>" + (!lv ? "" : '<form id="lvf" data-id="' + esc(e.id) + '" class="lvf"><div class="fgrid">' + fl("Last working day", '<input type="date" id="lvd" value="' + t + '" min="' + esc(e.doj || "") + '" required>') + fl("Reason (optional)", '<input type="text" id="lvn" placeholder="e.g. Resigned">') + '</div><button class="ghost danger" type="submit">Mark as left</button><p class="note">Their QR card stops working after this day. Past attendance and salary stay in the records.</p></form>');
@@ -1597,6 +1603,8 @@ function clampAcc(a) { var o = {}; uSecs().forEach(function (s) { var v = a[s[0]
 function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); return logged().some(function (l) { return !!lvl(sec, l); }); }
 function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
 function isHr(l) { return S.roles[l] === "hr"; }
+/* v19: HR admin, or a team manager with Manpower Edit, can edit and delete staff */
+function stEd(l) { return isHr(l) || (teamAt(l) && canEd("staff", l)); }
 function ADMIN() { return logged().some(function (l) { return S.roles[l] === "hr"; }); }
 function READONLY() { return !SECS.some(function (s) { return canEd(s[0]); }); }
 function needUsers() {
