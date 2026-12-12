@@ -46,7 +46,9 @@ button{font-size:19px;padding:11px 24px;border-radius:8px;border:0;background:#f
 .b-mv{background:#7030A0;color:#fff}.b-out{background:#2F75B5;color:#fff}.b-dp{background:#fff;color:#0B6B3A}
 .otb{background:#8a5a00;border-radius:12px;padding:12px;width:100%;max-width:440px;box-sizing:border-box;font-size:19px;font-weight:bold;margin-bottom:10px}
 textarea{font:inherit;font-size:19px;width:100%;max-width:440px;min-height:90px;border-radius:10px;border:3px solid transparent;padding:10px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
-textarea.bad{border-color:#ffd2cc}
+textarea.bad,select.why.bad{border-color:#ffd2cc}
+select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:10px;border:3px solid transparent;padding:14px 10px;box-sizing:border-box;background:#fff;color:#15231B}
+#asave:disabled{opacity:.45}
 .cancel{background:transparent;color:#fff;border:1px solid #fff;font-size:16px;margin-top:14px}
 .place{font-size:14px;background:rgba(0,0,0,.25);border-radius:999px;padding:3px 12px;margin-left:6px}
 </style>
@@ -237,9 +239,10 @@ function askDept() {
 }
 function askOut() {
   idle(); var ot = AQ.ot ? (AQ.ot / 60) + " h OT" : "after 6:30 PM";
-  $("abody").innerHTML = '<div class="otb">OUT ' + e_(AQ.now || "") + " · " + ot + (AQ.late ? "<br><small>" + AQ.late + " min late travel is cut from OT</small>" : "") + '</div><div class="q">Reason for OT *</div><textarea id="awhy" placeholder="What work, who asked"></textarea><div class="err" id="aer">' + e_(AQ.err || "") + '</div><button id="asave" style="width:100%;max-width:440px">Save OUT</button>';
-  var t = $("awhy"); t.oninput = idle; if (AQ.err) t.className = "bad"; setTimeout(function () { t.focus(); }, 100);
-  $("asave").onclick = function () { var v = t.value.trim(); if (v.length < 5) { t.className = "bad"; $("aer").textContent = "Write the OT reason. OUT is not saved without it."; beep(false); return; } sendAct({ act: "out", reason: v }); };
+  $("abody").innerHTML = '<div class="otb">OUT ' + e_(AQ.now || "") + " · " + ot + (AQ.late ? "<br><small>" + AQ.late + " min late travel is cut from OT</small>" : "") + '</div><div class="q">Reason for OT *</div>' + (AQ.reasons && AQ.reasons.length ? '<select id="awhy" class="why"><option value="">Choose reason ▾</option>' + AQ.reasons.map(function (x) { return "<option>" + e_(x) + "</option>"; }).join("") + "</select>" : '<textarea id="awhy" placeholder="What work, who asked"></textarea>') + '<div class="err" id="aer">' + e_(AQ.err || "") + '</div><button id="asave" style="width:100%;max-width:440px">Save OUT</button>';
+  var dd = $("awhy").tagName === "SELECT"; if (dd) { $("asave").disabled = true; $("awhy").onchange = function () { idle(); $("asave").disabled = !this.value; this.className = "why"; $("aer").textContent = ""; }; }
+  var t = $("awhy"); t.oninput = idle; if (AQ.err) t.className = dd ? "why bad" : "bad"; if (!dd) setTimeout(function () { t.focus(); }, 100);
+  $("asave").onclick = function () { var v = t.value.trim(); if (v.length < 5) { t.className = dd ? "why bad" : "bad"; $("aer").textContent = dd ? "Pick the OT reason. OUT is not saved without it." : "Write the OT reason. OUT is not saved without it."; beep(false); return; } sendAct({ act: "out", reason: v }); };
 }
 function sendAct(o) {
   clearTimeout(idleT); var id = AQ.id; show("res"); $("rt").textContent = "Saving…"; $("rb").textContent = id; $("rf").textContent = "";
