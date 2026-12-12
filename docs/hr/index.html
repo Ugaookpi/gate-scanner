@@ -1443,7 +1443,11 @@ S.gate = {}; S.gshow = {};
 function gLocs() { return locs().filter(function (l) { return !!lvl("gate", l); }); }
 function needGate(part) {
   var miss = gLocs().filter(function (l) { return !S.gate[l]; });
-  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_gate" }).then(function (r) { S.gate[l] = r; if (part) part(); }, function (e) { S.warn[l] = /Unknown request/.test(e.message) ? "Paste the new v14 script in this sheet to see its gate pass." : e.message; S.gate[l] = { err: 1 }; }); }));
+  return Promise.all(miss.map(function (l) { return call(l, { api: "hr_gate" }).then(function (r) {
+      if (r.depts) { S.gate[l] = r; if (part) part(); return; }
+      /* sheet without department list in hr_gate: take departments from Manpower if the sheet already runs v18 (today has moves) */
+      return call(l, { api: "hr_today" }).then(function (t) { if (t && t.moves !== undefined) { var seen = {}; r.depts = []; (t.emps || []).forEach(function (e) { var d = String(e.dept || "").trim(), k = d.toUpperCase(); if (d && !seen[k]) { seen[k] = 1; r.depts.push(d); } }); r.depts.sort(); } }, function () {}).then(function () { S.gate[l] = r; if (part) part(); });
+    }, function (e) { S.warn[l] = /Unknown request/.test(e.message) ? "Paste the new v14 script in this sheet to see its gate pass." : e.message; S.gate[l] = { err: 1 }; }); }));
 }
 function deptUrl(g, d) { return g.url + (g.url.indexOf("?") < 0 ? "?" : "&") + "place=" + encodeURIComponent(d); }
 function deptCard(g, d, l) {
@@ -1464,7 +1468,7 @@ function vGate() {
       (ed ? '<button class="ghost" data-act="gate-new" data-loc="' + l + '">Change PIN</button>' : "") + "</div>" +
       '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div>" +
       '<div class="dpw"><h3>Department scanners</h3><p class="note" style="margin:0">One pass per department, for the phone kept at that department\'s entry. Same Gate PIN. It opens the scanner already set to that department.</p>' +
-      (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>Paste the v18 script in the ' + LOCN[l] + " sheet to see the department scanners.</b></p>") + "</div></section>";
+      (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>The ' + LOCN[l] + ' sheet is still running the old script.</b> In Apps Script, after pasting v18 and Save: Deploy → Manage deployments → Edit (pencil) → Version: <b>New version</b> → Deploy. Saving alone does not update it. Then reload this page.</p>") + "</div></section>";
   }).join("");
   return '<div class="vhead"><div><h1>Gate pass</h1><p>One security card per warehouse. Print it for the guard and tell them the Gate PIN.' + (L.some(function (l) { return canEd("gate", l); }) ? " Changing a PIN logs out every gate phone of that warehouse, so the guard must enter the new PIN." : "") + '</p></div></div>' +
     (L.length ? '<div class="gpgrid">' + cards + "</div>" : '<p class="note">No warehouse to show.</p>');
