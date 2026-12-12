@@ -36,6 +36,19 @@ button{font-size:19px;padding:11px 24px;border-radius:8px;border:0;background:#f
 .small{font-size:13px;opacity:.85;margin-top:8px}
 .ghost{background:transparent;color:#fff;border:1px solid #fff;font-size:14px;padding:8px 12px}
 #res .t{font-size:52px}
+#ask,#place{justify-content:flex-start;padding-top:max(18px,env(safe-area-inset-top));overflow-y:auto}
+.card{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;width:100%;max-width:440px;box-sizing:border-box;margin-bottom:12px}
+.card b{font-size:24px;display:block}.card span{font-size:16px;opacity:.9}
+.q{font-size:20px;font-weight:bold;margin:6px 0 10px}
+.opts{display:flex;flex-direction:column;gap:10px;width:100%;max-width:440px}
+.opts button{margin:0;width:100%;font-size:21px;padding:16px;text-align:left;border-radius:12px}
+.opts button small{display:block;font-size:14px;font-weight:normal;opacity:.8}
+.b-mv{background:#7030A0;color:#fff}.b-out{background:#2F75B5;color:#fff}.b-dp{background:#fff;color:#0B6B3A}
+.otb{background:#8a5a00;border-radius:12px;padding:12px;width:100%;max-width:440px;box-sizing:border-box;font-size:19px;font-weight:bold;margin-bottom:10px}
+textarea{font:inherit;font-size:19px;width:100%;max-width:440px;min-height:90px;border-radius:10px;border:3px solid transparent;padding:10px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+textarea.bad{border-color:#ffd2cc}
+.cancel{background:transparent;color:#fff;border:1px solid #fff;font-size:16px;margin-top:14px}
+.place{font-size:14px;background:rgba(0,0,0,.25);border-radius:999px;padding:3px 12px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -62,7 +75,20 @@ button{font-size:19px;padding:11px 24px;border-radius:8px;border:0;background:#f
     <button id="mgo">Save</button>
   </div>
   <div class="small" id="dev"></div>
-  <button class="ghost" id="lock" style="margin-top:10px">Log out</button>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="chpl">Change place</button><button class="ghost" id="lock">Log out</button></div>
+</div>
+
+<div class="scr" id="place">
+  <div class="t" style="font-size:30px">Where is this phone?</div>
+  <div class="b" style="margin-bottom:12px">Pick once. Main gate takes IN and OUT. A department scanner takes staff coming to that department.</div>
+  <div class="opts" id="plist"></div>
+  <div class="err" id="per"></div>
+</div>
+
+<div class="scr" id="ask">
+  <div class="card"><b id="anm"></b><span id="awh"></span></div>
+  <div id="abody" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+  <button class="cancel" id="acan">Cancel</button>
 </div>
 
 <div class="scr" id="res">
@@ -84,7 +110,7 @@ function $(i) { return document.getElementById(i); }
 function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
 function gk() { try { return localStorage.getItem(KD) === today() ? (localStorage.getItem(K) || "") : ""; } catch (e) { return ""; } }
 function sk(v) { try { if (v) { localStorage.setItem(K, v); localStorage.setItem(KD, today()); } else { localStorage.removeItem(K); } } catch (e) {} }
-function show(n) { ["pin", "scan", "res"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
+function show(n) { ["pin", "scan", "res", "place", "ask"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
 function api(params) {
   if (!API) return Promise.resolve({ ok: false, msg: "Hyderabad scanner is not connected to the sheet yet. Ask HR." });
   var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
@@ -98,16 +124,32 @@ $("go").onclick = function () {
   $("er").textContent = "Checking…";
   api({ api: "login", pin: $("p").value, name: $("n").value || "Gate phone" }).then(function (r) {
     if (!r.ok) { $("er").textContent = r.msg || r.error || "Login failed"; return; }
-    KEY = r.key; sk(r.key); $("p").value = ""; startScan();
+    KEY = r.key; sk(r.key); $("p").value = ""; pickPlace();
   }).catch(function () { $("er").textContent = "No internet. Check mobile data and try again."; });
 };
 
+/* ---------- where this phone stands (v18) ---------- */
+var PLACE = "";
+function pickPlace() {
+  stopLoop(); show("place"); $("plist").innerHTML = "Loading…"; $("per").textContent = "";
+  api({ api: "places", key: KEY }).then(function (r) {
+    if (r.needPin) { KEY = ""; sk(""); showPin("Enter the Gate PIN."); return; }
+    if (!r.ok) { $("plist").innerHTML = ""; $("per").textContent = "This sheet is not updated yet (v18). Ask HR. Scanning works as main gate."; setTimeout(startScan, 2500); return; }
+    var opts = [["", "Main gate", "IN and OUT"]].concat(r.depts.map(function (d) { return [d, d + " scanner", "Staff coming to " + d]; }));
+    $("plist").innerHTML = "";
+    opts.forEach(function (o) { var b = document.createElement("button"); b.className = o[0] ? "b-dp" : "b-out"; b.innerHTML = o[1] + "<small>" + o[2] + "</small>";
+      b.onclick = function () { $("per").textContent = "Saving…"; api({ api: "setplace", key: KEY, place: o[0] }).then(function (x) { if (x.ok) { PLACE = x.place; startScan(); } else $("per").textContent = x.msg || "Try again"; }).catch(function () { $("per").textContent = "No internet. Try again."; }); };
+      $("plist").appendChild(b); });
+  }).catch(function () { $("per").textContent = "No internet. Check mobile data."; });
+}
+$("chpl").onclick = function () { stopCam(); pickPlace(); };
+
 /* ---------- scanning ---------- */
 function startScan() {
-  show("scan"); busy = false; $("hint").textContent = "Show your QR card to the camera";
+  show("scan"); busy = false; lastAt = Date.now(); $("hint").textContent = "Show your QR card to the camera";
   api({ api: "check", key: KEY }).then(function (r) {
     if (!r.ok) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); }
-    else { $("dev").textContent = "Logged in: " + r.name; }
+    else { PLACE = r.place || ""; $("dev").innerHTML = "Logged in: " + r.name + ' <span class="place">' + (PLACE ? PLACE + " scanner" : "Main gate") + "</span>"; }
   }).catch(function () {});
   startCam();
 }
@@ -159,16 +201,50 @@ function beep(ok) {
 function save(id) {
   if (!KEY) { showPin("Enter the Gate PIN first."); return; }
   busy = true; show("res"); $("rt").textContent = "Saving…"; $("rb").textContent = id; $("rf").textContent = "";
-  api({ api: "punch", id: id, key: KEY }).then(function (r) {
-    if (r && r.needPin) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); return; }
-    if (r && r.error) throw new Error(r.error);
-    document.body.style.background = r.color; $("rt").innerHTML = r.title; $("rb").innerHTML = r.body;
-    beep(r.color === "#00B050" || r.color === "#2F75B5"); back(3);
-  }).catch(function (e) {
+  api({ api: "scan2", id: id, key: KEY }).then(function (r) {
+    if (r && r.msg === "Unknown request") return api({ api: "punch", id: id, key: KEY });
+    return r;
+  }).then(function (r) { done(r); }).catch(function (e) {
     document.body.style.background = "#C00000"; $("rt").textContent = "Not saved";
     $("rb").textContent = "Check internet and scan again."; beep(false); back(3);
   });
 }
+var OKC = { "#00B050": 1, "#2F75B5": 1, "#7030A0": 1 };
+function done(r) {
+  if (r && r.needPin) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); return; }
+  if (r && r.error) throw new Error(r.error);
+  if (r && r.ask) { ask(r); return; }
+  show("res"); document.body.style.background = r.color; $("rt").innerHTML = r.title; $("rb").innerHTML = r.body;
+  beep(!!OKC[r.color]); back(3);
+}
+function fail() { show("res"); document.body.style.background = "#C00000"; $("rt").textContent = "Not saved"; $("rb").textContent = "Check internet and scan again."; beep(false); back(3); }
+/* Already IN: Transfer department or OUT (v18) */
+var AQ = null, idleT = null;
+function idle() { clearTimeout(idleT); idleT = setTimeout(function () { if ($("ask").className.indexOf("on") >= 0) startScan(); }, 60000); }
+function e_(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function ask(r) {
+  AQ = r; show("ask"); document.body.style.background = G; beep(true); idle();
+  $("anm").textContent = r.name + " · " + r.id; $("awh").textContent = r.where || "";
+  if (r.err) return askOut();
+  $("abody").innerHTML = '<div class="q">What now?</div><div class="opts"><button class="b-mv" id="amv">Transfer department<small>Going to work in another department</small></button><button class="b-out" id="aout">OUT<small>Leaving the warehouse</small></button></div>';
+  $("amv").onclick = askDept; $("aout").onclick = function () { if (AQ.needReason) askOut(); else sendAct({ act: "out" }); };
+}
+function askDept() {
+  idle(); $("abody").innerHTML = '<div class="q">Transfer to which department?</div><div class="opts" id="adl"></div>';
+  (AQ.depts || []).forEach(function (d) { var b = document.createElement("button"); b.className = "b-dp"; b.textContent = d; b.onclick = function () { sendAct({ act: "move", to: d }); }; $("adl").appendChild(b); });
+}
+function askOut() {
+  idle(); var ot = AQ.ot ? (AQ.ot / 60) + " h OT" : "after 6:30 PM";
+  $("abody").innerHTML = '<div class="otb">OUT ' + e_(AQ.now || "") + " · " + ot + (AQ.late ? "<br><small>" + AQ.late + " min late travel is cut from OT</small>" : "") + '</div><div class="q">Reason for OT *</div><textarea id="awhy" placeholder="What work, who asked"></textarea><div class="err" id="aer">' + e_(AQ.err || "") + '</div><button id="asave" style="width:100%;max-width:440px">Save OUT</button>';
+  var t = $("awhy"); t.oninput = idle; if (AQ.err) t.className = "bad"; setTimeout(function () { t.focus(); }, 100);
+  $("asave").onclick = function () { var v = t.value.trim(); if (v.length < 5) { t.className = "bad"; $("aer").textContent = "Write the OT reason. OUT is not saved without it."; beep(false); return; } sendAct({ act: "out", reason: v }); };
+}
+function sendAct(o) {
+  clearTimeout(idleT); var id = AQ.id; show("res"); $("rt").textContent = "Saving…"; $("rb").textContent = id; $("rf").textContent = "";
+  o.api = "act2"; o.id = id; o.key = KEY;
+  api(o).then(done).catch(fail);
+}
+$("acan").onclick = function () { clearTimeout(idleT); startScan(); };
 function back(n) {
   $("rf").textContent = "Next scan in " + n + "…";
   var i = setInterval(function () { n--; if (n <= 0) { clearInterval(i); startScan(); } else { $("rf").textContent = "Next scan in " + n + "…"; } }, 1000);

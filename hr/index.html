@@ -738,6 +738,14 @@ function locTag(e) { return S.loc === "ALL" ? " · " + LOCN[e.loc] : ""; }
 function activeOn(e, k) { return (!e.doj || e.doj <= k) && (!e.left || e.left >= k); }
 
 /* =================== TODAY =================== */
+/* v18: department transfers, late travel, refusals and OT reasons from the scanners */
+function mvText(m) {
+  if (m.act === "TRANSFER") return ["Transfer " + (m.from || "?") + " → " + m.to, "MOVE", "wo"];
+  if (m.act === "REACHED") return ["Reached " + m.to + " · " + m.note, m.late ? "LATE " + m.late + " MIN" : "REACHED", m.late ? "late" : "in"];
+  if (m.act === "REFUSED") return ["Refused at " + m.to + " scanner: " + m.note, "REFUSED", "abs"];
+  if (m.act === "OUT") return ["OUT from " + (m.from || "?") + (m.note ? " · " + m.note : ""), /OT reason/.test(m.note) ? "OT" : "OUT", "out"];
+  return [m.act + " " + m.note, m.act, "wo"];
+}
 function vToday() {
   var L = locs().filter(function (l) { return S.today[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
   var T0 = S.today[L[0]], k = T0.date, wd = WD[pd(k).getDay()], now = T0.now;
@@ -757,6 +765,10 @@ function vToday() {
     });
   });
   feed.sort(function (a, b) { return a.p.t < b.p.t ? 1 : -1; }); S.kl = { lists: KL, date: k, now: now };
+  var mv = []; L.forEach(function (l) { (S.today[l].moves || []).forEach(function (m) { mv.push({ m: m, loc: l }); }); }); mv.sort(function (a, b) { return a.m.t < b.m.t ? 1 : -1; });
+  var lateN = mv.filter(function (x) { return x.m.act === "REACHED" && x.m.late; }).length, refN = mv.filter(function (x) { return x.m.act === "REFUSED"; }).length;
+  var mvHtml = '<section class="panel" style="margin-top:16px"><h2>Department moves &amp; OT reasons today</h2><p class="note" style="margin-top:-4px">From the department scanners. Late travel (over the allowed minutes) is cut from OT.' + (lateN ? " <b>" + lateN + " late</b>." : "") + (refN ? " <b>" + refN + " refused scans</b>." : "") + "</p>" +
+    (mv.length ? '<ul class="feed">' + mv.slice(0, 40).map(function (x) { var m = x.m, t = mvText(m); return '<li data-id="' + esc(m.id) + '" data-date="' + k + '"><time>' + m.t + '</time><div class="who"><b>' + esc(m.name) + "</b><small>" + esc(m.id) + " · " + esc(t[0]) + " · " + esc(m.by) + (S.loc === "ALL" ? " · " + LOCN[x.loc] : "") + '</small></div><span class="pill ' + t[2] + '">' + esc(t[1]) + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No department transfers or OT reasons yet today.</p>') + "</section>";
   var bs = []; for (var m = 8 * 60; m <= 10 * 60 + 30; m += 15) bs.push({ m: m, n: buckets[m] || 0 });
   var mx = Math.max.apply(null, bs.map(function (x) { return x.n; })), W = 560, H = 190, pl = 30, pb = 26, bw = (W - pl - 10) / bs.length, top = Math.max(5, Math.ceil(mx / 5) * 5);
   var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Arrivals by 15 minutes">' + [0, top / 2, top].map(function (t) { var y = H - pb - (t / top) * (H - pb - 12); return '<line class="gl" x1="' + pl + '" x2="' + (W - 6) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + t + "</text>"; }).join("") +
@@ -764,9 +776,9 @@ function vToday() {
   var offNote = T0.holiday ? "Holiday: " + esc(T0.holiday) + ". " : wd === "Sun" ? "Sunday is the week off. " : "";
   return '<div class="vhead"><div><h1>' + pd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + "</h1><p>" + offNote + "Shift 9:00 AM – 6:00 PM · gate scans as of " + t12(now) + '</p></div></div>' +
     '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? allName() : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" +
-    '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
+    '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + (p.note && /OT reason|not reached/.test(p.note) ? " · " + esc(p.note) : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
     '</section><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="panel chart"><h2>Arrivals by time</h2>' + svg + '<p class="note">Amber bars are arrivals after the 9:15 grace time.</p></section>' +
-    '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (!canEd("attendance") ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>";
+    '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (!canEd("attendance") ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>" + mvHtml;
 }
 
 /* =================== HOLIDAYS (v10) =================== */
@@ -1028,12 +1040,14 @@ function openEmp(id, editKey) {
   var L = locs(), miss = L.filter(function (l) { return !haveMon(l); });
   if (miss.length) { $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer"><div class="loading"><span class="spin"></span>Loading…</div></aside>'; need("month").then(function () { if (openId === id) openEmp(id, editKey); if (cur() !== "today") render(); }); return; }
   var e = null; emps(S.mon).forEach(function (x) { if (x.id === id) e = x; }); if (!e) { closeEmp(); toast("Not found in this month", true); return; }
-  var M = S.mon[e.loc], p = e.pay || {}, cm = corrMap(), today = M.today, rows = "";
+  var M = S.mon[e.loc], p = e.pay || {}, cm = corrMap(), today = M.today, rows = "", mvd = {};
+  (M.moves || []).forEach(function (m) { if (m.id === e.id) (mvd[m.date] = mvd[m.date] || []).push(m); });
   for (var k = e.days.st.length - 1; k >= 0; k--) {
     var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
     if (c.date > today) continue;
     if (c.date === editKey) { rows += editorRow(e, c, ed); continue; }
-    rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + '</td><td class="n">' + (c.inn || "–") + '</td><td class="n">' + (c.out || "–") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && canEd("attendance", e.loc) ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>";
+    rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + '</td><td class="n">' + (c.inn || "–") + '</td><td class="n">' + (c.out || "–") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && canEd("attendance", e.loc) ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>" +
+      (mvd[c.date] ? '<tr class="mvrow"><td></td><td colspan="5" class="small" style="white-space:normal;line-height:1.7">' + mvd[c.date].map(function (m) { var t = mvText(m); return '<span class="pill ' + t[2] + '">' + esc(t[1]) + "</span> " + m.t + " " + esc(t[0]); }).join("<br>") + "</td></tr>" : "");
   }
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(e.name) + '"><div class="dhead"><img src="' + LOGO + '" alt="" style="width:40px;height:40px;border-radius:50%"><div><h2>' + esc(e.name) + "</h2><p>" + esc(e.id) + " · " + esc(e.role) + " · " + esc(e.dept) + " · " + LOCN[e.loc] + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' +
     (!(seeSec("salary") || seeSec("statement")) || !e.pay ? '' : '<div class="slip"><span>Monthly salary</span><span class="r">' + inr(e.sal) + "</span><span>Per day</span><span class=\"r\">" + inr(p.perDay) + "</span><span>Paid days</span><span class=\"r\">" + p.payable + "</span><span>Earned</span><span class=\"r\">" + inr(p.earned) + "</span><span>Off-day work extra (" + (e.sum.WOW + e.sum.HW) + ' days)</span><span class="r">' + inr(p.extra) + "</span><span>Overtime (" + p.otHrs + " h × ₹" + p.otRate + ')</span><span class="r">' + inr(p.otAmt) + '</span><span>Advance & deductions</span><span class="r neg">' + (p.adv + p.other ? "−" + inr(p.adv + p.other) : "–") + '</span><span class="t">Net pay</span><span class="t r net">' + inr(p.net) + "</span></div>") +
