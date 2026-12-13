@@ -561,6 +561,38 @@ tfoot td{background:var(--brand-soft)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kpi b{color:var(--ink)}}
 @media (max-width:980px){.side::after{display:none}nav.tabs a[aria-current="page"]{background:#fff;color:#0f3a23}.vhead .tools{margin-right:0}.vhead::after{opacity:.35}}
 @media (max-width:560px){.vhead{padding:20px 16px;border-radius:18px}.vhead::after{width:60%}}
+
+/* readability: darker, larger small text on every page */
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--muted:#3d4d43}}
+:root[data-theme="light"]{--muted:#3d4d43}
+:root{--side-ink:#e6f1e9;--side-mut:#a9c7b2}
+body{font-size:15px}
+nav.tabs a{font-size:14.5px;opacity:1}
+.slab{font-size:12.5px}
+.brand b{font-size:16px}.brand small{font-size:13px}
+.vhead p{font-size:15px;color:var(--bmut);font-weight:500}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bmut:#2c4535}}
+:root[data-theme="light"]{--bmut:#2c4535}
+.kpi::after{opacity:.55!important}
+.kpi span{font-size:14.5px;font-weight:700;color:var(--ink)}
+.kpi em{font-size:13.5px;font-weight:500;color:var(--muted)}
+.kgo{font-size:13px;opacity:1;color:var(--ink);text-underline-offset:3px}
+th{font-size:13px;font-weight:700;color:var(--muted)}
+td{font-size:14px}
+table{font-size:14px}
+.id{font-size:12.5px;color:var(--muted)}
+.feed .who b{font-size:15px}.feed .who small,.feed time{font-size:13.5px;color:var(--muted)}
+.pill{font-size:11.5px}
+.chip{font-size:13.5px}
+.note,.small,.empty,.legend,.legend2{font-size:13.5px;color:var(--muted)}
+.chart text{font-size:12.5px;fill:var(--muted)}
+.form label,.fld{font-size:13px;color:var(--ink)}
+.hchip i,.hchip em{color:var(--muted)}
+.suser small{font-size:12px}
+.atiles span{font-size:12px;color:var(--muted)}
+.sm span{font-size:13px;color:var(--muted)}
+.acard small{font-size:13px;color:var(--muted)}
+.mgrid thead th{font-size:12px}
 </style>
 <div id="app"></div>
 <div id="layer"></div>
