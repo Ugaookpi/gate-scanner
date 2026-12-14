@@ -1376,7 +1376,7 @@ var WOD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function dlist(id, key, loc) { var o = {}; emps(S.mon).forEach(function (x) { if (x[key] && (!loc || x.loc === loc)) o[x[key]] = 1; }); return '<datalist id="' + id + '">' + Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist>"; }
 function fl(lab, inner, wide) { return '<label class="fl' + (wide ? " w" : "") + '"><span>' + lab + "</span>" + inner + "</label>"; }
 /* v19: fixed lists for Department and Designation (same in all warehouses). An old value not in the list still shows for existing staff. */
-var DEPTS = ["B2B", "B2C", "Inventory", "Security Guard", "Loader & Unloader", "Corporate", "Housekeeper"], ROLES = ["Picker", "Packer", "Supervisor", "Loader & Unloader", "Security Guard", "Helper"];
+var DEPTS = ["B2B", "B2C", "Inventory", "Security Guard", "Loader & Unloader", "Corporate", "Housekeeper", "Polyhouse"], ROLES = ["Picker", "Packer", "Supervisor", "Loader & Unloader", "Security Guard", "Helper"];
 function fixSel(id, list, cur, lab) { cur = String(cur || "").trim(); var all = cur && list.indexOf(cur) < 0 ? list.concat([cur]) : list; return '<select id="' + id + '" required><option value="">Choose ' + lab + "</option>" + all.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + (list.indexOf(x) < 0 ? " (old)" : "") + "</option>"; }).join("") + "</select>"; }
 function staffFields(e, pre, req) {
   e = e || {}; var t = isoD(new Date()), R = ' <em class="rq">*</em>', s = req ? R : "";
