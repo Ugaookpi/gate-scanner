@@ -58,13 +58,17 @@ h2,.tile b,.big b,.today b,.rows .r.t{font-family:"Fraunces",Georgia,serif;font-
 input,select{border-radius:14px;border-color:var(--line);background:#fbfcfa}
 .btn{border-radius:14px;background:var(--g)}
 .inst{border-radius:16px}
+.fplink{display:block;margin:14px auto 0;background:none;border:0;color:#2e7d4b;font:600 14px inherit;font-family:inherit;cursor:pointer;padding:8px}.back{background:none;border:0;font-size:24px;color:#0f3a23;padding:4px 8px 4px 0;cursor:pointer}.otpin{font-size:26px!important;letter-spacing:.5em;text-align:center}.login .note a{color:#2e7d4b;font-weight:600}
 </style></head><body>
 <div class="scr login" id="sLogin"><button class="lang" data-t="lang" onclick="tl()"></button><img class="logo" src="icon-192.png" alt=""><h2 data-t="welcome"></h2><p data-t="loginp"></p>
 <label data-t="empid"></label><input id="li" autocapitalize="characters" autocomplete="username" placeholder="e.g. BLR001">
 <label data-t="code"></label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">
 <div class="note" data-t="codehint" style="margin-top:6px"></div>
-<button class="btn" id="lgo" data-t="login" onclick="login()"></button><div class="err" id="lerr"></div></div>
+<button class="btn" id="lgo" data-t="login" onclick="login()"></button><div class="err" id="lerr"></div><button class="fplink hidden" id="fpl" data-t="fp_link" onclick="fpOpen()"></button></div>
 <div class="scr login hidden" id="sPin"><img class="logo" src="icon-192.png" alt=""><h2 data-t="setpin"></h2><p data-t="setpinp"></p><label data-t="newpin"></label><input id="np" type="password" inputmode="numeric" maxlength="4"><label data-t="again"></label><input id="np2" type="password" inputmode="numeric" maxlength="4"><button class="btn" id="pgo" data-t="save" onclick="setPin()"></button><div class="err" id="perr"></div></div>
+<div class="scr login hidden" id="sFp1"><button class="back" onclick="show('sLogin')" aria-label="Back">←</button><h2 data-t="fp_t"></h2><p data-t="fp_p"></p><label data-t="empid"></label><input id="fi" autocapitalize="characters" placeholder="e.g. BLR001"><label data-t="fp_mob"></label><input id="fm" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="10 digits"><button class="btn" id="fgo" data-t="fp_send" onclick="fpSend()"></button><div id="fcap"></div><div class="err" id="ferr"></div><div class="note" data-t="fp_hr" style="margin-top:12px"></div></div>
+<div class="scr login hidden" id="sFp2"><button class="back" onclick="show('sFp1')" aria-label="Back">←</button><h2 data-t="fp_otp"></h2><p id="fsent"></p><input id="fo" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"><button class="btn" id="fvgo" data-t="fp_verify" onclick="fpVerify()"></button><div class="err" id="f2err"></div><p class="note" id="fres" style="margin-top:12px"></p></div>
+<div class="scr login hidden" id="sFp3"><h2 data-t="setpin"></h2><p data-t="fp_ok"></p><label data-t="newpin"></label><input id="fn" type="password" inputmode="numeric" maxlength="4"><label data-t="again"></label><input id="fn2" type="password" inputmode="numeric" maxlength="4"><button class="btn" id="fsgo" data-t="fp_save" onclick="fpSave()"></button><div class="err" id="f3err"></div></div>
 <div class="scr hidden" id="sHome"></div><div class="scr hidden" id="sAtt"></div><div class="scr hidden" id="sOT"></div><div class="scr hidden" id="sSal"></div>
 <div class="nav hidden" id="nav"><button data-s="sHome" class="on"><i>⌂</i><span data-t="home"></span></button><button data-s="sAtt"><i>▦</i><span data-t="attendance"></span></button><button data-s="sOT"><i>⏱</i><span data-t="ot"></span></button><button data-s="sSal"><i>₹</i><span data-t="salary"></span></button><button data-s="out"><i>⏻</i><span data-t="logout"></span></button></div>
 <script>
@@ -198,4 +202,47 @@ tr(); $("#li").value = ST.id;
 $("#lp").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); }); $("#np2").addEventListener("keydown", function (e) { if (e.key === "Enter") setPin(); });
 if (ST.key) enter(); else show("sLogin");
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && ST.key && !busy) load(); });
+
+/* Forgot PIN: staff confirm their mobile with an SMS OTP (Firebase phone login), then set a new PIN.
+   Hidden until FB.apiKey is filled. The sheet's script checks the verified number against Manpower before changing the PIN. */
+var FB = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+var FBV = "10.12.2", fpC = null, fpTok = "", fpId = "", fpPh = "", fpT = null, fpCap = null;
+Object.assign(T.en, { fp_link: "Forgot PIN?", fp_t: "Forgot PIN?", fp_p: "Type your Emp ID and the mobile number HR has saved for you. We will send a code by SMS.", fp_mob: "Mobile number", fp_send: "Send OTP", fp_hr: "Number changed? Ask HR to update it in Manpower first.", fp_otp: "Enter OTP", fp_verify: "Verify", fp_ok: "Mobile verified. Choose a new 4-digit PIN.", fp_save: "Save PIN", fp_sent: "We sent a 6-digit code by SMS to ", fp_res: "Resend code in ", fp_res2: "Send the code again", fp_bad: "Wrong or expired code. Try again.", fp_mob10: "Write the 10-digit mobile number.", fp_wait: "Too many tries. Wait a while and try again." });
+Object.assign(T.hi, { fp_link: "PIN भूल गए?", fp_t: "PIN भूल गए?", fp_p: "अपना Emp ID और HR के पास दर्ज मोबाइल नंबर लिखें। हम SMS से कोड भेजेंगे।", fp_mob: "मोबाइल नंबर", fp_send: "OTP भेजें", fp_hr: "नंबर बदल गया? पहले HR से Manpower में नया नंबर डलवाएं।", fp_otp: "OTP लिखें", fp_verify: "जाँचें", fp_ok: "मोबाइल सही है। नया 4 अंकों का PIN बनाएं।", fp_save: "PIN सेव करें", fp_sent: "6 अंकों का कोड SMS से भेजा गया: ", fp_res: "दोबारा कोड भेजें: ", fp_res2: "कोड दोबारा भेजें", fp_bad: "कोड गलत है या पुराना हो गया। फिर से कोशिश करें।", fp_mob10: "10 अंकों का मोबाइल नंबर लिखें।", fp_wait: "बहुत बार कोशिश हुई। थोड़ी देर बाद करें।" });
+tr();
+if (FB.apiKey) $("#fpl").classList.remove("hidden");
+function fpLoad() {
+  if (window.firebase && firebase.auth) return Promise.resolve();
+  var add = function (n) { return new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = "https://www.gstatic.com/firebasejs/" + FBV + "/firebase-" + n + "-compat.js"; sc.onload = ok; sc.onerror = function () { no(new Error(t("net0"))); }; document.head.appendChild(sc); }); };
+  return add("app").then(function () { return add("auth"); }).then(function () { if (!firebase.apps.length) firebase.initializeApp(FB); firebase.auth().languageCode = ST.lang; });
+}
+function fpOpen() { $("#fi").value = $("#li").value.trim(); $("#ferr").textContent = ""; show("sFp1"); fpLoad().catch(function () {}); }
+function fpApi(p) { return fetch(APIS[ST.loc], { method: "POST", body: JSON.stringify(p), redirect: "follow" }).then(function (r) { return r.json(); }, function () { throw new Error(t("net0")); }).then(function (r) { if (!r.ok) throw new Error(r.msg || t("net0")); return r; }); }
+function fpSend() {
+  var id = $("#fi").value.trim().toUpperCase(), m = $("#fm").value.replace(/\D/g, ""); $("#ferr").textContent = "";
+  if (!id) return; if (m.length !== 10) return ($("#ferr").textContent = t("fp_mob10"));
+  var pre = id.slice(0, 3); if (!APIS[pre]) return ($("#ferr").textContent = "Emp ID must start with GGN, KOL, BLR or HYD."); ST.loc = pre;
+  $("#fgo").disabled = true;
+  fpApi({ api: "st_fpcheck", id: id, mobile: m }).then(function (r) { fpId = id; fpPh = r.phone; return fpLoad(); }).then(function () {
+    if (!fpCap) fpCap = new firebase.auth.RecaptchaVerifier("fgo", { size: "invisible" });
+    return firebase.auth().signInWithPhoneNumber(fpPh, fpCap);
+  }).then(function (c) { fpC = c; $("#fsent").textContent = t("fp_sent") + "+91 ••••• ••" + fpPh.slice(-3); $("#fo").value = ""; show("sFp2"); $("#fo").focus(); fpTimer(30); }, function (e) {
+    $("#ferr").textContent = /too-many|quota/.test(e.code || "") ? t("fp_wait") : e.message; try { fpCap && fpCap.clear(); } catch (x) {} fpCap = null; $("#fcap").innerHTML = "";
+  }).then(function () { $("#fgo").disabled = false; });
+}
+function fpTimer(n) { clearInterval(fpT); var el = $("#fres"); var tick = function () { if (n <= 0) { clearInterval(fpT); el.innerHTML = '<a href="#" onclick="show(\'sFp1\');fpSend();return false">' + t("fp_res2") + "</a>"; return; } el.textContent = t("fp_res") + "0:" + String(n).padStart(2, "0"); n--; }; tick(); fpT = setInterval(tick, 1000); }
+function fpVerify() {
+  var c = $("#fo").value.replace(/\D/g, ""); $("#f2err").textContent = ""; if (c.length !== 6 || !fpC) return ($("#f2err").textContent = t("fp_bad"));
+  $("#fvgo").disabled = true;
+  fpC.confirm(c).then(function (u) { return u.user.getIdToken(); }).then(function (tk) { fpTok = tk; clearInterval(fpT); $("#fn").value = $("#fn2").value = ""; show("sFp3"); $("#fn").focus(); }, function () { $("#f2err").textContent = t("fp_bad"); }).then(function () { $("#fvgo").disabled = false; });
+}
+function fpSave() {
+  var a = $("#fn").value.trim(), b = $("#fn2").value.trim(); $("#f3err").textContent = "";
+  if (!/^\d{4}$/.test(a)) return ($("#f3err").textContent = t("pin4")); if (a !== b) return ($("#f3err").textContent = t("wrongpin"));
+  $("#fsgo").disabled = true;
+  fpApi({ api: "st_fpreset", id: fpId, token: fpTok, pin: a }).then(function (r) {
+    try { firebase.auth().signOut(); } catch (x) {}
+    fpTok = ""; ST.key = r.key; ST.id = r.id; ST.name = r.name; ST.loc = r.loc || ST.loc; ST.data = {}; save(); enter();
+  }, function (e) { $("#f3err").textContent = e.message; }).then(function () { $("#fsgo").disabled = false; });
+}
 </script></body></html>
