@@ -2021,7 +2021,18 @@ function deptXl() {
 }
 var tick = 0;
 function autoSync() { if (!openId && !S.busy && $("#view") && document.visibilityState === "visible" && cur() !== "users") quiet(cur() === "today" ? "today" : "month"); }
-setInterval(function () { tick++; if (tick % 3 === 0) { if (!openId && !S.busy && document.visibilityState === "visible") prefetch(); } else if (cur() === "today") autoSync(); }, 60000);
+setInterval(function () { tick++; if (cur() === "today" || cur() === "joiners") autoSync(); if (tick % 3 === 0) { if (!openId && !S.busy && document.visibilityState === "visible") prefetch(); } }, 60000);
+/* v22: live Today. Every 10 seconds ask each sheet one tiny question ("anything new?"). A scan changes the answer, then Today reloads at once. */
+S.gen = {}; S.noPing = {};
+setInterval(function () {
+  var v = cur(); if ((v !== "today" && v !== "joiners") || openId || S.busy || syncing || document.visibilityState !== "visible") return;
+  var L = locs().filter(function (l) { return !S.noPing[l]; }); if (!L.length) return;
+  Promise.all(L.map(function (l) { return call1(l, { api: "hr_ping", key: S.keys[l] }).then(function (r) { var ch = S.gen[l] !== undefined && S.gen[l] !== r.g; S.gen[l] = r.g; return ch; }, function (e) { if (/Unknown request/.test(e.message)) S.noPing[l] = 1; return false; }); })).then(function (ch) {
+    if (!ch.some(Boolean) || cur() !== v) return;
+    if (v === "joiners") { L.forEach(function (l) { delete S.nj[l]; }); return render(); }
+    quiet("today");
+  });
+}, 10000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") autoSync(); });
 boot();
 </script>
