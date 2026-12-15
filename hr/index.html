@@ -1765,7 +1765,7 @@ function uLocs() { return logged().filter(function (l) { return isHr(l) || teamA
 function myMax(sec) { if (!TEAM()) return "E"; var m = ""; uLocs().forEach(function (l) { var v = (S.acc[l] || {})[sec] || ""; if (v === "E" || (v === "V" && !m)) m = v; }); return m; }
 function uSecs() { return SECS.filter(function (s) { return !!myMax(s[0]); }); }
 function clampAcc(a) { var o = {}; uSecs().forEach(function (s) { var v = a[s[0]], mx = myMax(s[0]); if (v) o[s[0]] = v === "E" && mx !== "E" ? "V" : v; }); if (!TEAM() && a.team) o.team = "E"; return o; }
-function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); if (sec === "joiners") return logged().some(function (l) { return !!lvl("staff", l); }); if (sec === "apppins") return logged().some(function (l) { return isHr(l) || (teamAt(l) && !!lvl("staff", l)); }); return logged().some(function (l) { return !!lvl(sec, l); }); }
+function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); if (sec === "joiners") return logged().some(function (l) { return !!lvl("staff", l); }); if (sec === "apppins") return logged().some(function (l) { return isHr(l) || !!lvl("staff", l); }); return logged().some(function (l) { return !!lvl(sec, l); }); }
 function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
 function isHr(l) { return S.roles[l] === "hr"; }
 /* v19: HR admin, or a team manager with Manpower Edit, can edit and delete staff */
@@ -1775,7 +1775,7 @@ function READONLY() { return !SECS.some(function (s) { return canEd(s[0]); }); }
 /* =================== v20: Staff app PINs (HR admin + team managers) =================== */
 S.apins = {}; S.apShow = {}; S.apConf = null;
 var APP_URL = "https://ugaookpi.github.io/gate-scanner/staff/";
-function apLocs() { return locs().filter(function (l) { return isHr(l) || (teamAt(l) && !!lvl("staff", l)); }); }
+function apLocs() { return locs().filter(function (l) { return isHr(l) || !!lvl("staff", l); }); }
 function needAppPins(part) {
   return Promise.all(apLocs().filter(function (l) { return !S.apins[l]; }).map(function (l) {
     return call(l, { api: "hr_stpins" }).then(function (r) { S.apins[l] = r.pins || {}; if (part) part(); }, function (e) { S.apins[l] = { __err: /Unknown request|needs the v/.test(e.message) ? "old" : e.message }; if (part) part(); });
@@ -1793,7 +1793,7 @@ function vAppPins() {
         rq.map(function (x) { var e = x.e, q = x.p.req, k = e.loc + "|" + e.id, tel = String(q.mob || "").replace(/\D/g, "").slice(-10);
           return '<div class="fpr"><div><b>' + esc(e.name) + '</b> <span class="id">' + esc(e.id) + "</span><br><span class=\"small\">" + esc(e.dept) + " · " + LOCN[e.loc] + " · asked " + esc(fdt(q.at)) + "</span></div>" +
             '<a class="ghost sm fptel" href="tel:+91' + esc(tel) + '">Call +91 ' + esc(tel) + "</a>" +
-            (q.st === "ok" ? '<span class="pill in">Approved' + (q.by ? " by " + esc(q.by) : "") + ', waiting for staff</span>' : '<span><button class="pri sm" data-act="ap-yes" data-k="' + esc(k) + '">Approve</button> <button class="ghost sm" data-act="ap-rej" data-k="' + esc(k) + '">Reject</button></span>') + "</div>"; }).join("") + "</div>"; })() +
+            (q.st === "ok" ? '<span class="pill in">Approved' + (q.by ? " by " + esc(q.by) : "") + ', waiting for staff</span>' : !canEd("staff", e.loc) ? '<span class="small">Needs Manpower edit to approve</span>' : '<span><button class="pri sm" data-act="ap-yes" data-k="' + esc(k) + '">Approve</button> <button class="ghost sm" data-act="ap-rej" data-k="' + esc(k) + '">Reject</button></span>') + "</div>"; }).join("") + "</div>"; })() +
     '<div class="kpis">' + kpi("Staff", list.length, "", "") + kpi("App PIN set", set, "", "ok") + kpi("Not started yet", list.length - set, "log in first with Aadhaar last 4", list.length - set ? "warn" : "") + "</div>" +
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Department</th><th>Location</th><th>App PIN</th><th>Set by</th><th>Last opened</th><th class="act"></th></tr></thead><tbody>' +
     list.map(function (x) { var e = x.e, p = x.p, k = e.loc + "|" + e.id, sh = S.apShow[k], cf = S.apConf === k;
@@ -1801,8 +1801,8 @@ function vAppPins() {
         (p.pin ? '<b style="font-family:ui-monospace,monospace;letter-spacing:.2em;font-size:15px' + (sh ? "" : ";color:var(--muted,#9aa49d)") + '">' + (sh ? esc(p.pin) : "••••") + "</b>" : '<span class="pill abs">Not set</span>') + "</td><td>" +
         (p.pin ? esc(p.by) + '<br><span class="small">' + esc(fdt(p.at)) + "</span>" : '<span class="small">First login with Aadhaar last 4</span>') + "</td><td>" + (p.last ? esc(fdt(p.last)) : '<span class="small">Never</span>') + '</td><td class="n act" style="white-space:nowrap">' +
         (p.pin ? '<button class="ghost sm" data-act="ap-show" data-k="' + esc(k) + '">' + (sh ? "Hide" : "Show PIN") + "</button> " : "") +
-        (cf ? '<button class="pri sm" data-act="ap-ok" data-k="' + esc(k) + '">Confirm new PIN</button> <button class="ghost sm" data-act="ap-no">Cancel</button>' : '<button class="ghost sm" data-act="ap-chg" data-k="' + esc(k) + '">' + (p.pin ? "Change PIN" : "Set PIN") + "</button>") + "</td></tr>"; }).join("") +
-    '</tbody></table></div><p class="note">Staff open the app and log in with Emp ID + last 4 digits of Aadhaar (or mobile, if no Aadhaar is on file), then make their own 4-digit PIN. If someone forgets it, they tap Forgot PIN in the app and the request shows above; or tap Show PIN, or Change PIN to give a new one: their phone will ask them to log in again with it. Only the HR admin and team managers see this page.</p>';
+        (!canEd("staff", e.loc) ? "" : cf ? '<button class="pri sm" data-act="ap-ok" data-k="' + esc(k) + '">Confirm new PIN</button> <button class="ghost sm" data-act="ap-no">Cancel</button>' : '<button class="ghost sm" data-act="ap-chg" data-k="' + esc(k) + '">' + (p.pin ? "Change PIN" : "Set PIN") + "</button>") + "</td></tr>"; }).join("") +
+    '</tbody></table></div><p class="note">Staff open the app and log in with Emp ID + last 4 digits of Aadhaar (or mobile, if no Aadhaar is on file), then make their own 4-digit PIN. If someone forgets it, they tap Forgot PIN in the app and the request shows above; or tap Show PIN, or Change PIN to give a new one: their phone will ask them to log in again with it. Each warehouse team sees only its own warehouse here. Changing a PIN or approving a Forgot PIN request needs Manpower edit access.</p>';
 }
 function onApClick(ev) {
   var a = ev.target.closest("[data-act]"); if (!a) return false; var act = a.dataset.act, k = a.dataset.k || "", l = k.split("|")[0], id = k.split("|")[1];
