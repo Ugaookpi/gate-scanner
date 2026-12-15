@@ -594,6 +594,34 @@ table{font-size:14px}
 .acard small{font-size:13px;color:var(--muted)}
 .mgrid thead th{font-size:12px}
 .fpq{margin-bottom:18px;border-left:4px solid #c98a0c}.fpr{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.fpr>div{flex:1;min-width:180px}.fptel{text-decoration:none;display:inline-block;color:var(--ink)!important}.fpr>span{display:flex;gap:6px}
+
+/* v22: new joiners, training, department staff */
+.nbadge{margin-left:auto;background:#c0392b;color:#fff;border-radius:99px;font-size:11.5px;font-weight:700;padding:1px 7px;line-height:1.5}
+.njc{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(260px,340px);gap:16px;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;background:var(--surface)}
+@media (max-width:900px){.njc{grid-template-columns:80px minmax(0,1fr)}.njas{grid-column:1/-1}}
+.njpic{width:96px;height:120px;border-radius:10px;background:#dfe9d8 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:30px;color:var(--brand)}
+@media (max-width:900px){.njpic{width:80px;height:100px}}
+.njinfo h3{margin:0;font-size:18px}.njchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.njdl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:3px 10px;margin:0;font-size:14px}.njdl dt{color:var(--muted)}.njdl dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.njas{display:flex;flex-direction:column;gap:8px}.njas .fl{margin:0}.njas .fl select,.njas .fl input{width:100%}
+.njas .fl.bad select,.njas .fl.bad input{border-color:var(--bad);box-shadow:0 0 0 2px rgba(192,57,43,.15)}
+.njas .dbtns{display:flex;gap:8px;margin-top:4px}.njas .dbtns .pri{flex:1}
+button.njno{color:var(--bad)!important}button.pri.njno{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}
+.njsec{border:1px solid var(--line);border-radius:12px;margin-top:12px;overflow:hidden}.njsec h3{margin:0;padding:10px 14px;background:var(--sunk,#f3f7f0);font-size:15px;display:flex;justify-content:space-between;align-items:center}.njsec h3 small{font-weight:500;color:var(--muted);font-size:13px}
+.njbar{height:7px;border-radius:99px;background:#ece6f5;width:120px;margin-top:4px;overflow:hidden}.njbar i{display:block;height:100%;background:#7a4bb5;border-radius:99px}
+.njdots{display:flex;gap:3px;flex-wrap:wrap;max-width:240px}.njdots i,.njleg i{width:13px;height:13px;border-radius:4px;background:#e5ebe1;display:inline-block}
+.njdots i.p,.njleg i.p{background:#3a9a5c}.njdots i.a,.njleg i.a{background:#e3867f}.njdots i.w,.njleg i.w{background:#c9d3e6}.njdots i.f,.njleg i.f{background:transparent;outline:1px dashed #b9c6b2;outline-offset:-1px}
+.njleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-2px 0 4px}.njleg i{vertical-align:-2px;margin-right:4px}
+td.njdue{color:var(--warn);font-weight:700}
+.njsec td.act,.njsec th.act{position:static;box-shadow:none}
+@media (max-width:600px){.njc{grid-template-columns:1fr}.njdl{grid-template-columns:105px minmax(0,1fr);font-size:13.5px}.njsec td.act button{margin:2px 0}}
+.pill.trn{background:#efe6fa;color:#7a4bb5}
+.dpanel{margin-bottom:16px}.dphead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}.dphead h2{margin:0 0 2px}.dphead .tools{display:flex;gap:8px;align-items:center}
+.dptab tbody tr.dprow{cursor:pointer}.dptab tbody tr.dprow:hover,.dptab tbody tr.dprow.on{background:var(--sunk,#f3f7f0)}
+.dptab tfoot td{font-weight:700;border-top:2px solid var(--line);background:var(--sunk,#f3f7f0)}
+.dpbar{display:inline-block;width:90px;height:8px;border-radius:99px;background:#e6ece2;overflow:hidden;vertical-align:middle;margin-right:8px}.dpbar i{display:block;height:100%;border-radius:99px}
+.dpgo{color:var(--brand);font-weight:600;font-size:13px;white-space:nowrap}
+td.dpnames{padding:0!important;background:#fbfdf9}td.dpnames table{width:100%}td.dpnames tr{cursor:pointer}
 </style>
 <div id="app"></div>
 <div id="layer"></div>
@@ -788,7 +816,7 @@ function boot() {
   var both = logged().length > 1, vo = VIEW(), ro = READONLY();
   var role = ADMIN() ? "Full access" : vo ? "Warehouse viewer" : TEAM() ? "Team manager" : ro ? "View only" : "Team member";
   $("#app").innerHTML = '<div class="shell"><aside class="side"><div class="sbrand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd</small></div></div>' +
-    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["apppins", "Staff app PINs"], ["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
+    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["joiners", "New joiners"], ["apppins", "Staff app PINs"], ["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
     '<div class="sfoot"><div class="suser"><span class="av">' + esc(ini(S.name)) + '</span><div><b>' + esc(S.name || "User") + '</b><small>' + role + '</small></div><button class="hbtn" id="logout" title="Log out" aria-label="Log out">⏻</button></div></div></aside>' +
     '<div class="mainc"><header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + '</small></div></div>' +
     '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">' + (logged().length > 2 ? "All" : "Both") + '</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '">' + LOCN[l] + "</button>"; }).join("") + "</div>" +
@@ -797,7 +825,7 @@ function boot() {
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
-  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; S.apins = {}; S.apShow = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); LOCS.forEach(function (l) { localStorage.removeItem("ugaooPh_" + l); }); } catch (e) {} IDBC = null; IDBPH = {}; idbDone = false; idbSet("c", null); LOCS.forEach(function (l) { idbSet("ph_" + l, null); }); showLogin("Logged out."); };
+  $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; S.apins = {}; S.apShow = {}; S.nj = {}; S.dm = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); LOCS.forEach(function (l) { localStorage.removeItem("ugaooPh_" + l); }); } catch (e) {} IDBC = null; IDBPH = {}; idbDone = false; idbSet("c", null); LOCS.forEach(function (l) { idbSet("ph_" + l, null); }); showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
   $("#view").addEventListener("change", function (ev) { if (ev.target.id === "pmode") { S.pmode = ev.target.value; return render(); } var p = ev.target.dataset && ev.target.dataset.pick; if (!p) return; if (ev.target.checked) S.pick[p] = 1; else delete S.pick[p]; var n = Object.keys(S.pick).length, b = $("#qrn"); if (b) b.textContent = "⬇ PDF of " + (n || "picked") + " card" + (n === 1 ? "" : "s"); });
   var had = cur() === "today" ? locs().every(function (l) { return S.today[l]; }) : locs().every(haveMon);
@@ -810,7 +838,7 @@ function ini(n) { return String(n || "HR").split(/\s+/).map(function (w) { retur
 function hello() { var h = new Date().getHours(); return (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + (S.name && S.name !== "HR Admin" ? ", " + S.name.split(" ")[0] : ""); }
 ICON.apppins = '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10.5 10V8.5a1.5 1.5 0 0 1 3 0V10"/>';
 ICON.gate = '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 11.5h5"/><rect x="8" y="14" width="4" height="4" rx=".6"/>';
-var VIEWS = { apppins: vAppPins, gate: vGate, today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
+var VIEWS = { joiners: function () { return vJoiners(); }, apppins: vAppPins, gate: vGate, today: vToday, attendance: vAttendance, holidays: vHolidays, salary: vSalary, statement: vStatement, advances: vAdvances, bank: vBank, staff: vStaff, qr: vQR, users: vUsers };
 delete VIEWS.salary; /* Salary tab hidden: Salary statement has the same numbers */
 var BANKV = { staff: 1, bank: 1, statement: 1 };
 var HOLV = { holidays: 1, attendance: 1 };
@@ -822,8 +850,8 @@ function render() {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
-  var L0 = v === "gate" ? gLocs() : v === "users" ? uLocs() : v === "apppins" ? apLocs() : locs();
-  var ready = function (l) { return v === "gate" ? !!S.gate[l] : v === "users" ? !!S.users[l] : v === "apppins" ? !!S.apins[l] && haveMon(l) : (v === "today" ? !!S.today[l] : haveMon(l)) && (!BANKV[v] || !!S.bank[l]) && (!HOLV[v] || !S.hols || !!S.hols[l]); };
+  var L0 = v === "gate" ? gLocs() : v === "users" ? uLocs() : v === "apppins" ? apLocs() : v === "joiners" ? njLocs() : locs();
+  var ready = function (l) { return v === "joiners" ? !!S.nj[l] : v === "gate" ? !!S.gate[l] : v === "users" ? !!S.users[l] : v === "apppins" ? !!S.apins[l] && haveMon(l) : (v === "today" ? !!S.today[l] : haveMon(l)) && (!BANKV[v] || !!S.bank[l]) && (!HOLV[v] || !S.hols || !!S.hols[l]); };
   var draw = function (final) {
     if (seq !== renderSeq || !$("#warns")) return;
     var have = L0.filter(ready), wait = final ? [] : L0.filter(function (l) { return !ready(l); });
@@ -833,12 +861,13 @@ function render() {
     var hadQ = document.activeElement && document.activeElement.id === "q";
     S.only = v === "users" ? null : have;
     try { $("#view").innerHTML = VIEWS[v](); wire(hadQ); } finally { S.only = null; }
+    njBadge();
   };
   var have0 = L0.filter(ready);
   if (!have0.length && L0.length) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading…</div>';
   else if (have0.length < L0.length) draw(false);
   var part = function () { if (seq === renderSeq && L0.filter(ready).length > have0.length) { have0 = L0.filter(ready); if (have0.length < L0.length) draw(false); } };
-  return (v === "gate" ? needGate(part) : v === "users" ? needUsers() : v === "apppins" ? Promise.all([need("month", part), needAppPins(part)]) : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
+  return (v === "joiners" ? needNj(part) : v === "gate" ? needGate(part) : v === "users" ? needUsers() : v === "apppins" ? Promise.all([need("month", part), needAppPins(part)]) : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
 }
 window.addEventListener("hashchange", function () { render(); });
 
@@ -889,7 +918,7 @@ function vToday() {
     bs.map(function (x, i) { var h = (x.n / top) * (H - pb - 12), X = pl + i * bw + 3; return '<rect class="b' + (hhmm(x.m) >= LATE ? " lt" : "") + '" x="' + X + '" y="' + (H - pb - h) + '" width="' + (bw - 6) + '" height="' + h + '" rx="3"><title>' + t12(hhmm(x.m)) + ": " + x.n + "</title></rect>" + (i % 2 === 0 ? '<text x="' + (X + (bw - 6) / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + hhmm(x.m) + "</text>" : ""); }).join("") + "</svg>";
   var offNote = T0.holiday ? "Holiday: " + esc(T0.holiday) + ". " : wd === "Sun" ? "Sunday is the week off. " : "";
   return '<div class="vhead"><div><h1>' + pd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + "</h1><p>" + offNote + "Shift 9:00 AM – 6:00 PM · gate scans as of " + t12(now) + '</p></div></div>' +
-    '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? allName() : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" +
+    '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? allName() : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" + deptPanel(KL, L, k) +
     '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + (p.note && /OT reason|not reached/.test(p.note) ? " · " + esc(p.note) : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
     '</section><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="panel chart"><h2>Arrivals by time</h2>' + svg + '<p class="note">Amber bars are arrivals after the 9:15 grace time.</p></section>' +
     '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (!canEd("attendance") ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>" + mvHtml;
@@ -1228,11 +1257,14 @@ function write(loc, params, okMsg, formEl, after) {
 function onViewClick(ev) {
   if (cur() === "users" && onUsersClick(ev)) return;
   if (cur() === "apppins" && onApClick(ev)) return;
+  if (cur() === "joiners" && onNjClick(ev)) return;
   var act = ev.target.closest("[data-act]");
   if (act) {
     var a = act.dataset.act;
     if (a === "reload-today") return reload("today");
     if (a === "kpi") return openKpi(act.dataset.k);
+    if (a === "dpt") { if (ev.target.closest("[data-id]") && ev.target.closest(".dpnames")) return openEmp(ev.target.closest("[data-id]").dataset.id, S.dRows ? S.dRows.day : null); S.dOpen = S.dOpen === act.dataset.d ? "" : act.dataset.d; return render(); }
+    if (a === "dpt-xl") return deptXl();
     if (a === "adv-f") { S.af = act.dataset.f; return render(); }
     if (a.indexOf("hol-") === 0) return holAct(a, act);
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
@@ -1266,6 +1298,9 @@ function wire(hadQ) {
   var uf = $("#uf"); if (uf) uf.onsubmit = function (ev) { ev.preventDefault(); saveUser(uf); };
   var aq = $("#aq"); if (aq) { aq.oninput = function () { S.aq = aq.value; var pos = aq.selectionStart; render().then(function () { var n = $("#aq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }; }
   var hf = $("#holf"); if (hf) hf.onsubmit = function (ev) { ev.preventDefault(); saveHol(hf); };
+  var ddy = $("#dday"); if (ddy) ddy.onchange = function () { S.dDay = ddy.value; S.dOpen = ""; render(); };
+  document.querySelectorAll("#view input[data-num]").forEach(function (i) { i.oninput = function () { i.value = i.value.replace(/\D/g, ""); var f = i.closest(".fl"); if (f) f.classList.remove("bad"); }; });
+  document.querySelectorAll("#view .njas select").forEach(function (i) { i.onchange = function () { var f = i.closest(".fl"); if (f) f.classList.remove("bad"); }; });
   var sm = $("#smon"); if (sm) sm.onchange = function () { S.month = sm.value; if ($("#month")) $("#month").value = S.month; render(); };
   var sl = $("#sloc"); if (sl) sl.onchange = function () { S.loc = sl.value; S.dept = ""; saveLocal(); render(); };
   var al = $("#aloc"); if (al) al.onchange = function () { S.accForm.loc = al.value; render(); };
@@ -1730,7 +1765,7 @@ function uLocs() { return logged().filter(function (l) { return isHr(l) || teamA
 function myMax(sec) { if (!TEAM()) return "E"; var m = ""; uLocs().forEach(function (l) { var v = (S.acc[l] || {})[sec] || ""; if (v === "E" || (v === "V" && !m)) m = v; }); return m; }
 function uSecs() { return SECS.filter(function (s) { return !!myMax(s[0]); }); }
 function clampAcc(a) { var o = {}; uSecs().forEach(function (s) { var v = a[s[0]], mx = myMax(s[0]); if (v) o[s[0]] = v === "E" && mx !== "E" ? "V" : v; }); if (!TEAM() && a.team) o.team = "E"; return o; }
-function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); if (sec === "apppins") return logged().some(function (l) { return isHr(l) || (teamAt(l) && !!lvl("staff", l)); }); return logged().some(function (l) { return !!lvl(sec, l); }); }
+function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); if (sec === "joiners") return logged().some(function (l) { return !!lvl("staff", l); }); if (sec === "apppins") return logged().some(function (l) { return isHr(l) || (teamAt(l) && !!lvl("staff", l)); }); return logged().some(function (l) { return !!lvl(sec, l); }); }
 function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
 function isHr(l) { return S.roles[l] === "hr"; }
 /* v19: HR admin, or a team manager with Manpower Edit, can edit and delete staff */
@@ -1851,6 +1886,139 @@ function forgotPin() {
 
 /* auto-update Today every 60 seconds */
 /* automatic background updates (no Refresh button): Today every minute, other pages every 3 minutes, and when the page comes back into view */
+/* =================== v22: New joiners from the Main Gate + staff on training =================== */
+S.nj = {}; S.njRej = null; S.njEnd = null; S.dDay = ""; S.dOpen = ""; S.dm = {};
+ICON.joiners = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M18.5 7.5v6M15.5 10.5h6"/>';
+function njLocs() { return locs().filter(function (l) { return !!lvl("staff", l); }); }
+function needNj(part) {
+  return Promise.all(njLocs().filter(function (l) { return !S.nj[l]; }).map(function (l) {
+    return call(l, { api: "hr_nj" }).then(function (r) { S.nj[l] = r; if (part) part(); }, function (e) { S.nj[l] = { __err: /Unknown request|needs the v/.test(e.message) ? "old" : e.message, reqs: [], train: [] }; if (part) part(); });
+  }));
+}
+function njBadge() {
+  var n = 0; logged().forEach(function (l) { var T = S.today[l]; if (T && T.njw && lvl("staff", l)) n += T.njw; var J = S.nj[l]; if (J && J.reqs && lvl("staff", l) && !(T && T.njw !== undefined)) n += J.reqs.filter(function (x) { return x.st === "Waiting"; }).length; });
+  var a = document.querySelector('nav.tabs a[data-v="joiners"]'); if (!a) return;
+  var b = a.querySelector(".nbadge"); if (!n) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("span"); b.className = "nbadge"; a.appendChild(b); } b.textContent = n;
+}
+function njFdt(s) { return s ? fd(s.slice(0, 10)) + ", " + t12(s.slice(11, 16)) : ""; }
+function njId(l, req) { return l + "_" + req; }
+function vJoiners() {
+  var L = njLocs().filter(function (l) { return S.nj[l]; }), wait = [], done = [], tr = [], old = [], today = isoD(new Date());
+  L.forEach(function (l) { var J = S.nj[l]; if (J.__err) { old.push(l); return; } today = J.today || today;
+    J.reqs.forEach(function (x) { x.loc = l; (x.st === "Waiting" ? wait : done).push(x); });
+    J.train.forEach(function (x) { x.loc = l; tr.push(x); }); });
+  var sel = function (id, list, lab, v) { return '<select id="' + id + '"><option value="">' + lab + "</option>" + list.map(function (x) { return "<option" + (x === v ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select>"; };
+  var wcard = function (x) {
+    var k = njId(x.loc, x.req), can = canEd("staff", x.loc), age = Math.floor((new Date() - pd(x.at.slice(0, 10))) / 864e5), g = x.gates || [];
+    var gi = g.length ? '<span class="pill in">Gate: ' + g.map(function (t) { return t.slice(0, 10) === today ? t12(t.slice(11)) : fd(t.slice(0, 10)).slice(0, 6) + " " + t12(t.slice(11)); }).join(", ") + "</span>" : "";
+    var form = !can ? '<p class="note">Only a login with Manpower edit access for ' + LOCN[x.loc] + ' can approve.</p>' :
+      S.njRej === k ? '<div class="njas"><label class="fl w"><span>Reason for not approving <em class="rq">*</em></span><input type="text" id="njr_' + k + '" maxlength="200" placeholder="e.g. Documents not ok"></label><div class="dbtns"><button class="pri sm njno" data-act="nj-rej2" data-k="' + esc(k) + '">Confirm reject</button><button class="ghost sm" data-act="nj-cancel">Cancel</button></div></div>' :
+      '<div class="njas">' + fl("Department" + ' <em class="rq">*</em>', sel("njdp_" + k, DEPTS, "Choose department")) + fl("Designation" + ' <em class="rq">*</em>', sel("njrl_" + k, ROLES, "Choose designation")) +
+      fl("Joining as" + ' <em class="rq">*</em>', '<select id="njty_' + k + '"><option value="">Choose Regular or Training</option><option value="Training">Training (1 week)</option><option value="Regular">Regular staff</option></select>') +
+      fl("Monthly salary (₹)" + ' <em class="rq">*</em>', '<input type="text" inputmode="numeric" maxlength="7" id="njsl_' + k + '" placeholder="e.g. 15000" data-num="1">') +
+      fl("Weekly off", '<select id="njwo_' + k + '">' + WOD.map(function (d) { return "<option" + (d === "Sun" ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
+      '<div class="dbtns"><button class="pri" data-act="nj-ok" data-k="' + esc(k) + '">Approve and make QR card</button><button class="ghost njno" data-act="nj-rej" data-k="' + esc(k) + '">Reject</button></div></div>';
+    return '<div class="njc" id="njc_' + esc(k) + '"><div class="njpic"' + (x.photo ? ' style="background-image:url(' + x.photo + ')"' : "") + ">" + (x.photo ? "" : esc(ini(x.name))) + '</div><div class="njinfo"><h3>' + esc(x.name) + '</h3><div class="njchips"><span class="pill late">Waiting' + (age >= 3 ? " " + age + " days" : "") + '</span><span class="pill wo">' + esc(x.req) + "</span>" + (S.loc === "ALL" ? '<span class="pill wo">' + LOCN[x.loc] + "</span>" : "") + gi + "</div>" +
+      '<dl class="njdl"><dt>Gender</dt><dd>' + esc(x.gen) + "</dd><dt>Mobile</dt><dd>" + esc(x.mobile) + "</dd><dt>Father / husband</dt><dd>" + esc(x.father) + "</dd><dt>Aadhaar</dt><dd>" + esc(x.aadhaar) + "</dd>" + (x.addr ? "<dt>Address</dt><dd>" + esc(x.addr) + "</dd>" : "") + (x.ec ? "<dt>Emergency</dt><dd>" + esc(x.ec) + "</dd>" : "") + (x.ref ? "<dt>Referred by</dt><dd>" + esc(x.ref) + "</dd>" : "") + "<dt>Filled by</dt><dd>" + esc(x.by) + " · " + esc(njFdt(x.at)) + "</dd></dl></div>" + form + "</div>";
+  };
+  var on = tr.filter(function (x) { return x.res === "On training" && !(x.left && x.left < today); });
+  var dueN = on.filter(function (x) { return x.to <= isoD(new Date(pd(today).getTime() + 2 * 864e5)); }).length, inN = on.filter(function (x) { return x.inn; }).length;
+  var by = {}; on.forEach(function (x) { (by[x.dept || "No department"] = by[x.dept || "No department"] || []).push(x); });
+  var order = DEPTS.concat(Object.keys(by).filter(function (d) { return DEPTS.indexOf(d) < 0; }));
+  var trHtml = order.filter(function (d) { return by[d]; }).map(function (d) {
+    return '<div class="njsec"><h3>' + esc(d) + " <small>" + by[d].length + ' on training</small></h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Training day</th><th>Attendance so far</th><th>Today</th><th>Ends</th><th class="act"></th></tr></thead><tbody>' +
+      by[d].sort(function (a, b) { return a.to < b.to ? -1 : 1; }).map(function (x) {
+        var n = x.days.length, dn = 0; x.days.forEach(function (c, i) { if (c) dn = i + 1; }); dn = Math.max(1, Math.min(n, Math.round((pd(today) - pd(x.from)) / 864e5) + 1));
+        var left = Math.round((pd(x.to) - pd(today)) / 864e5), k = x.loc + "|" + x.id, can = canEd("staff", x.loc), cf = S.njEnd === k;
+        return '<tr class="nolink"><td><b>' + esc(x.name) + '</b><br><span class="small">' + esc(x.id) + " · " + esc(x.role) + locTag(x) + "</span></td>" +
+          '<td><b>Day ' + dn + " of " + n + '</b><div class="njbar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div></td>' +
+          '<td><div class="njdots">' + x.days.map(function (c, i) { return '<i class="' + (c === "p" ? "p" : c === "a" ? "a" : c === "w" ? "w" : "f") + '" title="Day ' + (i + 1) + ": " + (c === "p" ? "Present" : c === "a" ? "Absent" : c === "w" ? "Week off" : "Still to come") + '"></i>'; }).join("") + "</div></td>" +
+          "<td>" + (x.inn ? '<span class="pill in">IN ' + t12(x.inn) + "</span>" : '<span class="pill abs">Not in</span>') + "</td>" +
+          '<td class="' + (left <= 1 ? "njdue" : "") + '">' + fd(x.to) + '<br><span class="small">' + (left > 0 ? left + (left === 1 ? " day left" : " days left") : left === 0 ? "Last day today" : "Over by " + -left + " days") + "</span></td>" +
+          '<td class="act" style="white-space:nowrap">' + (!can ? "" : cf ? '<button class="pri sm njno" data-act="nj-end2" data-k="' + esc(k) + '">Yes, end training</button> <button class="ghost sm" data-act="nj-cancel">Cancel</button>' :
+            '<button class="' + (left <= 1 ? "pri" : "ghost") + ' sm" data-act="nj-conf" data-k="' + esc(k) + '">Confirm as staff</button> <button class="ghost sm" data-act="nj-ext" data-k="' + esc(k) + '">Extend 1 week</button> <button class="ghost sm njno" data-act="nj-end" data-k="' + esc(k) + '">End training</button>') + "</td></tr>";
+      }).join("") + "</tbody></table></div></div>";
+  }).join("");
+  done.sort(function (a, b) { return a.dat < b.dat ? 1 : -1; });
+  var past = tr.filter(function (x) { return x.res !== "On training"; });
+  return '<div class="vhead"><div><h1>New joiners &amp; training</h1><p>New staff sent from the <b>Main Gate</b> scanner by the security guard. Choose the department, designation, Regular or Training, and salary, then approve to give the Emp ID and QR card.</p></div></div>' +
+    old.map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ':</b> paste the v22 script in this sheet and Deploy, New version, to switch on new joiners.</div>'; }).join("") +
+    '<div class="kpis">' + kpi("Waiting for approval", wait.length, "From the Main Gate", wait.length ? "warn" : "") + kpi("On training", on.length, Object.keys(by).length + (Object.keys(by).length === 1 ? " department" : " departments"), "info") + kpi("Trainees in today", inN, "Scanned IN at the gate", "ok") + kpi("Training ends soon", dueN, "Within 2 days: decide", dueN ? "bad" : "") + "</div>" +
+    '<section class="panel"><h2>Waiting for approval (' + wait.length + ")</h2>" + (wait.length ? wait.map(wcard).join("") : '<p class="empty">No new joiners waiting. When the guard sends one from the Main Gate, it shows here.</p>') + "</section>" +
+    '<section class="panel" style="margin-top:16px"><h2>Staff on training (' + on.length + ')</h2><div class="njleg"><span><i class="p"></i>Present</span><span><i class="a"></i>Absent</span><span><i class="w"></i>Week off</span><span><i class="f"></i>Still to come</span></div>' + (trHtml || '<p class="empty">No one is on training right now.</p>') +
+    '<p class="note">Confirm as staff makes them regular. Extend 1 week adds 7 days. End training marks them as left today, so their QR card stops working.</p></section>' +
+    (done.length || past.length ? '<section class="panel" style="margin-top:16px"><h2>Decided in the last 10 days</h2><div class="scroll"><table><thead><tr><th>Request</th><th>Name</th><th>Result</th><th>By</th><th>When</th></tr></thead><tbody>' +
+      done.map(function (x) { return '<tr class="nolink"><td class="id">' + esc(x.req) + "</td><td><b>" + esc(x.name) + "</b>" + locTag(x) + "</td><td>" + (x.st === "Approved" ? '<span class="pill in">Approved</span> ' + esc(x.id) + " · " + esc(x.dept) + " · " + esc(x.type) : '<span class="pill abs">Rejected</span> ' + esc(x.note)) + "</td><td>" + esc(x.dby) + "</td><td>" + esc(njFdt(x.dat)) + "</td></tr>"; }).join("") +
+      past.map(function (x) { return '<tr class="nolink"><td class="id">' + esc(x.id) + "</td><td><b>" + esc(x.name) + "</b>" + locTag(x) + '</td><td><span class="pill ' + (/^Confirmed/.test(x.res) ? "in" : "abs") + '">Training</span> ' + esc(x.res) + "</td><td></td><td></td></tr>"; }).join("") + "</tbody></table></div></section>" : "");
+}
+function onNjClick(ev) {
+  var a = ev.target.closest("[data-act]"); if (!a || a.dataset.act.indexOf("nj-") !== 0) return false;
+  var act = a.dataset.act, k = a.dataset.k || "";
+  if (act === "nj-cancel") { S.njRej = null; S.njEnd = null; render(); return true; }
+  if (act === "nj-rej") { S.njRej = k; render().then(function () { var i = $("#njr_" + k); if (i) i.focus(); }); return true; }
+  var after = function (l) { return function () { S.njRej = null; S.njEnd = null; delete S.nj[l]; delete S.today[l]; render(); }; };
+  if (act === "nj-ok" || act === "nj-rej2") {
+    var l = k.split("_")[0], req = k.slice(l.length + 1), x = (S.nj[l].reqs || []).filter(function (r) { return r.req === req; })[0] || { name: req }, box = $("#njc_" + k);
+    if (act === "nj-rej2") { var why = $("#njr_" + k).value.trim(); if (!why) { $("#njr_" + k).closest(".fl").classList.add("bad"); toast("Write the reason.", true); return true; }
+      write(l, { api: "hr_njno", req: req, reason: why }, x.name + " not approved.", box, after(l)); return true; }
+    var v = { dept: $("#njdp_" + k).value, role: $("#njrl_" + k).value, type: $("#njty_" + k).value, sal: $("#njsl_" + k).value.replace(/\D/g, ""), wo: $("#njwo_" + k).value }, bad = 0;
+    [["njdp_", v.dept], ["njrl_", v.role], ["njty_", v.type], ["njsl_", +v.sal > 0]].forEach(function (f) { var el = $("#" + f[0] + k).closest(".fl"); el.classList.toggle("bad", !f[1]); if (!f[1]) bad++; });
+    if (bad) { toast("Fill department, designation, joining type and monthly salary.", true); return true; }
+    write(l, { api: "hr_njok", req: req, dept: v.dept, role: v.role, type: v.type, sal: v.sal, wo: v.wo }, function (r) { return x.name + " approved as " + r.id + (r.type === "Training" ? " (training 1 week)" : "") + ". Print the QR card in QR cards."; }, box, after(l));
+    return true;
+  }
+  var l2 = k.split("|")[0], id = k.split("|")[1], e = ((S.nj[l2] || {}).train || []).filter(function (t) { return t.id === id; })[0] || { name: id };
+  if (act === "nj-end") { S.njEnd = k; render(); return true; }
+  if (act === "nj-conf" || act === "nj-ext" || act === "nj-end2") {
+    var op = act === "nj-conf" ? "confirm" : act === "nj-ext" ? "extend" : "end";
+    write(l2, { api: "hr_trn", id: id, act: op }, op === "confirm" ? e.name + " is now regular staff." : op === "extend" ? "Training extended by 1 week for " + e.name + "." : "Training ended. " + e.name + " is marked as left today.", null, after(l2));
+    return true;
+  }
+  return true;
+}
+
+/* Today: department-wise staff from the gate scans (and past days from the Attendance sheet) */
+function deptPanel(KL, L, k) {
+  var day = S.dDay && S.dDay < k ? S.dDay : k, rows = [], trn = {}, loading = [];
+  L.forEach(function (l) { (S.today[l].trn || []).forEach(function (id) { trn[l + "|" + id] = 1; }); });
+  if (day === k) KL.roll.forEach(function (r) { rows.push({ e: r.e, loc: r.loc, p: r.st === "inside" || r.st === "out", ins: r.st === "inside", late: !!r.late, off: r.st === "wo" || r.st === "hol", leave: r.st === "leave", inn: r.inn, out: r.out }); });
+  else L.forEach(function (l) {
+    var mk = day.slice(0, 7), M = S.mon[l] && S.mon[l].month === mk ? S.mon[l] : S.dm[l + "|" + mk];
+    if (!M) { loading.push(l); if (!S.dm[l + "|" + mk + "|w"]) { S.dm[l + "|" + mk + "|w"] = 1; call(l, { api: "hr_month", month: mk }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.dm[l + "|" + mk] = r; if (cur() === "today") render(); }, function () { delete S.dm[l + "|" + mk + "|w"]; }); } return; }
+    var cm = {}; (M.corr || []).forEach(function (c) { cm[c.id + "|" + c.date] = c; });
+    M.emps.forEach(function (e) { if (!activeOn(e, day)) return; var c = cellOf(e, M, +day.slice(8) - 1, cm), p = c.st === "P" || c.st === "HD"; rows.push({ e: e, loc: l, p: p, ins: false, late: p && c.late, off: !p && c.off, leave: c.st === "L", inn: c.inn, out: c.out }); });
+  });
+  var by = {}; rows.forEach(function (r) { var d = r.e.dept || "No department"; (by[d] = by[d] || []).push(r); });
+  var order = DEPTS.concat(Object.keys(by).filter(function (d) { return DEPTS.indexOf(d) < 0; })).filter(function (d) { return by[d]; });
+  var T = { roll: 0, p: 0, ins: 0, tr: 0, late: 0, no: 0, off: 0 }, past = day !== k;
+  var dd = []; for (var i = 0; i < 8; i++) { var x = isoD(new Date(pd(k).getTime() - i * 864e5)); dd.push('<option value="' + x + '"' + (x === day ? " selected" : "") + ">" + (i ? dl(x) : "Today · " + dl(x)) + "</option>"); }
+  var body = order.map(function (d) {
+    var R = by[d], c = { roll: 0, p: 0, ins: 0, tr: 0, late: 0, no: 0, off: 0 };
+    R.forEach(function (r) { var t = trn[r.loc + "|" + r.e.id]; if (r.off) { c.off++; return; } c.roll++; if (r.p) { c.p++; if (r.ins) c.ins++; if (r.late) c.late++; if (t) c.tr++; } else c.no++; });
+    for (var q in c) T[q] += c[q];
+    var pc = c.roll ? Math.round(c.p / c.roll * 100) : 0, op = S.dOpen === d;
+    var h = '<tr class="nolink dprow' + (op ? " on" : "") + '" data-act="dpt" data-d="' + esc(d) + '"><td><b>' + esc(d) + "</b></td><td>" + c.roll + "</td><td><b>" + c.p + "</b></td><td>" + (past ? "–" : c.ins) + "</td><td>" + (c.tr ? '<span class="pill trn">' + c.tr + "</span>" : "0") + "</td><td>" + (c.late ? '<span class="pill late">' + c.late + "</span>" : "0") + "</td><td>" + (c.no ? '<span class="pill abs">' + c.no + "</span>" : "0") + '</td><td><div class="dpbar"><i style="width:' + pc + "%;background:" + (pc >= 85 ? "var(--ok)" : pc >= 70 ? "var(--warn)" : "var(--bad)") + '"></i></div><b class="small">' + pc + '%</b></td><td class="dpgo">' + (op ? "Hide ▴" : "Names ▾") + "</td></tr>";
+    if (op) h += '<tr><td colspan="9" class="dpnames"><table><thead><tr><th>Staff</th><th>IN</th><th>OUT</th><th>Status</th></tr></thead><tbody>' + R.slice().sort(function (a, b) { return (b.p - a.p) || (a.inn < b.inn ? -1 : 1); }).map(function (r) {
+      var t = trn[r.loc + "|" + r.e.id];
+      return '<tr data-id="' + esc(r.e.id) + '" data-date="' + day + '"><td><b>' + esc(r.e.name) + "</b>" + (t ? ' <span class="pill trn">Training</span>' : "") + '<br><span class="small">' + esc(r.e.id) + " · " + esc(r.e.role) + locTag(r.e) + "</span></td><td>" + t12(r.inn) + "</td><td>" + t12(r.out) + "</td><td>" + (r.off ? '<span class="pill wo">Week off / holiday</span>' : !r.p ? '<span class="pill ' + (r.leave ? "out" : "abs") + '">' + (r.leave ? "Leave" : "Not in") + "</span>" : r.late ? '<span class="pill late">Late</span>' : r.ins ? '<span class="pill in">Inside</span>' : '<span class="pill out">' + (past ? "Present" : "Left") + "</span>") + "</td></tr>"; }).join("") + "</tbody></table></td></tr>";
+    return h;
+  }).join("");
+  S.dRows = { day: day, rows: rows, trn: trn };
+  return '<section class="panel dpanel"><div class="dphead"><div><h2>Department staff ' + (past ? "on " + dl(day) : "today") + '</h2><p class="note" style="margin:0">' + (past ? "From the Attendance sheet for that day." : "From the gate QR scans, updates as staff scan in. Trainees are counted in their department.") + '</p></div><div class="tools"><select id="dday" aria-label="Day">' + dd.join("") + '</select><button class="ghost sm" data-act="dpt-xl">Download</button></div></div>' +
+    (loading.length ? '<p class="small"><span class="spin sm" style="border-color:var(--line);border-top-color:var(--brand)"></span> Loading ' + loading.map(function (l) { return LOCN[l]; }).join(", ") + "…</p>" : "") +
+    '<div class="scroll"><table class="dptab"><thead><tr><th>Department</th><th>On roll</th><th>Came IN</th><th>Inside now</th><th>Training</th><th>Late</th><th>Not in</th><th>Present %</th><th></th></tr></thead><tbody>' + body + "</tbody>" +
+    '<tfoot><tr><td>Total</td><td>' + T.roll + "</td><td>" + T.p + "</td><td>" + (past ? "–" : T.ins) + "</td><td>" + T.tr + "</td><td>" + T.late + "</td><td>" + T.no + "</td><td>" + (T.roll ? Math.round(T.p / T.roll * 100) : 0) + "%</td><td></td></tr></tfoot></table></div>" +
+    '<p class="note">On roll leaves out staff on week off or holiday' + (T.off ? " (" + T.off + " today)" : "") + ". Tap a department to see the names.</p></section>";
+}
+function deptXl() {
+  var D = S.dRows; if (!D) return;
+  var q = function (s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  var lines = [["Date", "Warehouse", "Department", "Emp ID", "Name", "Designation", "Training", "IN", "OUT", "Status"].join(",")];
+  D.rows.slice().sort(function (a, b) { return (a.e.dept || "").localeCompare(b.e.dept || "") || a.e.name.localeCompare(b.e.name); }).forEach(function (r) {
+    lines.push([D.day, LOCN[r.loc], r.e.dept, r.e.id, r.e.name, r.e.role, D.trn[r.loc + "|" + r.e.id] ? "Yes" : "", r.inn ? t12(r.inn) : "", r.out ? t12(r.out) : "", r.off ? "Week off / holiday" : !r.p ? (r.leave ? "Leave" : "Not in") : r.late ? "Late" : "Present"].map(q).join(",")); });
+  download(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }), "Ugaoo_Department_Staff_" + D.day + ".csv");
+}
 var tick = 0;
 function autoSync() { if (!openId && !S.busy && $("#view") && document.visibilityState === "visible" && cur() !== "users") quiet(cur() === "today" ? "today" : "month"); }
 setInterval(function () { tick++; if (tick % 3 === 0) { if (!openId && !S.busy && document.visibilityState === "visible") prefetch(); } else if (cur() === "today") autoSync(); }, 60000);

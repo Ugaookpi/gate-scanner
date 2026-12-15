@@ -51,6 +51,22 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
 #asave:disabled{opacity:.45}
 .cancel{background:transparent;color:#fff;border:1px solid #fff;font-size:16px;margin-top:14px}
 .place{font-size:14px;background:rgba(0,0,0,.25);border-radius:999px;padding:3px 12px;margin-left:6px}
+
+/* v22: new staff joining (Main Gate only) */
+#nj,#njd{justify-content:flex-start;padding-top:max(14px,env(safe-area-inset-top));overflow-y:auto}
+.njb{width:100%;max-width:460px;margin-top:12px;font-size:18px;padding:13px;border-radius:12px;border:2px dashed #fff;background:rgba(255,255,255,.12);color:#fff}
+.njb small{display:block;font-weight:normal;font-size:13px;opacity:.85}
+.njf{width:100%;max-width:440px;text-align:left}
+.njf h2{font-size:24px;margin:4px 0 4px;text-align:center}.njf p.s{font-size:14px;opacity:.88;margin:0 0 8px;text-align:center}
+.njf label{display:block;font-size:14px;font-weight:bold;margin:10px 0 4px}.njf label em{color:#ffd2cc;font-style:normal}
+.njf input,.njf select{width:100%;margin:0;font-size:18px;text-align:left;border:3px solid transparent;border-radius:9px;padding:10px;box-sizing:border-box;background:#fff;color:#15231B;font-family:inherit}
+.njf .bad{border-color:#ff8a80}
+.njph{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:12px;padding:10px}
+.njph .pic{width:72px;height:96px;border-radius:8px;background:rgba(255,255,255,.2) center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center}
+.njph button{margin:0;font-size:16px;padding:9px 14px}.njph span{font-size:13px;opacity:.9}
+.njlk{background:rgba(0,0,0,.22);border-radius:9px;padding:10px;font-size:16px}
+.njtok{background:#fff;color:#0B6B3A;border-radius:14px;padding:14px;width:100%;max-width:440px;box-sizing:border-box;margin:14px 0;text-align:left;font-size:16px;line-height:1.5}
+.njtok b{font-size:30px;display:block;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -76,6 +92,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
     <input id="mid" placeholder="or type Emp ID" autocapitalize="characters">
     <button id="mgo">Save</button>
   </div>
+  <button class="njb" id="njb" style="display:none">+ New staff joining<small>Fill details for someone joining today</small></button>
   <div class="small" id="dev"></div>
   <div class="row" style="margin-top:10px"><button class="ghost" id="chpl">Change place</button><button class="ghost" id="lock">Log out</button></div>
 </div>
@@ -91,6 +108,36 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
   <div class="card"><b id="anm"></b><span id="awh"></span></div>
   <div id="abody" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
   <button class="cancel" id="acan">Cancel</button>
+</div>
+
+<div class="scr" id="nj">
+  <div class="njf">
+    <h2>New staff joining</h2>
+    <p class="s">Fill what the person tells you. The warehouse team will choose the department, designation and salary, and approve.</p>
+    <label>Photo <em>*</em></label>
+    <div class="njph"><div class="pic" id="njpic">No photo</div><div><button type="button" id="njsnap">Take photo</button><br><span>Face clearly visible, plain wall behind.</span></div></div>
+    <input type="file" id="njfile" accept="image/*" capture="user" style="display:none">
+    <label>Full name (as on Aadhaar) <em>*</em></label><input id="njnm" maxlength="60" autocomplete="off">
+    <label>Gender <em>*</em></label><select id="njgn"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+    <label>Mobile (10 digits) <em>*</em></label><input id="njmo" inputmode="numeric" maxlength="10" autocomplete="off">
+    <label>Father / husband name <em>*</em></label><input id="njfa" maxlength="60" autocomplete="off">
+    <label>Aadhaar (12 digits) <em>*</em></label><input id="njaa" inputmode="numeric" maxlength="14" autocomplete="off">
+    <label>Address</label><input id="njad" maxlength="150" placeholder="Optional" autocomplete="off">
+    <label>Emergency contact</label><input id="njec" inputmode="numeric" maxlength="10" placeholder="Optional" autocomplete="off">
+    <label>Referred by / agency</label><input id="njrf" maxlength="80" placeholder="Optional" autocomplete="off">
+    <label>Location</label><div class="njlk" id="njloc">This warehouse</div>
+    <div class="err" id="njer"></div>
+    <button id="njgo" style="width:100%">Send to warehouse team</button>
+    <button class="cancel" id="njcan" style="width:100%">Cancel</button>
+  </div>
+</div>
+
+<div class="scr" id="njd">
+  <div class="t" style="font-size:36px;margin-top:20px">Sent &#10003;</div>
+  <div class="b" style="font-size:18px">The warehouse team has been asked to approve.</div>
+  <div class="njtok"><span style="font-size:13px;opacity:.8">Request number</span><b id="njno"></b><span id="njnm2"></span></div>
+  <div class="b" style="font-size:16px;max-width:440px">Until the QR card is ready, type this number in <b>"or type Emp ID"</b> at the Main Gate for IN and OUT.</div>
+  <button id="njback" style="margin-top:16px">Back to scanning</button>
 </div>
 
 <div class="scr" id="res">
@@ -112,7 +159,7 @@ function $(i) { return document.getElementById(i); }
 function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
 function gk() { try { return localStorage.getItem(KD) === today() ? (localStorage.getItem(K) || "") : ""; } catch (e) { return ""; } }
 function sk(v) { try { if (v) { localStorage.setItem(K, v); localStorage.setItem(KD, today()); } else { localStorage.removeItem(K); } } catch (e) {} }
-function show(n) { ["pin", "scan", "res", "place", "ask"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
+function show(n) { ["pin", "scan", "res", "place", "ask", "nj", "njd"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
 function api(params) {
   if (!API) return Promise.resolve({ ok: false, msg: "Bangalore scanner is not connected to the sheet yet. Ask HR." });
   var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
@@ -154,7 +201,7 @@ function startScan() {
   api({ api: "check", key: KEY }).then(function (r) {
     if (!r.ok) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); }
     else if (PLACEQ && String(r.place || "").toUpperCase() !== PLACEQ.toUpperCase() && r.place !== undefined) { pickPlace(); }
-    else { PLACE = r.place || ""; $("dev").innerHTML = "Logged in: " + r.name + ' <span class="place">' + (PLACE ? PLACE + " scanner" : "Main gate") + "</span>"; }
+    else { PLACE = r.place || ""; $("njb").style.display = PLACE ? "none" : ""; $("dev").innerHTML = "Logged in: " + r.name + ' <span class="place">' + (PLACE ? PLACE + " scanner" : "Main gate") + "</span>"; }
   }).catch(function () {});
   startCam();
 }
@@ -255,6 +302,43 @@ function back(n) {
   $("rf").textContent = "Next scan in " + n + "…";
   var i = setInterval(function () { n--; if (n <= 0) { clearInterval(i); startScan(); } else { $("rf").textContent = "Next scan in " + n + "…"; } }, 1000);
 }
+/* ---------- v22: new staff joining (Main Gate only) ---------- */
+var NJP = "";
+function njClear() { ["njnm", "njmo", "njfa", "njaa", "njad", "njec", "njrf"].forEach(function (i) { $(i).value = ""; $(i).className = ""; }); $("njgn").value = ""; $("njgn").className = ""; NJP = ""; $("njpic").style.backgroundImage = ""; $("njpic").textContent = "No photo"; $("njsnap").textContent = "Take photo"; $("njer").textContent = ""; }
+$("njb").onclick = function () { if (PLACE) return; stopLoop(); show("nj"); $("njloc").textContent = "Bangalore" + " (this phone)"; $("nj").scrollTop = 0; };
+$("njcan").onclick = function () { njClear(); startScan(); };
+$("njback").onclick = function () { startScan(); };
+$("njsnap").onclick = function () { $("njfile").value = ""; $("njfile").click(); };
+$("njfile").onchange = function () {
+  var f = this.files && this.files[0]; if (!f) return; $("njer").textContent = "Loading photo…";
+  var img = new Image(), u = URL.createObjectURL(f);
+  img.onload = function () {
+    var W = 240, H = 320, r = Math.min(img.width / W, img.height / H), sw = W * r, sh = H * r, c = document.createElement("canvas"); c.width = W; c.height = H;
+    c.getContext("2d").drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H); URL.revokeObjectURL(u);
+    var q = 0.8, d = c.toDataURL("image/jpeg", q); while (d.length > 38000 && q > 0.3) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+    NJP = d; $("njpic").style.backgroundImage = "url(" + d + ")"; $("njpic").textContent = ""; $("njsnap").textContent = "Retake"; $("njer").textContent = "";
+  };
+  img.onerror = function () { $("njer").textContent = "Could not read the photo. Take it again."; };
+  img.src = u;
+};
+["njnm", "njmo", "njfa", "njaa", "njec", "njgn"].forEach(function (i) { $(i).addEventListener("input", function () { this.className = ""; }); $(i).addEventListener("change", function () { this.className = ""; }); });
+$("njgo").onclick = function () {
+  var v = function (i) { return $(i).value.trim(); }, dg = function (i) { return v(i).replace(/\D/g, ""); }, bad = [];
+  if (v("njnm").length < 3) bad.push("njnm"); if (!v("njgn")) bad.push("njgn"); if (!/^\d{10}$/.test(dg("njmo"))) bad.push("njmo"); if (!v("njfa")) bad.push("njfa"); if (!/^\d{12}$/.test(dg("njaa"))) bad.push("njaa"); if (v("njec") && !/^\d{10}$/.test(dg("njec"))) bad.push("njec");
+  bad.forEach(function (i) { $(i).className = "bad"; });
+  if (!NJP) { $("njer").textContent = "Take the photo first."; beep(false); return; }
+  if (bad.length) { $("njer").textContent = "Fill the boxes marked in red (mobile 10 digits, Aadhaar 12 digits)."; beep(false); return; }
+  if (!KEY) { showPin("Enter the Gate PIN first."); return; }
+  $("njer").textContent = "Sending…"; $("njgo").disabled = true;
+  fetch(API, { method: "POST", body: JSON.stringify({ api: "nj_add", key: KEY, name: v("njnm"), gen: v("njgn"), mobile: dg("njmo"), father: v("njfa"), aadhaar: dg("njaa"), addr: v("njad"), ec: dg("njec"), ref: v("njrf"), photo: NJP }), redirect: "follow" })
+    .then(function (r) { return r.json(); }).then(function (r) {
+      $("njgo").disabled = false;
+      if (r.needPin) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); return; }
+      if (r.msg === "Unknown request") { $("njer").textContent = "The sheet is not updated yet (v22). Ask HR."; return; }
+      if (!r.ok) { $("njer").textContent = r.msg || r.error || "Not sent. Try again."; beep(false); return; }
+      $("njno").textContent = r.req; $("njnm2").textContent = r.name; njClear(); beep(true); show("njd");
+    }).catch(function () { $("njgo").disabled = false; $("njer").textContent = "No internet. Check mobile data and try again."; });
+};
 /* new day: ask PIN again */
 var DAY = today();
 setInterval(function () { if (today() !== DAY) { DAY = today(); KEY = ""; sk(""); stopCam(); showPin("New day. Please enter the Gate PIN."); } }, 60000);
