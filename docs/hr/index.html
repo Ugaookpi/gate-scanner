@@ -492,6 +492,15 @@ em.rq{color:#C2410C;font-style:normal;font-weight:700}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fl.bad input,.fl.bad select{border-color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
 .fl .fe{color:var(--bad);font-size:11.5px;font-weight:600}
+.uppanel{margin-bottom:16px}.uphead{display:flex;justify-content:space-between;align-items:center;gap:10px}.uphead h2{margin:0}
+.upsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.upst{background:var(--sunk,#f6f8f4);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.upst b{display:block;margin-bottom:2px}.upst p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.upn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:12px;margin-bottom:6px}
+.upfl{cursor:pointer;display:inline-block}.upfl input{display:none}.upfl[aria-disabled=true]{opacity:.5;pointer-events:none}
+.upmsg{font-weight:600;margin:6px 0 12px}.upsum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px}
+.upscroll{max-height:460px;overflow:auto}.upscroll th{position:sticky;top:0;z-index:1}.upscroll td{white-space:nowrap}
+tr.upbad td{background:color-mix(in srgb,var(--bad) 7%,var(--surface))}td.upe{white-space:normal!important;min-width:240px;color:var(--bad)}
+.upbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.updone{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 12px}.updone.part{background:var(--warn-soft);color:var(--warn)}
+@media(max-width:760px){.upsteps{grid-template-columns:1fr}}
 .ferr{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 10%,var(--surface));color:var(--bad);font-size:13px;font-weight:600}
 .nmc{display:flex;align-items:center;gap:10px}.nmc .th{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(160deg,#0B6B3A,#06311D);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
 .nmc .th img{width:100%;height:100%;object-fit:cover}.nophoto{display:block;color:var(--muted);font-size:11px;font-weight:600}
@@ -717,7 +726,7 @@ function call(loc, params) {
 function call1(loc, p) {
   var q = Object.keys(p).map(function (k) { return k + "=" + encodeURIComponent(p[k] == null ? "" : p[k]); }).join("&");
   var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, /^hr_(today|month|bank|hols|gate|users|photos)$/.test(p.api) ? 45000 : 120000) : 0, sig = ac ? ac.signal : undefined;
-  return (p.photo ? fetch(apiUrl(loc), { method: "POST", body: JSON.stringify(p), redirect: "follow", signal: sig }) : fetch(apiUrl(loc) + "&" + q, { method: "GET", redirect: "follow", signal: sig })).then(function (r) { clearTimeout(tm); return r.json(); }).then(function (r) {
+  return (p.photo || p.rows ? fetch(apiUrl(loc), { method: "POST", body: JSON.stringify(p), redirect: "follow", signal: sig }) : fetch(apiUrl(loc) + "&" + q, { method: "GET", redirect: "follow", signal: sig })).then(function (r) { clearTimeout(tm); return r.json(); }).then(function (r) {
     if (r && r.needLogin) { delete S.keys[loc]; saveLocal(); throw new Error(LOCN[loc] + ": please log in again."); }
     if (r && r.error) throw new Error(r.error);
     if (r && r.ok === false) throw new Error(r.msg || "Request failed");
@@ -1287,6 +1296,7 @@ function onViewClick(ev) {
   var act = ev.target.closest("[data-act]");
   if (act) {
     var a = act.dataset.act;
+    if (a.indexOf("up-") === 0 && onUpClick(a)) return;
     if (a === "reload-today") return reload("today");
     if (a === "kpi") return openKpi(act.dataset.k);
     if (a === "dpt") { if (ev.target.closest("[data-id]") && ev.target.closest(".dpnames")) return openEmp(ev.target.closest("[data-id]").dataset.id, S.dRows ? S.dRows.day : null); S.dOpen = S.dOpen === act.dataset.d ? "" : act.dataset.d; return render(); }
@@ -1384,6 +1394,182 @@ function clubs(list) {
   return out.sort(function (a, b) { return a.emps[0].loc < b.emps[0].loc ? -1 : a.emps[0].loc > b.emps[0].loc ? 1 : a.acc.holder < b.acc.holder ? -1 : 1; });
 }
 
+/* =================== v24: upload many staff / bank accounts at once =================== */
+var UPC = {
+  staff: [["name", "Full name*", /^(full )?name/], ["gen", "Gender*", /gender/], ["dept", "Department*", /department/], ["role", "Designation*", /designation/], ["sal", "Monthly salary*", /salary/], ["doj", "Date of joining* (dd-mm-yyyy)", /joining/], ["wo", "Weekly off* (Sun to Sat or None)", /weekly/], ["father", "Father / husband name*", /father|husband/], ["mobile", "Mobile*", /^mobile/], ["aadhaar", "Aadhaar*", /aadhaar|aadhar/], ["addr", "Address", /address/], ["ec", "Emergency contact", /emergency/], ["bg", "Blood group", /blood/], ["pid", "Emp ID on pass (Auto / Existing)", /on pass/], ["oid", "Existing Emp ID", /existing/]],
+  bank: [["holder", "Account holder*", /holder/], ["kind", "Type* (Own account / Labour contractor / Family member / Other)", /^type/], ["bank", "Bank name*", /bank/], ["ac", "Account number*", /account n|a\/c/], ["ifsc", "IFSC*", /ifsc/], ["link", "Linked Emp IDs* (comma between)", /linked|emp id/], ["note", "Remarks", /remark/]]
+};
+var UP_ORDER = { staff: ["name", "gen", "dept", "role", "sal", "doj", "wo", "father", "mobile", "aadhaar", "addr", "ec", "bg", "oid", "pid"], bank: ["holder", "kind", "bank", "ac", "ifsc", "link", "note"] };
+var UP_EX = { staff: { name: "Ramesh Kumar", gen: "Male", dept: "B2B", role: "Packer", sal: 15000, doj: "01-12-2026", wo: "Sun", father: "Suresh Kumar", mobile: "9876543210", aadhaar: "123412341234", addr: "Village Rampur, Gurgaon", ec: "9876500000", bg: "B+", oid: "", pid: "Auto" },
+  bank: { holder: "Ramesh Kumar", kind: "Own account", bank: "SBI", ac: "44093072399", ifsc: "SBIN0016746", link: "GGN092", note: "" } };
+var UP_CHUNK = 1000;
+function upCol(m, k) { return UPC[m].filter(function (c) { return c[0] === k; })[0]; }
+function upLocs(m) { return locs().filter(function (l) { return canEd(m, l); }); }
+function upOpen(m) { var ls = upLocs(m); if (!ls.length) return; S.up = { m: m, loc: ls.indexOf(S.loc) >= 0 ? S.loc : ls[0], rows: null, res: null, msg: "", busy: false, done: null, only: false }; render(); }
+function csvParse(t) { var rows = [], r = [], f = "", q = false; for (var i = 0; i < t.length; i++) { var c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; r.push(f); rows.push(r); r = []; f = ""; } else f += c; } if (f || r.length) { r.push(f); rows.push(r); } return rows; }
+function upCell(v) {
+  if (v == null) return "";
+  if (v instanceof Date) return "@D" + v.getUTCFullYear() + "-" + String(v.getUTCMonth() + 1).padStart(2, "0") + "-" + String(v.getUTCDate()).padStart(2, "0");
+  if (typeof v === "object") { if (v.result != null) return upCell(v.result); if (v.text != null) return String(v.text); if (v.richText) return v.richText.map(function (x) { return x.text; }).join(""); return ""; }
+  if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(v);
+  return String(v);
+}
+function upDate(s) {
+  s = String(s || "").trim(); var m;
+  if ((m = s.match(/^@D(\d{4}-\d{2}-\d{2})$/))) return m[1];
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) s = m[3] + "-" + m[2] + "-" + m[1];
+  if (/^\d{5}$/.test(s)) { var d0 = new Date(Date.UTC(1899, 11, 30) + (+s) * 864e5); return d0.getUTCFullYear() + "-" + String(d0.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d0.getUTCDate()).padStart(2, "0"); }
+  m = s.match(/^(\d{1,2})[-\/. ](\d{1,2}|[A-Za-z]{3,9})[-\/. ](\d{4})$/); if (!m) return s;
+  var mo = /^\d+$/.test(m[2]) ? +m[2] : ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[2].slice(0, 3).toLowerCase()) + 1;
+  var d = new Date(Date.UTC(+m[3], mo - 1, +m[1]));
+  return mo && d.getUTCDate() === +m[1] && d.getUTCMonth() === mo - 1 ? m[3] + "-" + String(mo).padStart(2, "0") + "-" + String(+m[1]).padStart(2, "0") : s;
+}
+function upNorm(m, o) {
+  if (m === "staff") {
+    var g = String(o.gen || "").trim().toLowerCase(); o.gen = g === "m" ? "Male" : g === "f" ? "Female" : g ? g[0].toUpperCase() + g.slice(1) : "";
+    var w = String(o.wo || "").trim().toLowerCase(); o.wo = !w ? "" : /^no/.test(w) ? "None" : w.slice(0, 3)[0].toUpperCase() + w.slice(1, 3);
+    o.doj = upDate(o.doj); o.sal = String(o.sal || "").replace(/[,₹\s]|\.0+$/g, "");
+  } else { o.ifsc = String(o.ifsc || "").toUpperCase().replace(/\s/g, ""); o.ac = String(o.ac || "").replace(/\s/g, ""); }
+  Object.keys(o).forEach(function (k) { if (k !== "n" && typeof o[k] === "string" && o[k].indexOf("@D") === 0) o[k] = o[k].slice(2); });
+  return o;
+}
+/* table of cells -> rows; columns found by their heading, so the Problem column of a "rows to fix" file is ignored */
+function upRows(m, grid) {
+  var hi = -1; for (var i = 0; i < Math.min(grid.length, 10); i++) { var t = grid[i].map(function (x) { return String(x || "").toLowerCase(); }).join("|"); if (m === "staff" ? /name/.test(t) && /aadhaar|aadhar/.test(t) : /holder/.test(t) && /ifsc/.test(t)) { hi = i; break; } }
+  if (hi < 0) throw new Error("Could not find the heading row. Please use the template (" + (m === "staff" ? "Full name … Aadhaar" : "Account holder … IFSC") + ").");
+  var head = grid[hi].map(function (x) { return String(x || "").trim().toLowerCase(); }), map = {};
+  UPC[m].forEach(function (c) { for (var j = 0; j < head.length; j++) if (head[j] && map[c[0]] == null && !Object.keys(map).some(function (k) { return map[k] === j; }) && c[2].test(head[j])) { map[c[0]] = j; break; } });
+  var out = [];
+  for (var r = hi + 1; r < grid.length; r++) {
+    var row = grid[r] || []; if (!row.some(function (x) { return String(x || "").trim(); })) continue;
+    var o = { n: r + 1 }; Object.keys(map).forEach(function (k) { o[k] = String(row[map[k]] == null ? "" : row[map[k]]).trim(); });
+    if (m === "staff" && o.name === UP_EX.staff.name && o.aadhaar === UP_EX.staff.aadhaar) continue;   // the example row
+    if (m === "bank" && o.holder === UP_EX.bank.holder && o.ac === UP_EX.bank.ac) continue;
+    out.push(upNorm(m, o));
+  }
+  return out;
+}
+function upRead(file) {
+  var m = S.up.m;
+  if (/\.csv$/i.test(file.name)) return file.text().then(function (t) { return upRows(m, csvParse(t.replace(/^﻿/, ""))); });
+  if (!/\.xlsx$/i.test(file.name)) return Promise.reject(new Error("Please upload the Excel template (.xlsx) or a CSV file. Old .xls files: open in Excel and Save As .xlsx."));
+  return loadJs(XLSX_URL).then(function () { return file.arrayBuffer(); }).then(function (buf) { var wb = new ExcelJS.Workbook(); return wb.xlsx.load(buf).then(function () {
+    var ws = wb.worksheets[0], grid = []; ws.eachRow({ includeEmpty: true }, function (row, rn) { var a = []; row.eachCell({ includeEmpty: true }, function (c, cn) { a[cn - 1] = upCell(c.value); }); grid[rn - 1] = a; });
+    for (var i = 0; i < grid.length; i++) grid[i] = grid[i] || [];
+    return upRows(m, grid); }); });
+}
+/* checks across the whole file (the sheet checks each part of 1000), then the sheet checks every row without saving */
+function upCheck(rows) {
+  var U = S.up, m = U.m, seen = {}, pre = {};
+  rows.forEach(function (r) {
+    var keys = m === "staff" ? [["aadhaar", "Same Aadhaar as row "], ["mobile", "Same mobile as row "]] : [["ac", "Same account number as row "]];
+    keys.forEach(function (k) { var v = String(r[k[0]] || "").replace(/\D/g, ""); if (!v) return; var s = seen[k[0] + v]; if (s) (pre[r.n] = pre[r.n] || []).push(k[1] + s); else seen[k[0] + v] = r.n; });
+    if (m === "bank") String(r.link || "").toUpperCase().split(/[,\s]+/).filter(String).forEach(function (id) { var s = seen["l" + id]; if (s) (pre[r.n] = pre[r.n] || []).push(id + " already linked in row " + s); else seen["l" + id] = r.n; });
+  });
+  var send = rows.filter(function (r) { return !pre[r.n]; }), parts = [];
+  for (var i = 0; i < send.length; i += UP_CHUNK) parts.push(send.slice(i, i + UP_CHUNK));
+  var res = {}, off = 0, api = m === "staff" ? "hr_bulkemp" : "hr_bulkbank";
+  Object.keys(pre).forEach(function (n) { res[n] = { bad: pre[n].join(". ") }; });
+  var step = function (i) {
+    if (i >= parts.length) return res;
+    U.msg = "Checking " + Math.min((i + 1) * UP_CHUNK, send.length) + " of " + send.length + " rows…"; render();
+    return call(U.loc, { api: api, dry: "1", rows: JSON.stringify(parts[i]) }).then(function (r) {
+      (r.added || []).forEach(function (a) { var id = a.id; if (off) { var mm = String(id).match(/^([A-Z]+)(\d+)$/); if (mm) { var n = +mm[2] + off; id = mm[1] + (n < 1000 ? String(n).padStart(3, "0") : String(n)); } } res[a.n] = { id: id }; });
+      (r.bad || []).forEach(function (b) { res[b.n] = { bad: b.msg }; });
+      off += (r.added || []).length; return step(i + 1);
+    });
+  };
+  return step(0);
+}
+function upFile(file) {
+  var U = S.up; if (!U || !file) return;
+  U.rows = null; U.res = null; U.done = null; U.busy = true; U.msg = "Reading " + file.name + "…"; render();
+  upRead(file).then(function (rows) {
+    if (!rows.length) throw new Error("No rows found under the heading row.");
+    if (rows.length > 20000) throw new Error("Up to 20,000 rows in one file, please split it.");
+    U.rows = rows; U.file = file.name; return upCheck(rows);
+  }).then(function (res) { U.res = res; U.busy = false; U.msg = ""; render(); },
+    function (e) { U.busy = false; U.msg = ""; U.rows = null; U.err = /Unknown request/.test(e.message) ? "The " + LOCN[U.loc] + " sheet needs the latest script for uploads. Paste it in the Sheet, then Deploy, New version." : e.message; render(); });
+}
+function upGo() {
+  var U = S.up; if (!U || !U.res || U.busy) return; if (VIEW()) return toast("View-only login. Ask HR to make changes.", true);
+  var good = U.rows.filter(function (r) { return U.res[r.n] && !U.res[r.n].bad; }); if (!good.length) return;
+  var parts = []; for (var i = 0; i < good.length; i += UP_CHUNK) parts.push(good.slice(i, i + UP_CHUNK));
+  var api = U.m === "staff" ? "hr_bulkemp" : "hr_bulkbank", added = [], bad = [];
+  U.busy = true; S.busy = true;
+  var step = function (i) {
+    if (i >= parts.length) return Promise.resolve();
+    U.msg = "Adding " + Math.min((i + 1) * UP_CHUNK, good.length) + " of " + good.length + "… keep this page open."; render();
+    return call(U.loc, { api: api, rows: JSON.stringify(parts[i]) }).then(function (r) { added = added.concat(r.added || []); bad = bad.concat(r.bad || []); (r.added || []).forEach(function (a) { U.res[a.n] = { id: a.id, ok: 1 }; }); (r.bad || []).forEach(function (b) { U.res[b.n] = { bad: b.msg }; }); return step(i + 1); });
+  };
+  step(0).then(function () { return null; }, function (e) { return e; }).then(function (err) {
+    U.busy = false; S.busy = false; U.msg = "";
+    U.done = { n: added.length, first: added[0], last: added[added.length - 1], err: err ? err.message : "", bad: bad.length };
+    delete S.bank[U.loc]; S.users = {};
+    toast(added.length ? added.length + (U.m === "staff" ? " staff added" : " bank accounts added") : "Nothing was added", !added.length);
+    fresh([U.loc], false).then(function () { render(); }, function () { render(); });
+  });
+}
+function upBook(m, rows, withProblem) {
+  return loadJs(XLSX_URL).then(function () {
+    var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(m === "staff" ? "Staff" : "Bank accounts"), cols = UP_ORDER[m];
+    var head = cols.map(function (k) { return upCol(m, k)[1]; }).concat(withProblem ? ["Problem (delete this column or leave it, it is ignored)"] : []);
+    ws.addRow(head); rows.forEach(function (r) { ws.addRow(r); });
+    ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B6B3A" } }; ws.getRow(1).height = 30; ws.getRow(1).alignment = { wrapText: true, vertical: "middle" };
+    ws.columns.forEach(function (c, i) { c.width = i === head.length - 1 && withProblem ? 60 : Math.max(14, Math.min(34, String(head[i]).length + 2)); c.numFmt = "@"; });
+    ws.views = [{ state: "frozen", ySplit: 1 }];
+    var lists = m === "staff" ? { gen: '"Male,Female,Other"', wo: '"Sun,Mon,Tue,Wed,Thu,Fri,Sat,None"', pid: '"Auto,Existing"' } : { kind: '"' + KINDS.join(",") + '"' };
+    Object.keys(lists).forEach(function (k) { var ci = cols.indexOf(k) + 1; for (var r = 2; r <= Math.max(rows.length + 1, 2000); r++) ws.getCell(r, ci).dataValidation = { type: "list", allowBlank: true, formulae: [lists[k]] }; });
+    var hw = wb.addWorksheet("How to fill");
+    (m === "staff" ? ["One row per person. Columns with * are required.", "Date of joining: dd-mm-yyyy, for example 01-12-2026.", "Mobile 10 digits, Aadhaar 12 digits. Keep these columns as Text so Excel does not change the numbers.", "Weekly off: Sun, Mon, Tue, Wed, Thu, Fri, Sat or None.", "Emp ID on pass: Auto (new Emp ID printed) or Existing (the Existing Emp ID is printed).", "Department and designation can be new names.", "Delete the example row (Ramesh Kumar) or leave it, it is skipped.", "Photos are added later from each person's card in Manpower."]
+      : ["One row per bank account. Columns with * are required.", "Type: " + KINDS.join(", ") + ".", "Account number: digits only. Keep this column as Text so Excel does not change the number.", "Linked Emp IDs: the staff paid into this account, with a comma between, e.g. GGN092, GGN093.", "Upload the staff first, so their Emp IDs exist.", "Delete the example row or leave it, it is skipped."]).forEach(function (t) { hw.addRow([t]); });
+    hw.getColumn(1).width = 110;
+    return wb.xlsx.writeBuffer();
+  }).then(function (buf) { return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }); });
+}
+function upTpl() { var m = S.up.m, ex = UP_ORDER[m].map(function (k) { return UP_EX[m][k]; }); upBook(m, [ex]).then(function (b) { download(b, m === "staff" ? "Ugaoo_Staff_Upload_Template.xlsx" : "Ugaoo_Bank_Upload_Template.xlsx"); }, function (e) { toast(e.message, true); }); }
+function upBad() { var U = S.up, rows = U.rows.filter(function (r) { return U.res[r.n] && U.res[r.n].bad; }).map(function (r) { return UP_ORDER[U.m].map(function (k) { return r[k] == null ? "" : r[k]; }).concat([U.res[r.n].bad]); });
+  upBook(U.m, rows, true).then(function (b) { download(b, (U.m === "staff" ? "Staff" : "Bank") + "_rows_to_fix.xlsx"); }, function (e) { toast(e.message, true); }); }
+function upPanel(m) {
+  var U = S.up; if (!U || U.m !== m) return "";
+  var ls = upLocs(m), st = m === "staff";
+  var h = '<section class="panel uppanel" id="upp"><div class="uphead"><h2>' + (st ? "Upload many staff at once" : "Upload many bank accounts at once") + '</h2><button class="ghost sm" data-act="up-close">✕ Close</button></div>' +
+    '<div class="upsteps"><div class="upst"><span class="upn">1</span><b>Download the template</b><p>' + (st ? "Excel file with the same details as Add staff. Row 2 is an example." : "Excel file with the same details as Add bank account. Several Emp IDs can share one account.") + '</p><button class="ghost sm" data-act="up-tpl">⬇ Download template</button></div>' +
+    '<div class="upst"><span class="upn">2</span><b>Fill it and upload</b><p>Excel (.xlsx) or CSV. One row per ' + (st ? "person" : "account") + '. Any number of rows; big files are sent 1,000 rows at a time.</p>' + (ls.length > 1 ? '<label class="small">Warehouse <select id="uploc"' + (U.busy ? " disabled" : "") + '>' + ls.map(function (l) { return '<option value="' + l + '"' + (l === U.loc ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select></label> " : '<span class="small">Warehouse: <b>' + LOCN[U.loc] + "</b></span> ") + '<label class="ghost sm upfl"' + (U.busy ? ' aria-disabled="true"' : "") + '>⬆ Upload file<input type="file" id="upfile" accept=".xlsx,.csv"' + (U.busy ? " disabled" : "") + "></label></div>" +
+    '<div class="upst"><span class="upn">3</span><b>Check and add</b><p>Every row is checked by the ' + LOCN[U.loc] + ' sheet first. Rows with a problem show the reason in red. Only good rows are added.' + (st ? " Photos can be added later from each person’s card." : "") + "</p></div></div>";
+  if (U.msg) h += '<p class="upmsg"><span class="spin"></span>' + esc(U.msg) + "</p>";
+  if (U.err) { h += '<p class="ferr">' + esc(U.err) + "</p>"; U.err = ""; }
+  if (U.rows && U.res) {
+    var good = U.rows.filter(function (r) { return U.res[r.n] && !U.res[r.n].bad; }), bad = U.rows.filter(function (r) { return U.res[r.n] && U.res[r.n].bad; }), cols = UP_ORDER[m];
+    var shownGood = U.only ? [] : good.slice(0, 300), shown = bad.concat(shownGood).sort(function (a, b) { return a.n - b.n; });
+    if (U.done) h += '<div class="updone' + (U.done.err ? " part" : "") + '">' + (U.done.n ? "✓ " + U.done.n + (st ? " staff added to " + LOCN[U.loc] + " (" + U.done.first.id + (U.done.n > 1 ? " to " + U.done.last.id : "") + "). Their QR cards are ready in QR cards. Add photos any time from each person’s card." : " bank accounts added in " + LOCN[U.loc] + " and linked to their staff.") : "Nothing was added.") + (U.done.err ? "<br>Stopped early: " + esc(U.done.err) + " Upload the same file again; rows already added are reported as already there, not added twice." : "") + "</div>";
+    h += '<div class="upsum"><b>' + U.rows.length.toLocaleString("en-IN") + " rows read from " + esc(U.file) + '</b><span class="pill in">' + good.length.toLocaleString("en-IN") + (U.done ? " added" : " ready") + "</span>" + (bad.length ? '<span class="pill abs">' + bad.length.toLocaleString("en-IN") + " with problems</span>" : "") + '<label class="small"><input type="checkbox" id="uponly"' + (U.only ? " checked" : "") + "> Show only problems</label></div>";
+    h += '<div class="scroll upscroll"><table><thead><tr><th>Row</th><th>' + (st ? "Emp ID" : "A/c ID") + "</th>" + cols.map(function (k) { return "<th>" + esc(upCol(m, k)[1].replace(/\*.*$/, "").replace(/ \(.*$/, "")) + "</th>"; }).join("") + "<th>Problem</th></tr></thead><tbody>" +
+      shown.map(function (r) { var x = U.res[r.n]; return '<tr class="nolink' + (x.bad ? " upbad" : "") + '"><td>' + r.n + '</td><td class="id"><b>' + (x.bad ? "–" : esc(x.id)) + "</b></td>" + cols.map(function (k) { return "<td>" + esc(r[k] == null ? "" : r[k]) + "</td>"; }).join("") + '<td class="upe">' + (x.bad ? esc(x.bad) : '<span class="pill in">' + (x.ok ? "Added" : "OK") + "</span>") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      (good.length > shownGood.length && !U.only ? '<p class="note">Showing ' + (shown.length).toLocaleString("en-IN") + " rows: every problem row and the first " + shownGood.length + " good rows.</p>" : "");
+    if (!U.done) h += '<div class="upbtns"><button class="pri" data-act="up-go"' + (good.length && !U.busy ? "" : " disabled") + ">Add " + good.length.toLocaleString("en-IN") + (st ? " staff" : " bank accounts") + " to " + LOCN[U.loc] + "</button>" + (bad.length ? '<button class="ghost" data-act="up-bad">⬇ Download the ' + bad.length + " rows with problems</button>" : "") + '</div><p class="note">Fix the red rows in Excel and upload just those again.' + (st ? " Emp IDs shown are the ones that will be given." : "") + "</p>";
+    else h += '<div class="upbtns">' + (bad.length ? '<button class="ghost" data-act="up-bad">⬇ Download the ' + bad.length + " rows with problems</button>" : "") + '<button class="ghost" data-act="up-again">Upload another file</button></div>';
+  }
+  return h + "</section>";
+}
+document.addEventListener("change", function (ev) {
+  var t = ev.target; if (!S.up || !t) return;
+  if (t.id === "upfile") { var f = t.files && t.files[0]; t.value = ""; return upFile(f); }
+  if (t.id === "uploc") { S.up.loc = t.value; S.up.rows = null; S.up.res = null; S.up.done = null; return render(); }
+  if (t.id === "uponly") { S.up.only = t.checked; return render(); }
+});
+function onUpClick(a) {
+  if (a === "up-open-staff") return upOpen("staff"), true;
+  if (a === "up-open-bank") return upOpen("bank"), true;
+  if (!S.up) return false;
+  if (a === "up-close") { if (S.up.busy) return toast("Please wait, still working…", true), true; S.up = null; render(); return true; }
+  if (a === "up-tpl") return upTpl(), true;
+  if (a === "up-bad") return upBad(), true;
+  if (a === "up-go") return upGo(), true;
+  if (a === "up-again") { S.up.rows = null; S.up.res = null; S.up.done = null; render(); return true; }
+  return false;
+}
+
 /* ---------- Manpower ---------- */
 function vStaff() {
   var all = emps(S.mon), list = filt(all), work = all.filter(function (e) { return !e.left; }), t = isoD(new Date()), r = monthRange();
@@ -1395,7 +1581,7 @@ function vStaff() {
   if (ent.length > 8) { var o = z(); ent.slice(7).forEach(function (x) { LOCS.forEach(function (l) { o[l] += x[1][l]; }); }); ent = ent.slice(0, 7).concat([["Others (" + (ent.length - 7) + ")", o]]); }
   var mx = Math.max.apply(null, ent.map(function (x) { return sum(x[1]); }).concat([1]));
   var bars = ent.map(function (x) { var c = x[1]; return '<div class="rw"><span>' + esc(x[0]) + '</span><div class="track" title="' + LL.map(function (l) { return LOCN[l] + " " + c[l]; }).join(", ") + '">' + LL.map(function (l) { return '<i style="width:' + c[l] / mx * 100 + '%;background:' + LOCC[l] + '"></i>'; }).join("") + '</div><b class="n">' + sum(c) + "</b></div>"; }).join("");
-  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (canEd("staff") ? "edit their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + (S.newCard ? cardHtml(S.newCard) : "") +
+  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (canEd("staff") ? "edit their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="ghost" data-act="up-open-staff">⬆ Upload list</button><button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + upPanel("staff") + (S.newCard ? cardHtml(S.newCard) : "") +
     '<div class="kpis">' + kpi("Working staff", work.length, S.loc === "ALL" ? LL.map(function (l) { return LOCN[l] + " " + work.filter(function (e) { return e.loc === l; }).length; }).join(" · ") : LOCN[S.loc], "") + kpi("Joined in " + mname(true), joined, "", "ok") + kpi("Left in " + mname(true), left, "", left ? "bad" : "") + kpi("Monthly salary bill", inr(bill), "fixed salary, before OT", "") + kpi("Details missing", missing, "no mobile or no salary account", missing ? "warn" : "") + "</div>" +
     '<section class="panel" style="margin-bottom:16px"><h2>Working staff by department</h2><div class="rows">' + bars + '</div><div class="legend2">' + LL.map(function (l) { return '<span><i style="background:' + LOCC[l] + '"></i>' + LOCN[l] + "</span>"; }).join("") + '</div></section>' +
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
@@ -1557,8 +1743,8 @@ function vBank() {
   var shared = accts.filter(function (a) { return staffOf(a).length > 1; }), noAcc = all.filter(function (e) { return !e.aid; });
   var q = S.q.toLowerCase(), shown = accts.filter(function (a) { return !q || (a.holder + " " + a.aid + " " + a.ac + " " + staffOf(a).map(function (e) { return e.name + " " + e.id; }).join(" ")).toLowerCase().indexOf(q) >= 0; });
   var cards = shared.map(function (a) { var es = staffOf(a); return '<div class="acard"><h3>' + esc(a.holder) + '</h3><small>' + esc(a.kind) + " · " + esc(a.bank) + " · A/c " + esc(a.ac) + " · " + esc(a.ifsc) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + "</small><ul>" + es.map(function (e) { return "<li><span>" + esc(e.name) + ' <span class="id">' + esc(e.id) + "</span></span><span>" + inr(e.pay && e.pay.net) + "</span></li>"; }).join("") + '</ul><div class="atot"><span>' + mname(true) + " pay (" + es.length + " staff)</span><span>" + inr(net(es)) + '</span></div>' + (canEd("bank", a.loc) ? '<button class="ghost sm" data-act="acc-edit" data-loc="' + a.loc + '" data-aid="' + esc(a.aid) + '" style="margin-top:8px">Edit / link staff</button>' : '') + '</div>'; }).join("");
-  return '<div class="vhead"><div><h1>Bank details</h1><p>Each staff member is paid into one bank account. Several staff can share one account, such as a labour contractor or a family member; their pay is added together in the Club Salary sheet. Saved in the Bank Accounts tab.</p></div><div class="tools"><input type="search" id="q" placeholder="Search name, account" value="' + esc(S.q) + '">' + (canEd("bank") ? '<button class="pri" data-act="acc-new">+ Add bank account</button>' : '') + '</div></div>' +
-    accForm() +
+  return '<div class="vhead"><div><h1>Bank details</h1><p>Each staff member is paid into one bank account. Several staff can share one account, such as a labour contractor or a family member; their pay is added together in the Club Salary sheet. Saved in the Bank Accounts tab.</p></div><div class="tools"><input type="search" id="q" placeholder="Search name, account" value="' + esc(S.q) + '">' + (canEd("bank") ? '<button class="ghost" data-act="up-open-bank">⬆ Upload list</button><button class="pri" data-act="acc-new">+ Add bank account</button>' : '') + '</div></div>' +
+    upPanel("bank") + accForm() +
     '<div class="kpis">' + kpi("Bank accounts", accts.length, "", "") + kpi("Shared accounts", shared.length, shared.reduce(function (s, a) { return s + staffOf(a).length; }, 0) + " staff paid through them", "warn") + kpi("Staff without account", noAcc.length, noAcc.length ? "set it from Manpower → Details" : "everyone is linked", noAcc.length ? "bad" : "ok") + kpi(mname(true) + " net pay", inr(net(all.filter(function (e) { return e.aid; }))), "to linked accounts", "") + "</div>" +
     (shared.length ? "<h2>Shared accounts</h2><div class=\"acards\">" + cards + "</div>" : "") +
     "<h2>All accounts</h2><div class=\"scroll\"><table><thead><tr><th>ID</th><th>Account holder</th><th>Type</th><th>Bank</th><th>A/c No</th><th>IFSC</th><th>Staff paid</th><th class=\"n\">" + esc(mname(true)) + " pay</th><th></th></tr></thead><tbody>" +
