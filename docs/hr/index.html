@@ -1931,10 +1931,20 @@ function saveUser(form) {
   if (!f.locs.length) return toast("Tick at least one warehouse.", true);
   if (!SECS.some(function (s) { return f.acc[s[0]]; })) return toast("Give at least one section View or Edit.", true);
   var old = f.old, newpin = !old || f.locs.some(function (l) { return old.at.indexOf(l) < 0; });
-  var handler = old && old.at.length ? old.at[0] : f.locs[0];
+  /* v24: the newest warehouse's script knows every warehouse (an older script skips one it does not know, e.g. Pune), so it does the save */
+  var cand = (old ? old.at : []).concat(f.locs).filter(function (l) { return uLocs().indexOf(l) >= 0; });
+  var handler = LOCS.filter(function (l) { return cand.indexOf(l) >= 0; }).pop() || (old && old.at.length ? old.at[0] : f.locs[0]);
+  var em = f.email.trim().toLowerCase(), want = f.locs.slice();
   write(handler, { api: "hr_saveuser", email: f.email.trim(), name: f.name.trim(), locs: f.locs.join(","), acc: accStr(f.acc), newpin: newpin ? "1" : "" }, function (r) {
     S.uform = null; return (r.emailed ? "Saved. Login PIN emailed to " + f.email.trim() : "Saved. New access applies on their next page load.") + (r.warn ? " (" + r.warn + ")" : "");
-  }, form);
+  }, form, function () {
+    /* check every ticked warehouse really has the user now */
+    needUsers().then(function () {
+      var u = allUsers().filter(function (x) { return x.email === em; })[0], miss = want.filter(function (l) { return uLocs().indexOf(l) >= 0 && (!u || u.at.indexOf(l) < 0); });
+      if (miss.length) toast("Not added in " + miss.map(function (l) { return LOCN[l]; }).join(", ") + ". Paste the latest script in every warehouse Sheet (Deploy > New version), then save again.", true);
+      render();
+    });
+  });
 }
 function forgotPin() {
   var em = ($("#lemail").value || "").trim();
