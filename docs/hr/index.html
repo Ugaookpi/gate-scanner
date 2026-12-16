@@ -1292,7 +1292,10 @@ function write(loc, params, okMsg, formEl, after) {
   return call(loc, params).then(function (r) {
     S.busy = false; toast(typeof okMsg === "function" ? okMsg(r) : okMsg);
     delete S.bank[loc]; if (S.hols) delete S.hols[loc]; S.users = {};
-    return fresh([loc], params.api !== "hr_addadv").then(function () { if (after) after(r); });
+    /* v25: show the change at once; the fresh numbers from the sheet load in the background */
+    if (params.api === "hr_delemp" && params.id) [S.mon[loc], S.today[loc]].forEach(function (d) { if (d && d.emps) d.emps = d.emps.filter(function (e) { return e.id !== params.id; }); });
+    if (after) after(r); else render();
+    fresh([loc], params.api !== "hr_addadv");
   }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast(/^Unknown request/.test(err.message) ? "The " + LOCN[loc] + " sheet needs the v19 script. Paste it, then Deploy, New version." : err.message, true); });
 }
 function onViewClick(ev) {
@@ -1369,7 +1372,7 @@ function wire(hadQ) {
   var df = $("#delf"); if (df) { var de = find(S.deleting);
     if (S.delStep !== 2) { $("#dreason").onchange = function () { $("#dgo").disabled = !$("#dreason").value; }; $("#dgo").disabled = !$("#dreason").value;
       df.onsubmit = function (ev) { ev.preventDefault(); if (!$("#dreason").value) return; S.delWhy = $("#dreason").value; S.delStep = 2; render().then(function () { if ($("#dconf")) $("#dconf").focus(); }); }; }
-    else { $("#dconf").oninput = function () { $("#dgo").disabled = $("#dconf").value.trim().toUpperCase() !== de.id; };
+    else { $("#dconf").oninput = function () { var v = $("#dconf").value.trim().toUpperCase(), ok = v === de.id; $("#dgo").disabled = !ok; var h = $("#dhint"); if (!h) { h = document.createElement("span"); h.id = "dhint"; h.className = "small"; h.style.cssText = "align-self:center;color:var(--bad);font-weight:600"; $("#dgo").after(h); } h.textContent = v && !ok && v.length >= de.id.length ? "Doesn’t match. Type " + de.id + " exactly." : ""; };
       df.onsubmit = function (ev) { ev.preventDefault(); if ($("#dgo").disabled) return;
         write(de.loc, { api: "hr_delemp", id: de.id, reason: S.delWhy, confirm: $("#dconf").value.trim() }, de.name + " (" + de.id + ") deleted permanently", df, function () { S.deleting = null; S.delStep = 1; S.delWhy = ""; render(); }); }; } }
   if (cur() === "staff" || cur() === "qr") needPhotos();
