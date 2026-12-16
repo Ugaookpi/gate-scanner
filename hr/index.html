@@ -637,6 +637,13 @@ td.dpnames{padding:0!important;background:#fbfdf9}td.dpnames table{width:100%}td
 #pq{padding:7px 10px;border:1px solid var(--line);border-radius:10px;min-width:220px;background:var(--sunk);color:var(--ink)}
 @media (max-width:640px){.pbar{gap:6px}.pbar .pbh{flex-basis:100%;margin:0}#pq{min-width:0;flex:1}}
 </style>
+<style>
+/* v24: + Add new department / designation */
+.addnew{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.addnew input{flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--brand);border-radius:10px;background:var(--sunk);color:var(--ink);font:500 14px var(--f-body)}
+.addnew .anerr{flex-basis:100%;font-style:normal;font-size:12px;color:var(--bad)}
+.addnew .anerr:empty{display:none}
+</style>
 <div id="app"></div>
 <div id="layer"></div>
 
@@ -1437,7 +1444,39 @@ function dlist(id, key, loc) { var o = {}; emps(S.mon).forEach(function (x) { if
 function fl(lab, inner, wide) { return '<label class="fl' + (wide ? " w" : "") + '"><span>' + lab + "</span>" + inner + "</label>"; }
 /* v19: fixed lists for Department and Designation (same in all warehouses). An old value not in the list still shows for existing staff. */
 var DEPTS = ["B2B", "B2C", "Inventory", "Security Guard", "Loader & Unloader", "Corporate", "Housekeeper", "Polyhouse"], ROLES = ["Picker", "Packer", "Supervisor", "Loader & Unloader", "Security Guard", "Helper"];
-function fixSel(id, list, cur, lab) { cur = String(cur || "").trim(); var all = cur && list.indexOf(cur) < 0 ? list.concat([cur]) : list; return '<select id="' + id + '" required><option value="">Choose ' + lab + "</option>" + all.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + (list.indexOf(x) < 0 ? " (old)" : "") + "</option>"; }).join("") + "</select>"; }
+/* v24: the lists also take any name already used for staff, plus names added with "+ Add new" */
+var EXTRA = { dept: [], role: [] }; try { EXTRA = JSON.parse(localStorage.getItem("ugExtraLists") || "") || EXTRA; } catch (e) {}
+function fullList(base, key) {
+  var seen = {}, out = [], add = function (x) { x = String(x || "").trim(); if (x && !seen[x.toUpperCase()]) { seen[x.toUpperCase()] = 1; out.push(x); } };
+  base.forEach(add); var more = []; emps(S.mon).concat(emps(S.today)).forEach(function (e) { if (e[key]) more.push(e[key]); }); (EXTRA[key] || []).forEach(function (x) { more.push(x); });
+  more.sort(function (a, b) { return String(a).localeCompare(String(b)); }).forEach(add); return out;
+}
+function fixSel(id, list, cur, lab) {
+  var key = list === DEPTS ? "dept" : list === ROLES ? "role" : ""; if (key) list = fullList(list, key);
+  cur = String(cur || "").trim(); var all = cur && list.indexOf(cur) < 0 ? list.concat([cur]) : list;
+  return '<select id="' + id + '" required' + (key ? ' data-addnew="' + key + '"' : "") + '><option value="">Choose ' + lab + "</option>" + all.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + (key ? '<option value="__new">+ Add new ' + lab + "…</option>" : "") + "</select>";
+}
+/* "+ Add new": a small box opens under the list; the new name is added and picked */
+function addNewOpen(sl) {
+  var key = sl.dataset.addnew, lab = key === "dept" ? "department" : "designation", box = sl.parentNode.querySelector(".addnew");
+  if (box) box.remove();
+  box = document.createElement("span"); box.className = "addnew";
+  box.innerHTML = '<input type="text" maxlength="40" placeholder="New ' + lab + ' name" aria-label="New ' + lab + ' name"><button type="button" class="pri sm">Add</button><button type="button" class="ghost sm">Cancel</button><em class="anerr"></em>';
+  sl.parentNode.appendChild(box); sl.value = ""; var inp = box.querySelector("input"), err = box.querySelector(".anerr"); inp.focus();
+  var done = function () {
+    var v = inp.value.replace(/\s+/g, " ").trim();
+    if (v.length < 2) { err.textContent = "Write at least 2 letters."; inp.focus(); return; }
+    if (!/^[A-Za-z0-9 &()\/.\-]+$/.test(v)) { err.textContent = "Use letters, numbers, spaces and & ( ) / . - only."; inp.focus(); return; }
+    var have = [].slice.call(sl.options).filter(function (o) { return o.value.toUpperCase() === v.toUpperCase(); })[0];
+    if (have) { sl.value = have.value; box.remove(); toast(lab.charAt(0).toUpperCase() + lab.slice(1) + " “" + have.value + "” is already in the list. Picked it."); sl.dispatchEvent(new Event("change", { bubbles: true })); return; }
+    var o = document.createElement("option"); o.value = v; o.textContent = v; sl.insertBefore(o, sl.querySelector('option[value="__new"]')); sl.value = v;
+    EXTRA[key] = (EXTRA[key] || []).concat([v]); try { localStorage.setItem("ugExtraLists", JSON.stringify(EXTRA)); } catch (e) {}
+    box.remove(); toast("Added “" + v + "”. It is saved for everyone when you save this staff member."); sl.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  box.querySelector(".pri").onclick = done; box.querySelector(".ghost").onclick = function () { box.remove(); sl.focus(); };
+  inp.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); done(); } if (ev.key === "Escape") { box.remove(); sl.focus(); } };
+}
+document.addEventListener("change", function (ev) { var t = ev.target; if (t && t.dataset && t.dataset.addnew && t.value === "__new") addNewOpen(t); }, true);
 function staffFields(e, pre, req) {
   e = e || {}; var t = isoD(new Date()), R = ' <em class="rq">*</em>', s = req ? R : "";
   return '<h3 class="dsec">Job details</h3><div class="fgrid">' +
@@ -1938,7 +1977,7 @@ function vJoiners() {
     var gi = g.length ? '<span class="pill in">Gate: ' + g.map(function (t) { return t.slice(0, 10) === today ? t12(t.slice(11)) : fd(t.slice(0, 10)).slice(0, 6) + " " + t12(t.slice(11)); }).join(", ") + "</span>" : "";
     var form = !can ? '<p class="note">Only a login with Manpower edit access for ' + LOCN[x.loc] + ' can approve.</p>' :
       S.njRej === k ? '<div class="njas"><label class="fl w"><span>Reason for not approving <em class="rq">*</em></span><input type="text" id="njr_' + k + '" maxlength="200" placeholder="e.g. Documents not ok"></label><div class="dbtns"><button class="pri sm njno" data-act="nj-rej2" data-k="' + esc(k) + '">Confirm reject</button><button class="ghost sm" data-act="nj-cancel">Cancel</button></div></div>' :
-      '<div class="njas">' + fl("Department" + ' <em class="rq">*</em>', sel("njdp_" + k, DEPTS, "Choose department")) + fl("Designation" + ' <em class="rq">*</em>', sel("njrl_" + k, ROLES, "Choose designation")) +
+      '<div class="njas">' + fl("Department" + ' <em class="rq">*</em>', fixSel("njdp_" + k, DEPTS, "", "department")) + fl("Designation" + ' <em class="rq">*</em>', fixSel("njrl_" + k, ROLES, "", "designation")) +
       fl("Joining as" + ' <em class="rq">*</em>', '<select id="njty_' + k + '"><option value="">Choose Regular or Training</option><option value="Training">Training (1 week)</option><option value="Regular">Regular staff</option></select>') +
       fl("Monthly salary (₹)" + ' <em class="rq">*</em>', '<input type="text" inputmode="numeric" maxlength="7" id="njsl_' + k + '" placeholder="e.g. 15000" data-num="1">') +
       fl("Weekly off", '<select id="njwo_' + k + '">' + WOD.map(function (d) { return "<option" + (d === "Sun" ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
