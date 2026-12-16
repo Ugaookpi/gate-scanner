@@ -635,6 +635,8 @@ var APIS = {
   BLR: "https://script.google.com/macros/s/AKfycbyNsO08wopc8ldglCHR246YjHjslPrZVAti_VXnpJFuwnZYxVYNJxDcoYY0E9dGY5Ou/exec",
   HYD: "https://script.google.com/macros/s/AKfycbzFsxJR6NPMpEKXw1uaM1Vr2l5i4uRDWdVur1hfyIK4o_gIUEsXKVTS6ccBeq7ORlUzbw/exec"
 };
+/* v23: every request says its warehouse, so one script can serve all of them */
+function apiUrl(l) { return APIS[l] + "?loc=" + l; }
 var LOCN = { GGN: "Gurgaon", KOL: "Kolkata", BLR: "Bangalore", HYD: "Hyderabad" };
 var LOCS = ["GGN", "KOL", "BLR", "HYD"], LOCC = { GGN: "#0B6B3A", KOL: "#7FB98F", BLR: "#C08A2E", HYD: "#4F7CAC" };
 /* "All" or "Gurgaon + Kolkata" etc. for the warehouses on screen */
@@ -692,7 +694,7 @@ function call(loc, params) {
 function call1(loc, p) {
   var q = Object.keys(p).map(function (k) { return k + "=" + encodeURIComponent(p[k] == null ? "" : p[k]); }).join("&");
   var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, /^hr_(today|month|bank|hols|gate|users|photos)$/.test(p.api) ? 45000 : 120000) : 0, sig = ac ? ac.signal : undefined;
-  return (p.photo ? fetch(APIS[loc], { method: "POST", body: JSON.stringify(p), redirect: "follow", signal: sig }) : fetch(APIS[loc] + "?" + q, { method: "GET", redirect: "follow", signal: sig })).then(function (r) { clearTimeout(tm); return r.json(); }).then(function (r) {
+  return (p.photo ? fetch(apiUrl(loc), { method: "POST", body: JSON.stringify(p), redirect: "follow", signal: sig }) : fetch(apiUrl(loc) + "&" + q, { method: "GET", redirect: "follow", signal: sig })).then(function (r) { clearTimeout(tm); return r.json(); }).then(function (r) {
     if (r && r.needLogin) { delete S.keys[loc]; saveLocal(); throw new Error(LOCN[loc] + ": please log in again."); }
     if (r && r.error) throw new Error(r.error);
     if (r && r.ok === false) throw new Error(r.msg || "Request failed");
@@ -722,7 +724,7 @@ function showLogin(msg) {
     $("#lgo").disabled = true; $("#lerr").textContent = "Checking…";
     var warn = {};
     Promise.all(LOCS.map(function (l) {
-      return fetch(APIS[l] + "?api=hr_login&pin=" + encodeURIComponent(pin) + "&name=" + encodeURIComponent(name) + (email ? "&email=" + encodeURIComponent(email) : ""), { redirect: "follow" }).then(function (r) { return r.json(); })
+      return fetch(apiUrl(l) + "&api=hr_login&pin=" + encodeURIComponent(pin) + "&name=" + encodeURIComponent(name) + (email ? "&email=" + encodeURIComponent(email) : ""), { redirect: "follow" }).then(function (r) { return r.json(); })
         .then(function (r) { if (r.ok) { S.keys[l] = r.key; S.roles[l] = r.role || "hr"; S.acc[l] = r.acc || {}; if (r.name) name = r.name; } else warn[l] = r.msg || r.error || "Login failed"; }, function () { warn[l] = "Could not reach the sheet"; });
     })).then(function () {
       $("#lgo").disabled = false;
@@ -1878,7 +1880,7 @@ function forgotPin() {
   if (ADMINS[em.toLowerCase()]) { $("#lerr").textContent = "Admin logins use the HR PIN from the sheet (Settings B22). It is not emailed."; return; }
   if (!em) { $("#lerr").textContent = "Write your email first, then tap Forgot PIN."; $("#lemail").focus(); return; }
   $("#lerr").textContent = "Sending…";
-  var ask = function (l) { return fetch(APIS[l] + "?api=hr_forgot&email=" + encodeURIComponent(em), { redirect: "follow" }).then(function (r) { return r.json(); }); };
+  var ask = function (l) { return fetch(apiUrl(l) + "&api=hr_forgot&email=" + encodeURIComponent(em), { redirect: "follow" }).then(function (r) { return r.json(); }); };
   ask("GGN").then(function (r) { return r.ok && !r.here ? ask("KOL") : r; }).then(function (r) { return r.ok && !r.here ? ask("BLR") : r; }).then(function (r) { return r.ok && !r.here ? ask("HYD") : r; }).then(function (r) {
     $("#lerr").textContent = !r.ok ? (r.msg || r.error || "Could not send.") : r.wait ? "A PIN was emailed a few minutes ago. Check your inbox and spam folder." : "If this email has access, a new PIN has been emailed to it. Check your inbox and spam folder.";
   }, function () { $("#lerr").textContent = "Could not reach the sheet. Check internet."; });

@@ -163,7 +163,7 @@ function show(n) { ["pin", "scan", "res", "place", "ask", "nj", "njd"].forEach(f
 function api(params) {
   if (!API) return Promise.resolve({ ok: false, msg: "Kolkata scanner is not connected to the sheet yet. Ask HR." });
   var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
-  return fetch(API + "?" + q, { method: "GET", redirect: "follow" }).then(function (r) { return r.json(); });
+  return fetch(API + "?loc=KOL&" + q, { method: "GET", redirect: "follow" }).then(function (r) { return r.json(); });
 }
 KEY = gk();
 
@@ -330,7 +330,7 @@ $("njgo").onclick = function () {
   if (bad.length) { $("njer").textContent = "Fill the boxes marked in red (mobile 10 digits, Aadhaar 12 digits)."; beep(false); return; }
   if (!KEY) { showPin("Enter the Gate PIN first."); return; }
   $("njer").textContent = "Sending…"; $("njgo").disabled = true;
-  fetch(API, { method: "POST", body: JSON.stringify({ api: "nj_add", key: KEY, name: v("njnm"), gen: v("njgn"), mobile: dg("njmo"), father: v("njfa"), aadhaar: dg("njaa"), addr: v("njad"), ec: dg("njec"), ref: v("njrf"), photo: NJP }), redirect: "follow" })
+  fetch(API + "?loc=KOL", { method: "POST", body: JSON.stringify({ api: "nj_add", key: KEY, name: v("njnm"), gen: v("njgn"), mobile: dg("njmo"), father: v("njfa"), aadhaar: dg("njaa"), addr: v("njad"), ec: dg("njec"), ref: v("njrf"), photo: NJP }), redirect: "follow" })
     .then(function (r) { return r.json(); }).then(function (r) {
       $("njgo").disabled = false;
       if (r.needPin) { KEY = ""; sk(""); showPin("New day or logged out. Enter the Gate PIN."); return; }
