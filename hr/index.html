@@ -623,6 +623,20 @@ td.njdue{color:var(--warn);font-weight:700}
 .dpgo{color:var(--brand);font-weight:600;font-size:13px;white-space:nowrap}
 td.dpnames{padding:0!important;background:#fbfdf9}td.dpnames table{width:100%}td.dpnames tr{cursor:pointer}
 </style>
+<style>
+/* v24: past day on Today */
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:14px}
+.pbar.on{border-color:var(--brand);box-shadow:0 0 0 3px rgba(11,107,58,.10)}
+.pbar .pbl{font:700 12px var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:2px}
+.pbar.on .pbl{color:var(--brand)}
+.pbar input[type=date]{font:600 14px var(--f-body);padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:var(--ink)}
+.pbar .pbh{margin-left:4px}
+.pchips{margin:4px 0 12px}.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}.chip b{margin-left:2px}
+.ptab{width:100%;border-collapse:collapse}.ptab th,.ptab td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptab tbody tr{cursor:pointer}.ptab tbody tr:hover{background:var(--sunk)}
+#pq{padding:7px 10px;border:1px solid var(--line);border-radius:10px;min-width:220px;background:var(--sunk);color:var(--ink)}
+@media (max-width:640px){.pbar{gap:6px}.pbar .pbh{flex-basis:100%;margin:0}#pq{min-width:0;flex:1}}
+</style>
 <div id="app"></div>
 <div id="layer"></div>
 
@@ -896,6 +910,7 @@ function mvText(m) {
 function vToday() {
   var L = locs().filter(function (l) { return S.today[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
   var T0 = S.today[L[0]], k = T0.date, wd = WD[pd(k).getDay()], now = T0.now;
+  if (S.pDay && S.pDay < k) return dayBar(k) + vPast(L, k, S.pDay);
   var feed = [], inside = 0, late = 0, present = 0, onRoll = 0, off = 0, notIn = [], buckets = {}, KL = { roll: [], present: [], inside: [], late: [], notin: [], off: [] };
   L.forEach(function (l) {
     var T = S.today[l], corr = {}; T.corr.forEach(function (c) { corr[c.id] = c.code; });
@@ -921,7 +936,7 @@ function vToday() {
   var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Arrivals by 15 minutes">' + [0, top / 2, top].map(function (t) { var y = H - pb - (t / top) * (H - pb - 12); return '<line class="gl" x1="' + pl + '" x2="' + (W - 6) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + t + "</text>"; }).join("") +
     bs.map(function (x, i) { var h = (x.n / top) * (H - pb - 12), X = pl + i * bw + 3; return '<rect class="b' + (hhmm(x.m) >= LATE ? " lt" : "") + '" x="' + X + '" y="' + (H - pb - h) + '" width="' + (bw - 6) + '" height="' + h + '" rx="3"><title>' + t12(hhmm(x.m)) + ": " + x.n + "</title></rect>" + (i % 2 === 0 ? '<text x="' + (X + (bw - 6) / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + hhmm(x.m) + "</text>" : ""); }).join("") + "</svg>";
   var offNote = T0.holiday ? "Holiday: " + esc(T0.holiday) + ". " : wd === "Sun" ? "Sunday is the week off. " : "";
-  return '<div class="vhead"><div><h1>' + pd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + "</h1><p>" + offNote + "Shift 9:00 AM – 6:00 PM · gate scans as of " + t12(now) + '</p></div></div>' +
+  return dayBar(k) + '<div class="vhead"><div><h1>' + pd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + "</h1><p>" + offNote + "Shift 9:00 AM – 6:00 PM · gate scans as of " + t12(now) + '</p></div></div>' +
     '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? allName() : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" + deptPanel(KL, L, k) +
     '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + (p.note && /OT reason|not reached/.test(p.note) ? " · " + esc(p.note) : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
     '</section><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="panel chart"><h2>Arrivals by time</h2>' + svg + '<p class="note">Amber bars are arrivals after the 9:15 grace time.</p></section>' +
@@ -1269,6 +1284,9 @@ function onViewClick(ev) {
     if (a === "kpi") return openKpi(act.dataset.k);
     if (a === "dpt") { if (ev.target.closest("[data-id]") && ev.target.closest(".dpnames")) return openEmp(ev.target.closest("[data-id]").dataset.id, S.dRows ? S.dRows.day : null); S.dOpen = S.dOpen === act.dataset.d ? "" : act.dataset.d; return render(); }
     if (a === "dpt-xl") return deptXl();
+    if (a === "pday") return goDay(act.dataset.d === "0" ? "" : isoD(new Date(pd(S.pDay || todayK()).getTime() + (+act.dataset.d) * 864e5 + 2 * 36e5)));
+    if (a === "pf") { S.pF = act.dataset.f; return render(); }
+    if (a === "past-xl") return pastXl();
     if (a === "adv-f") { S.af = act.dataset.f; return render(); }
     if (a.indexOf("hol-") === 0) return holAct(a, act);
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
@@ -1302,7 +1320,9 @@ function wire(hadQ) {
   var uf = $("#uf"); if (uf) uf.onsubmit = function (ev) { ev.preventDefault(); saveUser(uf); };
   var aq = $("#aq"); if (aq) { aq.oninput = function () { S.aq = aq.value; var pos = aq.selectionStart; render().then(function () { var n = $("#aq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }; }
   var hf = $("#holf"); if (hf) hf.onsubmit = function (ev) { ev.preventDefault(); saveHol(hf); };
-  var ddy = $("#dday"); if (ddy) ddy.onchange = function () { S.dDay = ddy.value; S.dOpen = ""; render(); };
+  var ddy = $("#dday"); if (ddy) ddy.onchange = function () { goDay(ddy.value); };
+  var pdy = $("#pday"); if (pdy) pdy.onchange = function () { if (pdy.value) goDay(pdy.value); };
+  var pq = $("#pq"); if (pq) pq.oninput = function () { S.pQ = pq.value; var pos = pq.selectionStart; render().then(function () { var n = $("#pq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); };
   document.querySelectorAll("#view input[data-num]").forEach(function (i) { i.oninput = function () { i.value = i.value.replace(/\D/g, ""); var f = i.closest(".fl"); if (f) f.classList.remove("bad"); }; });
   document.querySelectorAll("#view .njas select").forEach(function (i) { i.onchange = function () { var f = i.closest(".fl"); if (f) f.classList.remove("bad"); }; });
   var sm = $("#smon"); if (sm) sm.onchange = function () { S.month = sm.value; if ($("#month")) $("#month").value = S.month; render(); };
@@ -1983,6 +2003,72 @@ function onNjClick(ev) {
 }
 
 /* Today: department-wise staff from the gate scans (and past days from the Attendance sheet) */
+/* v24: look back at any earlier day from the Today page (data from the Attendance sheet of that month) */
+S.pDay = ""; S.pF = ""; S.pQ = "";
+function todayK() { var l = locs().filter(function (x) { return S.today[x]; })[0]; return l ? S.today[l].date : isoD(new Date()); }
+function goDay(d) { var k = todayK(); S.pDay = d && d < k ? d : ""; S.dDay = S.pDay; S.dOpen = ""; S.pF = ""; render(); }
+function dayBar(k) {
+  var d = S.pDay && S.pDay < k ? S.pDay : k, past = d < k;
+  return '<div class="pbar' + (past ? " on" : "") + '"><span class="pbl">' + (past ? "Past day" : "Day") + '</span>' +
+    '<button class="ghost sm" data-act="pday" data-d="-1" aria-label="Previous day">‹ Previous</button>' +
+    '<input type="date" id="pday" aria-label="Pick a day" max="' + k + '" value="' + d + '">' +
+    '<button class="ghost sm" data-act="pday" data-d="1" aria-label="Next day"' + (past ? "" : " disabled") + '>Next ›</button>' +
+    (past ? '<button class="pri sm" data-act="pday" data-d="0">Back to today</button>' : '<span class="small pbh">Pick an earlier date to see who was present that day.</span>') + "</div>";
+}
+function pastMon(l, mk) {
+  var M = S.mon[l] && S.mon[l].month === mk ? S.mon[l] : S.dm[l + "|" + mk];
+  if (!M && !S.dm[l + "|" + mk + "|w"]) { S.dm[l + "|" + mk + "|w"] = 1; call(l, { api: "hr_month", month: mk }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.dm[l + "|" + mk] = r; if (cur() === "today") render(); }, function (e) { delete S.dm[l + "|" + mk + "|w"]; S.dm[l + "|" + mk + "|e"] = e.message; if (cur() === "today") render(); }); }
+  return M;
+}
+function pStat(c) {
+  var came = c.st === "P" || c.st === "HD" || c.st === "MP";
+  if (came && c.off) return { k: "ww", g: "in", t: "Worked on " + (c.hol ? "holiday" : "week off"), cls: "in" };
+  if (c.st === "P") return c.late ? { k: "late", g: "in", t: "Late", cls: "late" } : { k: "p", g: "in", t: "Present", cls: "in" };
+  if (c.st === "HD") return { k: "hd", g: "in", t: "Half day", cls: "late" };
+  if (c.st === "MP") return { k: "mp", g: "in", t: "Missed punch", cls: "mp" };
+  if (c.st === "L") return { k: "l", g: "l", t: "Leave", cls: "out" };
+  if (c.off) return { k: "off", g: "off", t: c.hol ? "Holiday" : "Week off", cls: "wo" };
+  return { k: "a", g: "a", t: "Absent", cls: "abs" };
+}
+function hrsOf(a, b) { if (!a || !b) return ""; var m = mins(b) - mins(a); return m > 0 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : ""; }
+function vPast(L, k, day) {
+  var mk = day.slice(0, 7), ix = +day.slice(8) - 1, rows = [], loading = [], errs = [], hol = "";
+  L.forEach(function (l) {
+    var M = pastMon(l, mk); if (!M) { if (S.dm[l + "|" + mk + "|e"]) errs.push(LOCN[l]); else loading.push(l); return; }
+    if (M.hol[ix]) hol = M.hol[ix];
+    var cm = {}; (M.corr || []).forEach(function (c) { cm[c.id + "|" + c.date] = c; });
+    M.emps.forEach(function (e) { if (!activeOn(e, day)) return; var c = cellOf(e, M, ix, cm); rows.push({ e: e, loc: l, c: c, s: pStat(c) }); });
+  });
+  var n = { all: rows.length, in: 0, late: 0, hd: 0, mp: 0, a: 0, l: 0, off: 0 }, ot = 0;
+  rows.forEach(function (r) { var g = r.s.g; n[g]++; if (r.s.k === "late") n.late++; if (r.s.k === "hd") n.hd++; if (r.s.k === "mp") n.mp++; ot += parseFloat(r.c.ot) || 0; });
+  var work = n.all - n.off, F = S.pF || "all", q = (S.pQ || "").trim().toLowerCase();
+  var shown = rows.filter(function (r) { var ok = F === "all" || r.s.g === F || r.s.k === F; if (ok && q) ok = (r.e.name + " " + r.e.id + " " + (r.e.dept || "") + " " + (r.e.role || "")).toLowerCase().indexOf(q) >= 0; return ok; });
+  var ord = { late: 1, p: 0, ww: 2, hd: 3, mp: 4, l: 5, a: 6, off: 7 };
+  shown.sort(function (a, b) { return (ord[a.s.k] - ord[b.s.k]) || String(a.c.inn || "99").localeCompare(String(b.c.inn || "99")) || a.e.name.localeCompare(b.e.name); });
+  S.pRows = { day: day, rows: shown };
+  var chip = function (f, t, v) { return '<button class="chip' + (F === f ? " on" : "") + '" data-act="pf" data-f="' + f + '">' + t + " <b>" + v + "</b></button>"; };
+  var wdn = pd(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  var head = '<div class="vhead"><div><h1>' + wdn + "</h1><p>" + (hol ? "Holiday: " + esc(hol) + ". " : "") + "Past day · from the Attendance sheet (first IN and last OUT of the day)</p></div></div>";
+  if (!rows.length && (loading.length || errs.length)) return head + '<section class="panel"><p class="small">' + (loading.length ? '<span class="spin sm" style="border-color:var(--line);border-top-color:var(--brand)"></span> Loading ' + loading.map(function (l) { return LOCN[l]; }).join(", ") + "…" : "") + (errs.length ? " Could not load " + errs.join(", ") + ". Try again in a moment." : "") + "</p></section>";
+  var body = shown.map(function (r) {
+    var e = r.e, c = r.c;
+    return '<tr data-id="' + esc(e.id) + '" data-date="' + day + '"><td><b>' + esc(e.name) + '</b><br><span class="small">' + esc(e.id) + " · " + esc(e.role || "") + locTag(e) + "</span></td><td>" + esc(e.dept || "–") + "</td><td>" + t12(c.inn) + "</td><td>" + (c.st === "MP" ? '<span class="small" style="color:var(--bad)">No OUT</span>' : t12(c.out)) + "</td><td>" + (hrsOf(c.inn, c.out) || "–") + "</td><td>" + (parseFloat(c.ot) ? c.ot + " h" : "–") + '</td><td><span class="pill ' + r.s.cls + '">' + r.s.t + "</span></td></tr>";
+  }).join("");
+  return head +
+    '<div class="kpis">' + kpi("On roll", n.all, n.off ? n.off + " on week off / holiday" : (S.loc === "ALL" ? allName() : LOCN[S.loc]), "") + kpi("Came in", n.in, work ? Math.round(n.in / Math.max(work, 1) * 100) + "% of working staff" : "", "ok") + kpi("Late (after 9:15)", n.late, "Arrived after grace", "warn") + kpi("Absent", n.a, n.l ? n.l + " more on leave" : "No scan that day", "bad") + kpi("OT hours", Math.round(ot * 10) / 10, n.mp ? n.mp + " missed punch" : "Paid overtime", "info") + "</div>" +
+    (loading.length ? '<p class="small"><span class="spin sm" style="border-color:var(--line);border-top-color:var(--brand)"></span> Loading ' + loading.map(function (l) { return LOCN[l]; }).join(", ") + "…</p>" : "") +
+    deptPanel({ roll: [] }, L, k) +
+    '<section class="panel" style="margin-top:16px"><div class="dphead"><div><h2>Staff on ' + dl(day) + " (" + shown.length + ')</h2><p class="note" style="margin:0">Tap a name to see their month.</p></div><div class="tools"><input type="search" id="pq" placeholder="Search name, ID, department" value="' + esc(S.pQ || "") + '" aria-label="Search staff"><button class="ghost sm" data-act="past-xl">Download</button></div></div>' +
+    '<div class="chips pchips">' + chip("all", "All", n.all) + chip("in", "Came in", n.in) + chip("late", "Late", n.late) + chip("hd", "Half day", n.hd) + chip("mp", "Missed punch", n.mp) + chip("a", "Absent", n.a) + chip("l", "Leave", n.l) + chip("off", "Week off / holiday", n.off) + "</div>" +
+    (shown.length ? '<div class="scroll"><table class="ptab"><thead><tr><th>Staff</th><th>Department</th><th>IN</th><th>OUT</th><th>Hours</th><th>OT</th><th>Status</th></tr></thead><tbody>' + body + "</tbody></table></div>" : '<p class="empty">Nobody in this list.</p>') + "</section>";
+}
+function pastXl() {
+  var D = S.pRows; if (!D) return;
+  var q = function (s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  var lines = [["Date", "Warehouse", "Emp ID", "Name", "Department", "Designation", "IN", "OUT", "Hours", "OT hours", "Status"].join(",")];
+  D.rows.forEach(function (r) { lines.push([D.day, LOCN[r.loc], r.e.id, r.e.name, r.e.dept, r.e.role, r.c.inn ? t12(r.c.inn) : "", r.c.out ? t12(r.c.out) : "", hrsOf(r.c.inn, r.c.out), parseFloat(r.c.ot) || "", r.s.t].map(q).join(",")); });
+  download(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }), "Ugaoo_Attendance_" + D.day + ".csv");
+}
 function deptPanel(KL, L, k) {
   var day = S.dDay && S.dDay < k ? S.dDay : k, rows = [], trn = {}, loading = [];
   L.forEach(function (l) { (S.today[l].trn || []).forEach(function (id) { trn[l + "|" + id] = 1; }); });
@@ -1991,12 +2077,13 @@ function deptPanel(KL, L, k) {
     var mk = day.slice(0, 7), M = S.mon[l] && S.mon[l].month === mk ? S.mon[l] : S.dm[l + "|" + mk];
     if (!M) { loading.push(l); if (!S.dm[l + "|" + mk + "|w"]) { S.dm[l + "|" + mk + "|w"] = 1; call(l, { api: "hr_month", month: mk }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.dm[l + "|" + mk] = r; if (cur() === "today") render(); }, function () { delete S.dm[l + "|" + mk + "|w"]; }); } return; }
     var cm = {}; (M.corr || []).forEach(function (c) { cm[c.id + "|" + c.date] = c; });
-    M.emps.forEach(function (e) { if (!activeOn(e, day)) return; var c = cellOf(e, M, +day.slice(8) - 1, cm), p = c.st === "P" || c.st === "HD"; rows.push({ e: e, loc: l, p: p, ins: false, late: p && c.late, off: !p && c.off, leave: c.st === "L", inn: c.inn, out: c.out }); });
+    M.emps.forEach(function (e) { if (!activeOn(e, day)) return; var c = cellOf(e, M, +day.slice(8) - 1, cm), p = c.st === "P" || c.st === "HD" || c.st === "MP"; rows.push({ e: e, loc: l, p: p, ins: false, late: p && c.late, off: !p && c.off, leave: c.st === "L", inn: c.inn, out: c.out }); });
   });
   var by = {}; rows.forEach(function (r) { var d = r.e.dept || "No department"; (by[d] = by[d] || []).push(r); });
   var order = DEPTS.concat(Object.keys(by).filter(function (d) { return DEPTS.indexOf(d) < 0; })).filter(function (d) { return by[d]; });
   var T = { roll: 0, p: 0, ins: 0, tr: 0, late: 0, no: 0, off: 0 }, past = day !== k;
   var dd = []; for (var i = 0; i < 8; i++) { var x = isoD(new Date(pd(k).getTime() - i * 864e5)); dd.push('<option value="' + x + '"' + (x === day ? " selected" : "") + ">" + (i ? dl(x) : "Today · " + dl(x)) + "</option>"); }
+  if (dd.join("").indexOf('value="' + day + '"') < 0) dd.push('<option value="' + day + '" selected>' + dl(day) + "</option>");
   var body = order.map(function (d) {
     var R = by[d], c = { roll: 0, p: 0, ins: 0, tr: 0, late: 0, no: 0, off: 0 };
     R.forEach(function (r) { var t = trn[r.loc + "|" + r.e.id]; if (r.off) { c.off++; return; } c.roll++; if (r.p) { c.p++; if (r.ins) c.ins++; if (r.late) c.late++; if (t) c.tr++; } else c.no++; });
