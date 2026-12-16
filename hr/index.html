@@ -492,7 +492,7 @@ em.rq{color:#C2410C;font-style:normal;font-weight:700}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fl.bad input,.fl.bad select{border-color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
 .fl .fe{color:var(--bad);font-size:11.5px;font-weight:600}
-.ptu{color:var(--muted);font-size:11px;font-weight:500;margin-left:2px}.uppanel{margin-bottom:16px}.uphead{display:flex;justify-content:space-between;align-items:center;gap:10px}.uphead h2{margin:0}
+.c.flg{box-shadow:inset 0 0 0 2px #d08a00}.dcol{background:color-mix(in srgb,#8A5FB0 7%,var(--surface))}.ptu{color:var(--muted);font-size:11px;font-weight:500;margin-left:2px}.uppanel{margin-bottom:16px}.uphead{display:flex;justify-content:space-between;align-items:center;gap:10px}.uphead h2{margin:0}
 .upsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.upst{background:var(--sunk,#f6f8f4);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.upst b{display:block;margin-bottom:2px}.upst p{margin:0 0 10px;color:var(--muted);font-size:13px}
 .upn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:12px;margin-bottom:6px}
 .upfl{cursor:pointer;display:inline-block}.upfl input{display:none}.upfl[aria-disabled=true]{opacity:.5;pointer-events:none}
@@ -929,11 +929,41 @@ function mvText(m) {
   if (m.act === "OUT") return ["OUT from " + (m.from || "?") + (m.note ? " · " + m.note : ""), /OT reason/.test(m.note) ? "OT" : "OUT", "out"];
   return [m.act + " " + m.note, m.act, "wo"];
 }
+/* v26: Pune — work time from the department scanner; gate times shown beside it */
+function isGate(by) { return /\(Main gate\)\s*$/.test(String(by || "")); }
+function dTimes(ps, mv, slow) {
+  var o = { gin: "", gout: "", din: "", dout: "", gap: "", fl: "", atGate: false }, hrIn = "", hrOut = "", reach = "", dout = "", gateOut = "", anyIn = "", gOut = "";
+  ps.forEach(function (p) { var hr = String(p.by).indexOf("HR") === 0;
+    if (hr) { if (p.type === "IN" && (!hrIn || p.t < hrIn)) hrIn = p.t; if (p.type === "OUT" && p.t > hrOut) hrOut = p.t; return; }
+    if (p.type === "GATE OUT") { if (p.t > gOut) gOut = p.t; return; }
+    if (p.type === "IN") { if (!anyIn || p.t < anyIn) anyIn = p.t; if (isGate(p.by) && (!o.gin || p.t < o.gin)) o.gin = p.t; }
+    if (p.type === "OUT") { if (isGate(p.by)) { if (p.t > gateOut) gateOut = p.t; } else if (p.t > dout) dout = p.t; } });
+  mv.forEach(function (m) { if (m.act === "REACHED" && (!reach || m.t < reach)) reach = m.t; });
+  o.gout = gOut > gateOut ? gOut : gateOut;
+  if (hrIn) { o.din = hrIn; o.dout = hrOut; return o; }
+  if (reach && (!o.gin || reach >= o.gin)) o.din = reach; else if (anyIn) o.din = o.gin || anyIn;
+  if (dout) o.dout = dout; else if (gateOut) { o.dout = gateOut; o.fl = "G"; }
+  if (reach && o.gin && reach >= o.gin) { o.gap = mins(reach) - mins(o.gin); if (o.gap > slow) o.fl += "S"; }
+  var last = ps.filter(function (p) { return p.type === "IN" || p.type === "OUT"; }).pop();
+  if (!reach && o.gin && last && last.type === "IN") o.atGate = true; else if (!reach && anyIn && o.fl.indexOf("G") < 0) o.fl = "G" + o.fl;
+  return o;
+}
+function hm(a, b) { if (!a || !b) return "–"; var m = mins(b) - mins(a); return m > 0 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : "–"; }
+function flTags(fl, gap) { fl = fl || ""; return (fl.indexOf("S") >= 0 ? ' <span class="pill late">Slow ' + gap + " min</span>" : "") + (fl.indexOf("G") >= 0 ? ' <span class="pill late">Gate time used</span>' : ""); }
+function deptTimePanel(rows, k, now) {
+  if (!rows.length) return "";
+  var atG = rows.filter(function (r) { return r.d.atGate; }), seen = rows.filter(function (r) { return r.d.gin || r.d.din; });
+  seen.sort(function (a, b) { return (a.d.din || a.d.gin) < (b.d.din || b.d.gin) ? -1 : 1; });
+  return '<section class="panel" style="margin-top:16px"><h2>Gate and department times' + (S.loc === "ALL" ? " (Pune)" : "") + '</h2><p class="note" style="margin-top:-4px">Work time counts from the department scanner. Gate times are shown for checking. Slow = more than ' + rows[0].slow + ' minutes from the gate to the department.</p>' +
+    (atG.length ? '<h3 class="dsec" style="color:var(--bad)">At gate, not at department (' + atG.length + ')</h3><div class="chips">' + atG.map(function (r) { var w = mins(now) - mins(r.d.gin); return '<button class="chip" data-id="' + esc(r.e.id) + '" data-date="' + k + '">' + esc(r.e.name) + ' <span class="pill ' + (w > r.slow ? "abs" : "late") + '">gate ' + r.d.gin + " · " + Math.max(0, w) + " min ago</span></button>"; }).join("") + "</div>" : "") +
+    (seen.length ? '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Staff</th><th>Gate IN</th><th class="dcol">Dept IN</th><th class="dcol">Dept OUT</th><th>Gate OUT</th><th class="n dcol">Hours</th><th>Check</th></tr></thead><tbody>' +
+      seen.map(function (r) { var d = r.d; return '<tr data-id="' + esc(r.e.id) + '" data-date="' + k + '"><td><b>' + esc(r.e.name) + '</b><br><span class="id">' + esc(r.e.id) + " · " + esc(r.e.dept) + '</span></td><td class="small">' + (d.gin || "–") + '</td><td class="dcol"><b>' + (d.atGate ? "–" : d.din || "–") + '</b></td><td class="dcol"><b>' + (d.dout || "–") + '</b></td><td class="small">' + (d.gout || "–") + '</td><td class="n dcol"><b>' + (d.atGate ? "–" : hm(d.din, d.dout)) + "</b></td><td>" + (d.gap !== "" && d.fl.indexOf("S") < 0 ? '<span class="small">' + d.gap + " min gate → dept</span>" : "") + flTags(d.fl, d.gap) + (d.atGate ? ' <span class="pill abs">At gate</span>' : "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<p class="empty">No scans yet.</p>') + "</section>";
+}
 function vToday() {
   var L = locs().filter(function (l) { return S.today[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
   var T0 = S.today[L[0]], k = T0.date, wd = WD[pd(k).getDay()], now = T0.now;
   if (S.pDay && S.pDay < k) return dayBar(k) + vPast(L, k, S.pDay);
-  var feed = [], inside = 0, late = 0, present = 0, onRoll = 0, off = 0, notIn = [], buckets = {}, KL = { roll: [], present: [], inside: [], late: [], notin: [], off: [] };
+  var feed = [], inside = 0, late = 0, present = 0, onRoll = 0, off = 0, notIn = [], buckets = {}, KL = { roll: [], present: [], inside: [], late: [], notin: [], off: [] }, DTR = [];
   L.forEach(function (l) {
     var T = S.today[l], corr = {}; T.corr.forEach(function (c) { corr[c.id] = c.code; });
     var by = {}, offd = {}; T.emps.forEach(function (e) { offd[e.id] = e.wo === wd || !!T.holiday; }); T.punches.forEach(function (p) { (by[p.id] = by[p.id] || []).push(p); feed.push({ p: p, loc: l, off: offd[p.id] }); });
@@ -941,7 +971,8 @@ function vToday() {
       if (!activeOn(e, k)) return; onRoll++;
       var ps = (by[e.id] || []).sort(function (a, b) { return a.t < b.t ? -1 : 1; });
       var outs = ps.filter(function (x) { return x.type === "OUT"; }), r0 = { e: e, loc: l, inn: ps.length ? ps[0].t : "", out: outs.length ? outs[outs.length - 1].t : "", st: "" };
-      if (ps.length) { present++; var inn = ps[0].t, isLate = inn > LATE && e.wo !== wd && !T.holiday; if (isLate) late++; var isIn = ps[ps.length - 1].type === "IN"; if (isIn) inside++; var b = Math.floor(mins(inn) / 15) * 15; buckets[b] = (buckets[b] || 0) + 1;
+      var dt = null; if (T.dmode) { dt = dTimes(ps, (T.moves || []).filter(function (m) { return m.id === e.id; }), T.dslow || 15); r0.inn = dt.atGate ? "" : dt.din; r0.out = dt.dout; r0.dt = dt; if (ps.length) DTR.push({ e: e, d: dt, slow: T.dslow || 15 }); }
+      if (ps.length) { present++; var inn = dt ? (dt.din || ps[0].t) : ps[0].t, isLate = inn > LATE && e.wo !== wd && !T.holiday; if (isLate) late++; var cps = ps.filter(function (x) { return x.type !== "GATE OUT"; }), isIn = cps.length > 0 && cps[cps.length - 1].type === "IN"; if (isIn) inside++; var b = Math.floor(mins(inn) / 15) * 15; buckets[b] = (buckets[b] || 0) + 1;
         r0.st = isIn ? "inside" : "out"; r0.late = isLate; r0.offw = e.wo === wd || !!T.holiday; KL.present.push(r0); if (isIn) KL.inside.push(r0); if (isLate) KL.late.push(r0); }
       else if (e.wo === wd || T.holiday) { off++; r0.st = T.holiday ? "hol" : "wo"; KL.off.push(r0); }
       else { notIn.push({ e: e, code: corr[e.id] || "" }); r0.st = corr[e.id] === "L" ? "leave" : "abs"; KL.notin.push(r0); }
@@ -959,7 +990,7 @@ function vToday() {
     bs.map(function (x, i) { var h = (x.n / top) * (H - pb - 12), X = pl + i * bw + 3; return '<rect class="b' + (hhmm(x.m) >= LATE ? " lt" : "") + '" x="' + X + '" y="' + (H - pb - h) + '" width="' + (bw - 6) + '" height="' + h + '" rx="3"><title>' + t12(hhmm(x.m)) + ": " + x.n + "</title></rect>" + (i % 2 === 0 ? '<text x="' + (X + (bw - 6) / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + hhmm(x.m) + "</text>" : ""); }).join("") + "</svg>";
   var offNote = T0.holiday ? "Holiday: " + esc(T0.holiday) + ". " : wd === "Sun" ? "Sunday is the week off. " : "";
   return dayBar(k) + '<div class="vhead"><div><h1>' + pd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + "</h1><p>" + offNote + "Shift 9:00 AM – 6:00 PM · gate scans as of " + t12(now) + '</p></div></div>' +
-    '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? allName() : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" + deptPanel(KL, L, k) +
+    '<div class="kpis">' + kpi("On roll", onRoll, S.loc === "ALL" ? allName() : LOCN[S.loc], "", "roll") + kpi("Present", present, onRoll ? Math.round(present / onRoll * 100) + "% of staff" : "", "ok", "present") + kpi("Inside now", inside, "Scanned IN, no OUT yet", "info", "inside") + kpi("Late (after 9:15)", late, "Arrived after grace", "warn", "late") + kpi("Not in today", notIn.length, off ? off + " on week off/holiday" : "Absent or on leave", "bad", "notin") + "</div>" + deptPanel(KL, L, k) + deptTimePanel(DTR, k, now) +
     '<div class="grid2"><section class="panel"><h2>Gate feed</h2>' + (feed.length ? '<ul class="feed">' + feed.slice(0, 25).map(function (f) { var p = f.p, lt = p.type === "IN" && p.t > LATE && !f.off; return '<li data-id="' + esc(p.id) + '" data-date="' + k + '"><time>' + p.t + '</time><div class="who"><b>' + esc(p.name) + "</b><small>" + esc(p.id) + (p.by.indexOf("HR:") === 0 ? " · added by HR" : " · " + esc(p.by)) + (S.loc === "ALL" ? " · " + LOCN[f.loc] : "") + (p.note && /OT reason|not reached/.test(p.note) ? " · " + esc(p.note) : "") + '</small></div><span class="pill ' + (p.type === "IN" ? (lt ? "late" : "in") : "out") + '">' + esc(p.type) + (lt ? " · LATE" : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="empty">No scans yet today.</p>') +
     '</section><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="panel chart"><h2>Arrivals by time</h2>' + svg + '<p class="note">Amber bars are arrivals after the 9:15 grace time.</p></section>' +
     '<section class="panel"><h2>Not in today (' + notIn.length + ")</h2>" + (notIn.length ? '<div class="chips">' + notIn.map(function (n) { return '<button class="chip" data-id="' + esc(n.e.id) + '" data-date="' + k + '">' + esc(n.e.name) + ' <span class="pill ' + (n.code === "L" ? "out" : "abs") + '">' + (n.code === "L" ? "LEAVE" : "NO SCAN") + "</span></button>"; }).join("") + '</div><p class="note">' + (!canEd("attendance") ? 'Tap a name to see their days this month.' : 'Tap a name to mark leave, or add their times if the scanner missed them.') + '</p>' : '<p class="empty">Everyone expected today has scanned in.</p>') + "</section></div></div>" + mvHtml;
@@ -1051,12 +1082,12 @@ function vAttendance() {
   head += '<th class="n">P</th><th class="n">A</th><th class="n">OT h</th><th class="n">Missed</th></tr>';
   var body = list.map(function (e) { var M = S.mon[e.loc];
     return '<tr data-id="' + esc(e.id) + '"><td class="nm"><b>' + esc(e.name) + '</b><br><span class="id">' + esc(e.id) + locTag(e) + (e.left ? " · left" : "") + "</span></td>" + e.days.st.map(function (x, k) { var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
-      var tip = (c.inn ? c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (ed ? " · Corrected: " + ed.reason : "");
-      return '<td><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
+      var fl = e.days.fl ? e.days.fl[k] || "" : "", tip = (c.inn ? (e.days.fl ? "Dept " : "") + c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (e.days.gin && (e.days.gin[k] || e.days.gout[k]) ? " · Gate " + (e.days.gin[k] || "–") + " – " + (e.days.gout[k] || "–") : "") + (fl.indexOf("S") >= 0 ? " · Slow to department: " + e.days.gap[k] + " min" : "") + (fl.indexOf("G") >= 0 ? " · Gate time used (no department scan)" : "") + (ed ? " · Corrected: " + ed.reason : "");
+      return '<td><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
       '<td class="sum n">' + (e.sum.P + e.sum.HD * 0.5) + '</td><td class="sum n">' + e.sum.A + '</td><td class="sum n">' + e.sum.OT + '</td><td class="sum n' + (e.sum.MP ? " neg" : "") + '">' + e.sum.MP + "</td></tr>"; }).join("");
   return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + '</div></div>' + (!canEd("attendance") ? '' : bulkPanel()) +
     holStrip(M0.month) + '<div class="scroll" style="max-height:70vh"><table class="mgrid"><thead>' + head + "</thead><tbody>" + (body || '<tr><td class="nm">No staff match.</td></tr>') + "</tbody></table></div>" +
-    '<div class="legend"><span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
+    '<div class="legend">' + (L.some(function (l) { return S.mon[l].dmode; }) ? '<span><i class="c P flg">P</i>Pune: slow to department or gate time used (hover or tap for times)</span>' : "") + '<span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
 }
 function bulkPanel() {
   if (!S.bulk) return "";
@@ -1230,7 +1261,7 @@ function openEmp(id, editKey) {
     var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
     if (c.date > today) continue;
     if (c.date === editKey) { rows += editorRow(e, c, ed); continue; }
-    rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + '</td><td class="n">' + (c.inn || "–") + '</td><td class="n">' + (c.out || "–") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && canEd("attendance", e.loc) ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>" +
+    rows += "<tr><td>" + dl(c.date) + '</td><td><span class="pill ' + (PILL[c.code] || "wo") + '">' + esc(NAMES[c.code] || c.code || "—") + (c.late ? " · late" : "") + "</span>" + (ed ? ' <span class="pill ed" title="' + esc(ed.reason) + '">✎ ' + esc(ed.reason) + "</span>" : "") + (e.days.fl ? flTags(e.days.fl[k], e.days.gap[k]) : "") + '</td><td class="n">' + (c.inn || "–") + (e.days.gin && e.days.gin[k] ? '<br><small class="small">gate ' + e.days.gin[k] + "</small>" : "") + '</td><td class="n">' + (c.out || "–") + (e.days.gout && e.days.gout[k] ? '<br><small class="small">gate ' + e.days.gout[k] + "</small>" : "") + '</td><td class="n">' + (c.ot || "–") + '</td><td class="n">' + (activeOn(e, c.date) && canEd("attendance", e.loc) ? '<button class="ghost sm" data-edit="' + c.date + '">Edit</button>' : "") + "</td></tr>" +
       (mvd[c.date] ? '<tr class="mvrow"><td></td><td colspan="5" class="small" style="white-space:normal;line-height:1.7">' + mvd[c.date].map(function (m) { var t = mvText(m); return '<span class="pill ' + t[2] + '">' + esc(t[1]) + "</span> " + m.t + " " + esc(t[0]); }).join("<br>") + "</td></tr>" : "");
   }
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(e.name) + '"><div class="dhead"><img src="' + LOGO + '" alt="" style="width:40px;height:40px;border-radius:50%"><div><h2>' + esc(e.name) + "</h2><p>" + esc(e.id) + " · " + esc(e.role) + " · " + esc(e.dept) + " · " + LOCN[e.loc] + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' +
@@ -1834,13 +1865,23 @@ function buildXlsx() {
   // 3. Attendance (day by day)
   var dcols = []; for (var k = 0; k < days; k++) dcols.push((k + 1) + "\n" + "SMTWTFS"[pd(S.month + "-" + String(k + 1).padStart(2, "0")).getDay()]);
   var wa = sheet("Attendance", "Attendance  (P present, HD half day, L leave, A absent, WO week off, H holiday, WOW worked on off day = double pay, MP missed OUT scan)", ["S.No", "Emp ID", "Name", "Location"].concat(dcols, ["P", "HD", "L", "A", "WO", "H", "WOW", "Paid days"]), [5, 9, 22, 10].concat(dcols.map(function () { return 4.6; }), [5, 5, 5, 5, 5, 5, 6, 8]), GREEN, true);
-  var CF = { A: "FFF9E1DC", WO: "FFECEEF1", H: "FFEEE5F8", WOW: "FFC6E9D2", L: "FFE0ECF8", HD: "FFFBEFD7", MP: "FFF9E1DC" };
+  var CF = { A: "FFF9E1DC", WO: "FFECEEF1", H: "FFEEE5F8", WOW: "FFC6E9D2", L: "FFE0ECF8", HD: "FFFBEFD7", MP: "FFF9E1DC" }, xr = [];
   list.forEach(function (e, i) {
     var M = S.mon[e.loc], codes = e.days.st.map(function (x, k) { var c = cellOf(e, M, k, cm).code; return c === "WW" ? "WOW" : c; });
     var R = row(wa, 5 + i, [i + 1, e.id, e.name, LOCN[e.loc]].concat(codes, [e.sum.P, e.sum.HD, e.sum.L, e.sum.A, e.sum.WO, e.sum.H, e.sum.WOW + e.sum.HW, e.pay.payable]));
     codes.forEach(function (c, k) { var x = R.getCell(5 + k); x.alignment = { horizontal: "center" }; x.font = { size: 9 }; if (CF[c]) x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CF[c] } }; });
     R.getCell(5 + days + 7).font = { bold: true };
+    if (e.days.gin) xr.push(e);
   });
+  if (xr.length) {   // v26: Pune: department and gate times, day by day
+    var wg = sheet("Gate and dept times", "Pune: work time from the department scanner; gate times for checking. Slow = gate to department over the allowed minutes; Gate = no department scan, gate time used.", ["Emp ID", "Name", "Row"].concat(dcols), [9, 22, 14].concat(dcols.map(function () { return 7; })), GREEN, true), gr = 5;
+    xr.forEach(function (e) { var D = e.days;
+      [["Dept IN", D.inn], ["Dept OUT", D.out], ["Gate IN", D.gin], ["Gate OUT", D.gout], ["Gate → dept (min)", D.gap], ["Check", D.fl.map(function (f) { return (f.indexOf("S") >= 0 ? "Slow " : "") + (f.indexOf("G") >= 0 ? "Gate" : ""); })]].forEach(function (x, j) {
+        var R = row(wg, gr++, [j ? "" : e.id, j ? "" : e.name, x[0]].concat(x[1].map(function (v) { return v === "" || v == null ? "" : v; })));
+        R.eachCell(function (c, cn) { if (cn > 3) { c.alignment = { horizontal: "center" }; c.font = { size: 9, bold: j < 2, color: j === 5 ? { argb: "FFB3401F" } : undefined }; } });
+        if (j < 2) R.eachCell(function (c, cn) { if (cn > 3) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3EDF9" } }; }); });
+      gr++; });
+  }
   // 4. OT
   // v19: OT remarks = OT reason written at the scanner, plus late travel cut, day by day
   var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], dshort = function (d) { return +d.slice(8, 10) + " " + MN[+d.slice(5, 7) - 1]; };

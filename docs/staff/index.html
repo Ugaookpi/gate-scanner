@@ -148,7 +148,7 @@ function cells(r) {
     var active = (!r.me.doj || date >= r.me.doj) && (!r.me.left || date <= r.me.left);
     if ((st === "P" || st === "HD") && off) code = "WW"; else if (!st && off && active && date <= r.today) code = hol ? "H" : "WO";
     if (date > r.today || !active) code = code || "F";
-    out.push({ k: k, date: date, code: code || (date <= r.today ? "A" : "F"), st: st, inn: m.days.inn[k], out: m.days.out[k], ot: +m.days.ot[k] || 0, hol: hol, mv: (r.moves || []).filter(function (x) { return x.date === date; }) });
+    out.push({ k: k, date: date, code: code || (date <= r.today ? "A" : "F"), st: st, inn: m.days.inn[k], out: m.days.out[k], gin: m.days.gin ? m.days.gin[k] : "", gout: m.days.gout ? m.days.gout[k] : "", gap: m.days.gap ? m.days.gap[k] : "", ot: +m.days.ot[k] || 0, hol: hol, mv: (r.moves || []).filter(function (x) { return x.date === date; }) });
   }
   return out;
 }
@@ -165,7 +165,7 @@ var LBL = { P: "present", A: "absent", L: "leave", HD: "half", WO: "weekoff", H:
 function dayCard(c) {
   if (c.code === "F") return '<div class="card"><b>' + dname(c.date) + '</b><div class="m">' + t("future") + "</div></div>";
   var lab = t(LBL[c.code] || "present") + (c.hol ? " · " + esc(c.hol) : "");
-  return '<div class="card"><div class="r"><b>' + dname(c.date) + "</b><span>" + (c.inn ? hm(c.inn) + " – " + (c.out ? hm(c.out) : "…") : '<span class="m">' + (c.code === "A" ? t("noscan") : "") + "</span>") + '</span></div><div class="m">' + lab + (c.ot ? ' · <b style="color:var(--g)">OT ' + c.ot + " h</b>" : "") + "</div>" + mvLines(c) + "</div>";
+  return '<div class="card"><div class="r"><b>' + dname(c.date) + "</b><span>" + (c.inn ? hm(c.inn) + " – " + (c.out ? hm(c.out) : "…") : '<span class="m">' + (c.code === "A" ? t("noscan") : "") + "</span>") + '</span></div><div class="m">' + lab + (c.ot ? ' · <b style="color:var(--g)">OT ' + c.ot + " h</b>" : "") + "</div>" + (c.gin || c.gout ? '<div class="m">Gate ' + (c.gin ? hm(c.gin) : "–") + " – " + (c.gout ? hm(c.gout) : "–") + (c.gap ? " · " + c.gap + " min to department" : "") + "</div>" : "") + mvLines(c) + "</div>";
 }
 function draw() {
   tr(); var r = cur(), s = ST.tab, el = $("#" + s);
