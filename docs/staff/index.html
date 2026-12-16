@@ -78,7 +78,8 @@ var APIS = {
   GGN: "https://script.google.com/macros/s/AKfycbys37pfvVvmmgRB27Nhy-FnDkTgCeeR4iP-YQgZ_Y_ToZxA1GkMwfar3Itasripn8s3/exec",
   KOL: "https://script.google.com/macros/s/AKfycbyeeZFLj3h6D1AhuXlgfO6r2ztdRhEadqgNp4caHvRrpedzYrxtHPq1lxUQ9hxVplf0vg/exec",
   BLR: "https://script.google.com/macros/s/AKfycbyNsO08wopc8ldglCHR246YjHjslPrZVAti_VXnpJFuwnZYxVYNJxDcoYY0E9dGY5Ou/exec",
-  HYD: "https://script.google.com/macros/s/AKfycbzFsxJR6NPMpEKXw1uaM1Vr2l5i4uRDWdVur1hfyIK4o_gIUEsXKVTS6ccBeq7ORlUzbw/exec"
+  HYD: "https://script.google.com/macros/s/AKfycbzFsxJR6NPMpEKXw1uaM1Vr2l5i4uRDWdVur1hfyIK4o_gIUEsXKVTS6ccBeq7ORlUzbw/exec",
+  PQN: ""   /* Pune: paste the Pune Web app link here. Until then Pune stays hidden. */
 };
 var T = {
 en: { lang: "हिंदी", welcome: "My Attendance", loginp: "Ugaoo staff: see your attendance, OT and salary.", wh: "Warehouse", empid: "Emp ID (on your pass)", code: "PIN", codehint: "First time: write the last 4 digits of your Aadhaar. Then you will make your own PIN.", login: "Log in", setpin: "Make your PIN", setpinp: "From next time, log in with this PIN. Do not share it.", newpin: "New 4-digit PIN", again: "Write it again", save: "Save PIN", hello: "Hello", todayl: "Today", notyet: "No scan yet today", inside: "Inside", out: "Out", thism: "This month", present: "Present", absent: "Absent", leave: "Leave", oth: "OT hours", recent: "Recent days", attendance: "Attendance", half: "Half day", weekoff: "Week off / holiday", worked2: "Off day worked", missed: "Missed scan", ot: "Overtime", otp: "OT is paid after 9 hours of work, in half hours, from 30 minutes.", totot: "Total OT", otamt: "OT amount", nood: "No OT this month.", noreason: "No reason written", salary: "Salary", home: "Home", logout: "Log out", sofar: "so far", sal: "Monthly salary", paid: "Paid days", earned: "Earned", extra: "Sunday / holiday extra", otl: "OT", adv: "Advance cut", oth2: "Other cut", net: "Net salary", netsofar: "Net so far", salnote: "Same numbers as HR's salary statement. Ask HR if something looks wrong.", nodata: "No attendance this month.", wrongpin: "PINs do not match.", pin4: "Write 4 digits.", pickwh: "Pick your warehouse.", noid: "Write your Emp ID.", nocode: "Write 4 digits.", net0: "Could not reach the office sheet. Check internet.", updating: "Updating…", updated: "Updated", late: "Late", travel: "Late travel cut from OT", tr: "Moved to", reached: "Reached", refused: "Scan refused at", otr: "OT reason", day: "Day", in: "IN", outl: "OUT", future: "Coming day", noscan: "No scan", logoutq: "Log out from this phone?", inst: "Install this app on your phone. Android: Chrome menu ⋮ → Install app. iPhone: open in Safari → Share □↑ → Add to Home Screen.", insti: "Install on iPhone: tap Share □↑ at the bottom of Safari → Add to Home Screen → Add.", instc: "On iPhone, open this link in Safari to install the app.", instb: "Install app", left: "Left on" },
@@ -104,7 +105,8 @@ function login() {
   $("#lgo").disabled = true;
   findLogin(id, c).then(function (r) { ST.key = r.key; ST.id = r.id; ST.name = r.name; ST.data = {}; save(); $("#lp").value = ""; if (r.needPin) { show("sPin"); $("#np").focus(); } else enter(); }, function (e) { $("#lerr").textContent = e.message; }).then(function () { $("#lgo").disabled = false; });
 }
-/* v20: no warehouse picker. The Emp ID prefix (GGN, KOL, BLR, HYD) picks the sheet; any other ID is tried in all 4 sheets. */
+/* v20: no warehouse picker. The Emp ID prefix (GGN, KOL, BLR, HYD, PQN) picks the sheet; any other ID is tried in every connected sheet. */
+Object.keys(APIS).forEach(function (l) { if (!APIS[l]) delete APIS[l]; });   /* a warehouse with no link yet is skipped */
 function findLogin(id, c) {
   var pre = id.slice(0, 3), order = APIS[pre] ? [pre] : Object.keys(APIS);
   var one = function (l) { ST.loc = l; var url = apiUrl(l); return fetch(url, { method: "POST", body: JSON.stringify({ api: "st_login", id: id, code: c }), redirect: "follow" }).then(function (r) { return r.json(); }).then(function (r) { r.loc = l; return r; }, function () { return { ok: false, net: 1 }; }); };
@@ -218,7 +220,7 @@ function fpApi(p, loc) { return fetch(apiUrl(loc), { method: "POST", body: JSON.
 function fpSend() {
   var id = $("#fi").value.trim().toUpperCase(), m = $("#fm").value.replace(/\D/g, ""); $("#ferr").textContent = "";
   if (!id) return; if (m.length !== 10) return ($("#ferr").textContent = t("fp_mob10"));
-  var loc = id.slice(0, 3); if (!APIS[loc]) return ($("#ferr").textContent = "Emp ID must start with GGN, KOL, BLR or HYD.");
+  var loc = id.slice(0, 3); if (!APIS[loc]) return ($("#ferr").textContent = "Emp ID must start with " + Object.keys(APIS).join(", ") + ".");
   $("#fgo").disabled = true;
   fpApi({ api: "st_fpotp", id: id, mobile: m }, loc).then(function (r) { FP = { id: r.id, rid: r.rid, loc: loc, mob: r.mob, m: m, mode: r.mode || "hr", note: r.note || "" }; fpKeep(); FP.mode === "otp" ? fpOtp(30) : fpWait(); }, function (e) { $("#ferr").textContent = e.message; }).then(function () { $("#fgo").disabled = false; });
 }
