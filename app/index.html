@@ -83,6 +83,15 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
 </head>
 <body>
 
+<div class="scr" id="ins">
+  <img class="lg" src="icon-192.png" alt="" style="width:96px;height:96px;border-radius:22px">
+  <div class="t" style="font-size:32px">Install Ugaoo Gate</div>
+  <div class="b" style="font-size:18px;max-width:420px">Install the app on this phone first. Then open <b>Ugaoo Gate</b> from the home screen and set it up.</div>
+  <button id="ibig" style="font-size:22px;padding:14px 34px;margin-top:18px">Install app</button>
+  <div id="ihow" style="background:rgba(255,255,255,.12);border-radius:14px;padding:14px;width:100%;max-width:440px;box-sizing:border-box;margin-top:16px;text-align:left;font-size:16px;line-height:1.5"></div>
+  <button class="lnk" id="iskip">Use without installing</button>
+</div>
+
 <div class="scr" id="wh">
   <img class="lg" src="../logo.png" alt="">
   <div class="t" style="font-size:32px">Ugaoo Gate</div>
@@ -196,7 +205,7 @@ var EXP = 0;
 function sk(v) { var o = rd(); if (v) { o.key = v; o.exp = EXP; o.day = today(); } else { if (o.key) o.old = o.key; o.key = ""; } wr(o); }
 function setLoc(l) { LOC = l; API = WH[l] ? WH[l].api : "";
   var nm = WH[l] ? WH[l].n : ""; $("whn").textContent = nm + " warehouse"; $("hwh").textContent = nm; document.title = "Ugaoo Gate · " + nm; }
-function show(n) { ["wh", "pin", "scan", "res", "place", "ask", "nj", "njd"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
+function show(n) { ["ins", "wh", "pin", "scan", "res", "place", "ask", "nj", "njd"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
 function api(params) {
   var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
   return fetch(API + "?loc=" + LOC + "&" + q, { method: "GET", redirect: "follow" }).then(function (r) { return r.json(); });
@@ -387,15 +396,27 @@ function pickWh() {
 }
 $("chwh").onclick = function () { pickWh(); };
 try { $("n").value = localStorage.getItem("ugaooAppName") || "Main Gate"; } catch (e) {}
-(function () { var o = rd(); EXP = o.exp || 0; if (!WH[o.loc]) return pickWh(); setLoc(o.loc); KEY = gk(); if (KEY) startScan(); else showPin(""); })();
+function boot() { var o = rd(); EXP = o.exp || 0; if (!WH[o.loc]) return pickWh(); setLoc(o.loc); KEY = gk(); if (KEY) startScan(); else showPin(""); }
+var STD0 = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone, SKIP = false;
+try { SKIP = !!localStorage.getItem("ugaooInstSkip"); } catch (e) {}
+var UA = navigator.userAgent || "", IOS = /iPhone|iPad|iPod/.test(UA), IOSX = IOS && /CriOS|FxiOS|EdgiOS/.test(UA);
+function insHow(done) {
+  if (done) { $("ihow").innerHTML = "<b style='font-size:20px;display:block'>Installed &#10003;</b>Close this page. Open <b>Ugaoo Gate</b> from the home screen of this phone."; $("ibig").style.display = "none"; return; }
+  $("ihow").innerHTML = IOSX ? "On iPhone, open this link in <b>Safari</b> to install." : IOS ? "iPhone: tap <b>Share &#9633;&#8593;</b> at the bottom of Safari → <b>Add to Home Screen</b> → <b>Add</b>." : (DP ? "If the button does not work: " : "Android: ") + "Chrome menu <b>&#8942;</b> → <b>Install app</b> (or Add to Home screen).";
+  $("ibig").style.display = DP ? "" : "none";
+}
+function showIns() { stopLoop(); show("ins"); insHow(false); }
+$("ibig").onclick = function () { if (DP) { DP.prompt(); DP.userChoice && DP.userChoice.then(function (c) { if (c && c.outcome === "accepted") insHow(true); }); DP = null; } };
+$("iskip").onclick = function () { try { localStorage.setItem("ugaooInstSkip", "1"); } catch (e) {} boot(); };
+if (!STD0 && !SKIP) showIns(); else boot();
 
 /* install + offline shell */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
 var DP = null, STD = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); DP = e; try { if (localStorage.getItem("ugaooInstNo")) return; } catch (x) {} $("inst").style.display = "flex"; });
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); DP = e; if ($("ins").className.indexOf("on") >= 0) { insHow(false); return; } try { if (localStorage.getItem("ugaooInstNo")) return; } catch (x) {} $("inst").style.display = "flex"; });
 $("ibtn").onclick = function () { $("inst").style.display = "none"; if (DP) { DP.prompt(); DP = null; } };
 $("ix").onclick = function () { $("inst").style.display = "none"; try { localStorage.setItem("ugaooInstNo", "1"); } catch (x) {} };
-window.addEventListener("appinstalled", function () { $("inst").style.display = "none"; });
+window.addEventListener("appinstalled", function () { $("inst").style.display = "none"; if ($("ins").className.indexOf("on") >= 0) insHow(true); });
 </script>
 </body>
 </html>
