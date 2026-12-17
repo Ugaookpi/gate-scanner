@@ -194,6 +194,7 @@ button:disabled{opacity:.55;cursor:wait}
 .gpc{background:#fff;color:#222;border:3px solid #C00000;border-radius:14px;overflow:hidden;max-width:520px}.gpc .gtop{background:#C00000;color:#fff;display:flex;align-items:center;gap:10px;padding:9px 12px;font-weight:800;font-size:15px}.gpc .gtop img{width:30px;height:30px;border-radius:50%;background:#fff}
 .gpc .gbd{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px;align-items:center}.gpc .qr{width:132px;height:132px!important}.gpc .qr img,.gpc .qr canvas{width:132px!important;height:132px!important}
 .gpc h4{margin:0 0 6px;color:#C00000;font-size:19px;line-height:1.1}.gpc ol{margin:0;padding-left:18px;font-size:13.5px;color:#333}.gwarn{color:#C00000;font-weight:800;font-size:13px;margin-top:8px}
+.phw{margin-top:14px;max-width:620px}.phw h3{margin:0 0 6px;font-size:15px}.pht{width:100%;border-collapse:collapse;font-size:13px}.pht th{text-align:left;font-size:12px;color:#5b6b62;padding:4px 6px;border-bottom:1px solid #dfe7e2}.pht td{padding:6px;border-bottom:1px solid #eef2ef;vertical-align:top}
 .gpin{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:#E2F0E6;color:#0B6B3A;max-width:520px}.gpin span{font-size:13px;font-weight:700}.gpin b{font-size:22px;letter-spacing:5px;min-width:110px;font-variant-numeric:tabular-nums}
 .gacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media (max-width:420px){.gpc .gbd{grid-template-columns:1fr;justify-items:center}}
@@ -1951,6 +1952,19 @@ function deptCard(g, d, l) {
 function gateCard(g) {
   return '<div class="gpc"><div class="gtop"><img src="' + LOGO + '" alt="">GATE SCANNER · ' + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(g.url) + '"></div><div><h4>Open Gate Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Show staff cards to camera</li></ol><div class="gwarn">Keep with security. Do not give to staff.</div></div></div></div>';
 }
+var APP_URL = "https://ugaookpi.github.io/gate-scanner/app/";
+function phD(t) { var m = String(t || "").match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/); if (!m) return String(t || ""); return +m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1] + (m[4] ? ", " + m[4] : ""); }
+function phoneList(g, l) {
+  if (!g.plist) return "";
+  var ed = canEd("gate", l);
+  return '<div class="phw"><h3>Scanner phones logged in (' + g.plist.length + ")</h3>" + (g.plist.length ?
+    '<table class="pht"><tr><th>Phone</th><th>Place</th><th>Login</th><th></th></tr>' + g.plist.map(function (p) {
+      return "<tr><td><b>" + esc(p.name) + '</b><div class="small">since ' + esc(phD(p.at)) + "</div></td><td>" + esc(p.place ? p.place + " scanner" : "Main gate") + "</td><td>" +
+        (p.app ? '<span class="pill in">App</span><div class="small">till ' + esc(phD(p.exp)) + "</div>" : '<span class="pill out">Browser</span><div class="small">today only</div>') + "</td><td>" +
+        (ed ? '<button class="ghost sm" data-act="gate-rmph" data-loc="' + l + '" data-pid="' + esc(p.pid) + '" data-nm="' + esc(p.name) + '">Remove</button>' : "") + "</td></tr>";
+    }).join("") + "</table>" : '<p class="note" style="margin:0">No phone is logged in.</p>') +
+    '<p class="note" style="margin:6px 0 0">Remove a lost or old phone: it must enter the PIN again to scan.</p></div>';
+}
 function vGate() {
   var L = gLocs();
   var cards = L.map(function (l) {
@@ -1961,6 +1975,8 @@ function vGate() {
       '<div class="gacts"><button class="pri" data-act="gate-dl" data-loc="' + l + '">⬇ Download gate pass</button><button class="ghost" data-act="gate-dl" data-pin="1" data-loc="' + l + '">⬇ With PIN printed</button>' +
       (ed ? '<button class="ghost" data-act="gate-new" data-loc="' + l + '">Change PIN</button>' : "") + "</div>" +
       '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div>" +
+      '<div class="small" style="margin-top:4px;overflow-wrap:anywhere">Ugaoo Gate app (install once, PIN every 30 days): ' + esc(APP_URL) + "</div>" +
+      phoneList(g, l) +
       '<div class="dpw"><h3>Department scanners</h3><p class="note" style="margin:0">One pass per department, for the phone kept at that department\'s entry. Each department has its own PIN: it opens only that department\'s scanner. Changing it logs out only that department\'s phones.</p>' +
       (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>The ' + LOCN[l] + ' sheet is still running the old script.</b> In Apps Script, after pasting v18 and Save: Deploy → Manage deployments → Edit (pencil) → Version: <b>New version</b> → Deploy. Saving alone does not update it. Then reload this page.</p>') + "</div></section>";
   }).join("");
@@ -1975,6 +1991,11 @@ function gateAct(a, el) {
     var dd = el.dataset.dept;
     if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm: new " + dd + " PIN"; el.className = "pri sm"; return; }
     return write(l, { api: "hr_setgate", dept: dd }, function (r) { delete S.gate[l]; S.gshow[dk] = 1; return LOCN[l] + " " + dd + " scanner has a new PIN: " + r.pin + ". Its phones must enter it again."; });
+  }
+  if (a === "gate-rmph") {
+    if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Confirm remove"; el.className = "pri sm"; return; }
+    var pid = el.dataset.pid, nm = el.dataset.nm;
+    return write(l, { api: "hr_delphone", pid: pid }, function () { if (S.gate[l] && S.gate[l].plist) { S.gate[l].plist = S.gate[l].plist.filter(function (p) { return p.pid !== pid; }); S.gate[l].phones = S.gate[l].plist.length; } return nm + " removed. It must enter the PIN again."; });
   }
   if (a === "gate-dl") return gatePdf(g, !!el.dataset.pin, el, el.dataset.dept);
   if (a === "gate-new") {

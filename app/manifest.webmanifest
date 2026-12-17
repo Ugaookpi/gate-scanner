@@ -1,0 +1,16 @@
+{
+  "name": "Ugaoo Gate",
+  "short_name": "Ugaoo Gate",
+  "description": "Gate and department attendance scanner for Ugaoo warehouses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B6B3A",
+  "theme_color": "#0B6B3A",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
