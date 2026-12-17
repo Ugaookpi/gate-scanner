@@ -795,6 +795,22 @@ function need(view, part) {
   })).then(saveCache);
 }
 /* after a save: keep the page on screen, fetch the new numbers in the background, then redraw (no "Loading" screen) */
+/* v29: refresh bank, holidays, new joiners and gate lists without emptying them first */
+function side(ls, nj, njOnly, gate) {
+  var v0 = cur(), jobs = [];
+  ls.forEach(function (l) {
+    if (!njOnly && !gate && S.bank[l]) jobs.push(call(l, { api: "hr_bank" }).then(function (r) { S.bank[l] = r.accts; }, function () {}));
+    if (!njOnly && !gate && S.hols && S.hols[l] && !S.hols[l].err) jobs.push(call(l, { api: "hr_hols" }).then(function (r) { S.hols[l] = r.hols; }, function () {}));
+    if (nj && S.nj && S.nj[l]) jobs.push(call(l, { api: "hr_nj" }).then(function (r) { S.nj[l] = r; }, function () {}));
+    if (gate && S.gate[l]) jobs.push(call(l, { api: "hr_gate" }).then(function (r) { if (r.depts) S.gate[l] = r; }, function () {}));
+  });
+  if (!jobs.length) return Promise.resolve();
+  return Promise.all(jobs).then(function () {
+    saveCache();
+    var busyForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("#view form");
+    if (cur() === v0 && !busyForm && !openId && !S.busy && !S.leaving && !S.newCard && !S.uform && !S.holForm && !S.accForm && !S.bulk && !S.up) render();
+  });
+}
 function fresh(ls, withToday) {
   syncMark(true);
   return Promise.all(ls.map(function (l) {
@@ -1074,7 +1090,7 @@ function holWrite(jobs, msg, form) {
   return jobs.reduce(function (pr, j) { return pr.then(function () { return call(j[0], j[1]).then(function () { done.push(j[0]); }); }); }, Promise.resolve()).then(function () {
     S.busy = false; S.holForm = null; toast(msg + (done.length > 1 ? " in " + done.length + " sheets" : " in " + LOCN[done[0]] + " sheet"));
   }, function (err) { S.busy = false; btns.forEach(function (b) { b.disabled = false; }); toast((done.length ? "Saved in " + LOCN[done[0]] + " only. " : "") + err.message, true); })
-    .then(function () { jobs.forEach(function (j) { delete S.hols[j[0]]; }); return fresh(jobs.map(function (j) { return j[0]; }).filter(function (l, i, a) { return a.indexOf(l) === i; }), true); });
+    .then(function () { var ls = jobs.map(function (j) { return j[0]; }).filter(function (l, i, a) { return a.indexOf(l) === i; }); side(ls); return fresh(ls, true); });
 }
 function saveHol(form) {
   var f = S.holForm, date = $("#hd").value, name = $("#hn").value.trim();
@@ -1341,7 +1357,7 @@ function write(loc, params, okMsg, formEl, after) {
   toast("Saving…");
   return call(loc, params).then(function (r) {
     S.busy = false; toast(typeof okMsg === "function" ? okMsg(r) : okMsg);
-    delete S.bank[loc]; if (S.hols) delete S.hols[loc]; S.users = {};
+    side([loc]); S.users = {};   /* v29: keep showing the old bank / holiday lists and swap in the new ones (no blank "Loading" page) */
     /* v25: show the change at once; the fresh numbers from the sheet load in the background */
     if (params.api === "hr_delemp" && params.id) [S.mon[loc], S.today[loc]].forEach(function (d) { if (d && d.emps) d.emps = d.emps.filter(function (e) { return e.id !== params.id; }); });
     if (after) after(r); else render();
@@ -1566,7 +1582,7 @@ function upGo() {
   step(0).then(function () { return null; }, function (e) { return e; }).then(function (err) {
     U.busy = false; S.busy = false; U.msg = "";
     U.done = { n: added.length, first: added[0], last: added[added.length - 1], err: err ? err.message : "", bad: bad.length };
-    delete S.bank[U.loc]; S.users = {};
+    side([U.loc]); S.users = {};
     toast(added.length ? added.length + (U.m === "staff" ? " staff added" : " bank accounts added") : "Nothing was added", !added.length);
     fresh([U.loc], false).then(function () { render(); }, function () { render(); });
   });
@@ -2330,7 +2346,7 @@ function onNjClick(ev) {
   var act = a.dataset.act, k = a.dataset.k || "";
   if (act === "nj-cancel") { S.njRej = null; S.njEnd = null; render(); return true; }
   if (act === "nj-rej") { S.njRej = k; render().then(function () { var i = $("#njr_" + k); if (i) i.focus(); }); return true; }
-  var after = function (l) { return function () { S.njRej = null; S.njEnd = null; delete S.nj[l]; delete S.today[l]; render(); }; };
+  var after = function (l) { return function () { S.njRej = null; S.njEnd = null; if (S.nj[l] && S.nj[l].reqs) S.nj[l].reqs.forEach(function (r) { if (njId(l, r.req) === k) r.st = act === "nj-ok" ? "Approved" : "Rejected"; }); render(); side([l], true, true); }; };
   if (act === "nj-ok" || act === "nj-rej2") {
     var l = k.split("_")[0], req = k.slice(l.length + 1), x = (S.nj[l].reqs || []).filter(function (r) { return r.req === req; })[0] || { name: req }, box = $("#njc_" + k);
     if (act === "nj-rej2") { var why = $("#njr_" + k).value.trim(); if (!why) { $("#njr_" + k).closest(".fl").classList.add("bad"); toast("Write the reason.", true); return true; }
@@ -2470,12 +2486,12 @@ setInterval(function () {
   var L = locs().filter(function (l) { return !S.noPing[l]; }); if (!L.length) return;
   pinging = true;
   Promise.all(L.map(function (l) { return call1(l, { api: "hr_ping", key: S.keys[l] }).then(function (r) { var old = S.gen[l], ch = old !== undefined && old !== r.g; S.gen[l] = r.g;
-    if (ch && String(old).split(".")[0] !== String(r.g).split(".")[0]) { delete S.bank[l]; if (S.hols) delete S.hols[l]; if (S.nj) delete S.nj[l]; }   // an edit, not only a scan
+    if (ch && String(old).split(".")[0] !== String(r.g).split(".")[0]) side([l], true);   // an edit, not only a scan: reload side lists in the background
     return ch; }, function (e) { if (/Unknown request/.test(e.message)) S.noPing[l] = 1; return false; }); })).then(function (ch) {
     pinging = false;
     if (!ch.some(Boolean) || cur() !== v) return;
-    if (v === "joiners") { L.forEach(function (l) { delete S.nj[l]; }); return render(); }
-    if (v === "gate") { L.forEach(function (l) { delete S.gate[l]; }); return render(); }
+    if (v === "joiners") return side(L, true, true);
+    if (v === "gate") return side(L, false, false, true);
     if (v === "today") return quiet("today");
     return quiet("month");
   }, function () { pinging = false; });
