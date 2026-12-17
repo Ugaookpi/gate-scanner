@@ -809,7 +809,7 @@ function side(ls, nj, njOnly, gate) {
   return Promise.all(jobs).then(function () {
     saveCache();
     var busyForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("#view form");
-    if (cur() === v0 && !busyForm && !openId && !S.busy && !S.leaving && !S.newCard && !S.uform && !S.holForm && !S.accForm && !S.bulk && !S.up) render();
+    if (cur() === v0 && !busyForm && !openId && !S.busy && !S.leaving && !S.newCard && !S.uform && !S.holForm && !S.accForm && !S.bulk && !S.up) render(true);
   });
 }
 function fresh(ls, withToday) {
@@ -849,7 +849,7 @@ function prefetch() {
   })).then(function () {
     prefetching = false; saveCache();
     var busyForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("#view form");
-    if ($("#view") && !busyForm && !openId && !S.busy && !S.leaving && !S.newCard && !S.uform && !S.holForm && !S.accForm && !S.bulk) render();
+    if ($("#view") && !busyForm && !openId && !S.busy && !S.leaving && !S.newCard && !S.uform && !S.holForm && !S.accForm && !S.bulk) render(true);
   }, function () { prefetching = false; });
 }
 function syncMark(on) { var b = $("#refresh"); if (b) { b.disabled = on; b.innerHTML = on ? '<span class="spin sm"></span>Updating' : "↻ Refresh"; } }
@@ -865,7 +865,7 @@ function quiet(view) {
     syncing = false; syncMark(false); saveCache();
     if (!logged().length) return showLogin("Please log in again.");
     var busyForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("#view form");
-    if (cur() === v0 && !busyForm && !S.leaving && !S.newCard) return render();
+    if (cur() === v0 && !busyForm && !S.leaving && !S.newCard) return render(true);
   });
 }
 function emps(src) { var out = []; locs().forEach(function (l) { if (src[l]) out = out.concat(src[l].emps); }); return out; }
@@ -914,7 +914,8 @@ var BANKV = { staff: 1, bank: 1, statement: 1 };
 var HOLV = { holidays: 1, attendance: 1 };
 function cur() { var h = location.hash.replace("#", ""); if (VIEWS[h] && seeSec(h)) return h; var f = SECS.concat([["users"]]).filter(function (s) { return seeSec(s[0]); })[0]; return f ? f[0] : "today"; }
 var renderSeq = 0;
-function render() {
+var viewObs = null;
+function render(bg) {
   if (!$("#view")) return;
   var v = cur(), seq = ++renderSeq;
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -925,16 +926,27 @@ function render() {
   var draw = function (final) {
     if (seq !== renderSeq || !$("#warns")) return;
     var have = L0.filter(ready), wait = final ? [] : L0.filter(function (l) { return !ready(l); });
-    $("#warns").innerHTML = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("") +
+    var wh = Object.keys(S.warn).filter(function (l) { return S.warn[l]; }).map(function (l) { return '<div class="warnbar"><b>' + LOCN[l] + ":</b> " + esc(S.warn[l]) + "</div>"; }).join("") +
       (wait.length ? '<div class="small" style="margin:0 0 10px;display:flex;gap:8px;align-items:center"><span class="spin sm" style="border-color:var(--line);border-top-color:var(--brand)"></span>Still loading ' + wait.map(function (l) { return LOCN[l]; }).join(", ") + "…</div>" : "");
+    if ($("#warns").innerHTML !== wh) $("#warns").innerHTML = wh;
     if (!logged().length) return showLogin("Please log in again.");
     var hadQ = document.activeElement && document.activeElement.id === "q";
     S.only = v === "users" ? null : have;
-    try { $("#view").innerHTML = VIEWS[v](); wire(hadQ); } finally { S.only = null; }
+    /* v30: no jumping while scans come in. Same page = leave it alone; changed page = swap it in place and keep every scroll position */
+    try { var html = VIEWS[v](), vw = $("#view");
+      if (bg === true && vw.dataset.v === v && S.lastHtml === html && !S.vDirty) return;
+      var sy = window.scrollY, sx = window.scrollX, old = vw.dataset.v === v ? Array.prototype.map.call(vw.querySelectorAll(".scroll,[data-keep]"), function (el) { return [el.scrollLeft, el.scrollTop]; }) : [];
+      if (old.length || vw.dataset.v === v) vw.style.minHeight = vw.offsetHeight + "px";
+      vw.innerHTML = html; vw.dataset.v = v; S.lastHtml = html; wire(hadQ);
+      if (!viewObs && window.MutationObserver) { viewObs = new MutationObserver(function () { S.vDirty = true; }); }
+      if (viewObs) { viewObs.disconnect(); viewObs.takeRecords(); viewObs.observe(vw, { childList: true, subtree: true, attributes: true, characterData: true }); } S.vDirty = false;
+      vw.querySelectorAll(".scroll,[data-keep]").forEach(function (el, i) { if (old[i]) { el.scrollLeft = old[i][0]; el.scrollTop = old[i][1]; } });
+      if (vw.style.minHeight) { window.scrollTo(sx, sy); requestAnimationFrame(function () { vw.style.minHeight = ""; window.scrollTo(sx, sy); }); }
+    } finally { S.only = null; }
     njBadge(); phBadge();
   };
   var have0 = L0.filter(ready);
-  if (!have0.length && L0.length) $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading…</div>';
+  if (!have0.length && L0.length) { $("#view").innerHTML = '<div class="loading"><span class="spin"></span>Loading…</div>'; $("#view").dataset.v = ""; S.lastHtml = null; }
   else if (have0.length < L0.length) draw(false);
   var part = function () { if (seq === renderSeq && L0.filter(ready).length > have0.length) { have0 = L0.filter(ready); if (have0.length < L0.length) draw(false); } };
   return (v === "joiners" ? needNj(part) : v === "gate" ? needGate(part) : v === "users" ? needUsers() : v === "apppins" ? Promise.all([need("month", part), needAppPins(part)]) : Promise.all([need(v === "today" ? "today" : "month", part), BANKV[v] ? needBank(part) : null, HOLV[v] ? needHols(part) : null])).then(function () { draw(true); });
