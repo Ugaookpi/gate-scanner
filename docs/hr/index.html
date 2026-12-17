@@ -2481,7 +2481,18 @@ setInterval(function () {
   }, function () { pinging = false; });
 }, 3000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") autoSync(); });
-boot();
+/* auto logout after 20 minutes without any use (shared by all open tabs of this browser) */
+var IDLE_MS = 20 * 60 * 1000, actAt = 0;
+function lastAct() { try { return +localStorage.getItem("ugaooHRact") || 0; } catch (e) { return actAt; } }
+function markAct() { var n = Date.now(); if (n - actAt < 15000) return; actAt = n; try { localStorage.setItem("ugaooHRact", String(n)); } catch (e) {} }
+function idleOut() {
+  var b = document.getElementById("logout");
+  if (b && b.onclick) b.onclick(); else { S.keys = {}; S.roles = {}; S.acc = {}; saveLocal(); }
+  showLogin("Logged out after 20 minutes without use. Please log in again.");
+}
+["mousemove", "mousedown", "keydown", "touchstart", "scroll", "wheel"].forEach(function (ev) { window.addEventListener(ev, markAct, { passive: true, capture: true }); });
+setInterval(function () { if (logged().length && lastAct() && Date.now() - lastAct() > IDLE_MS) idleOut(); }, 30000);
+if (logged().length && lastAct() && Date.now() - lastAct() > IDLE_MS) { S.keys = {}; S.roles = {}; S.acc = {}; saveLocal(); boot(); showLogin("Logged out after 20 minutes without use. Please log in again."); } else { markAct(); boot(); }
 </script>
 
 </body></html>
