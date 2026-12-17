@@ -652,6 +652,20 @@ td.dpnames{padding:0!important;background:#fbfdf9}td.dpnames table{width:100%}td
 .addnew input{flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--brand);border-radius:10px;background:var(--sunk);color:var(--ink);font:500 14px var(--f-body)}
 .addnew .anerr{flex-basis:100%;font-style:normal;font-size:12px;color:var(--bad)}
 .addnew .anerr:empty{display:none}
+
+/* v26: green top bar (option C) */
+header.top.gbar{background:linear-gradient(90deg,#0B6B3A,#11804a);color:#fff;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 2px 10px rgba(11,107,58,.18)}
+header.top.gbar .brand b{color:#fff}header.top.gbar .brand small{color:#cfe8d8}header.top.gbar .brand small .vo{color:#fff}
+header.top.gbar .seg{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);box-shadow:none}
+header.top.gbar .seg button{color:#e8f5ec;display:inline-flex;align-items:center;gap:6px}
+header.top.gbar .seg button[aria-pressed="true"]{background:#fff;color:#0B6B3A;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header.top.gbar .seg button[aria-pressed="true"] .ldot{box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(11,107,58,.25)}
+.ldot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
+.mstep{display:inline-flex;align-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px}
+.mstep select{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff;font-weight:700;padding:6px 4px;cursor:pointer;-webkit-appearance:none;appearance:none;text-align:center}
+.mstep select option{color:#15231B}
+@media(max-width:760px){header.top .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}header.top .seg::-webkit-scrollbar{display:none}header.top .seg button{flex:none}}
+.mbtn{border:0;background:none;color:#cfe8d8;font-size:18px;width:28px;height:30px;border-radius:999px;cursor:pointer;line-height:1}.mbtn:hover:not(:disabled){background:rgba(255,255,255,.15);color:#fff}.mbtn:disabled{opacity:.3;cursor:default}
 </style>
 <div id="app"></div>
 <div id="layer"></div>
@@ -697,6 +711,7 @@ function fd(k) { return k ? pd(k).toLocaleDateString("en-GB", { day: "2-digit", 
 function t12(t) { if (!t) return "–"; var h = +t.slice(0, 2); return (h % 12 || 12) + ":" + t.slice(3, 5) + (h < 12 ? " AM" : " PM"); }
 function mins(t) { return t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : null; }
 function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+function mbtnState() { var m = $("#month"); if (!m) return; document.querySelectorAll(".mbtn").forEach(function (b) { var i = m.selectedIndex + (+b.dataset.ms); b.disabled = i < 0 || i >= m.options.length; }); }
 function locs() { return LOCS.filter(function (l) { return S.keys[l] && (S.loc === "ALL" || S.loc === l) && (!S.only || S.only.indexOf(l) >= 0); }); }
 /* view-only login (warehouse PIN): attendance only, nothing can be changed */
 function VIEW() { return logged().some(function (l) { return S.roles[l] === "view"; }); }
@@ -852,12 +867,14 @@ function boot() {
   $("#app").innerHTML = '<div class="shell"><aside class="side"><div class="sbrand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd</small></div></div>' +
     '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["joiners", "New joiners"], ["apppins", "Staff app PINs"], ["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
     '<div class="sfoot"><div class="suser"><span class="av">' + esc(ini(S.name)) + '</span><div><b>' + esc(S.name || "User") + '</b><small>' + role + '</small></div><button class="hbtn" id="logout" title="Log out" aria-label="Log out">⏻</button></div></div></aside>' +
-    '<div class="mainc"><header class="top"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + '</small></div></div>' +
-    '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">' + (logged().length > 2 ? "All" : "Both") + '</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '">' + LOCN[l] + "</button>"; }).join("") + "</div>" +
-    (vo ? '' : '<select id="month" aria-label="Salary month">' + mo.join("") + '</select>') + '</div></header>' +
+    '<div class="mainc"><header class="top gbar"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + ' · ' + new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + '</small></div></div>' +
+    '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">' + (logged().length > 2 ? "All" : "Both") + '</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '"><i class="ldot" style="background:' + LOCC[l] + '"></i>' + LOCN[l] + "</button>"; }).join("") + "</div>" +
+    (vo ? '' : '<div class="mstep"><button type="button" class="mbtn" data-ms="1" aria-label="Previous month">‹</button><select id="month" aria-label="Salary month">' + mo.join("") + '</select><button type="button" class="mbtn" data-ms="-1" aria-label="Next month">›</button></div>') + '</div></header>' +
     '<div class="wrap"><div id="warns"></div><main id="view"></main></div></div></div>';
   document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { S.loc = b.dataset.loc; S.dept = ""; saveLocal(); render(); }; });
   if ($("#month")) $("#month").value = S.month;
+  document.querySelectorAll(".mbtn").forEach(function (b) { b.onclick = function () { var m = $("#month"), i = m.selectedIndex + (+b.dataset.ms); if (i < 0 || i >= m.options.length) return; m.selectedIndex = i; m.dispatchEvent(new Event("change")); mbtnState(); }; });
+  mbtnState();
   if ($("#month")) $("#month").onchange = function () { S.month = this.value; var had = locs().every(haveMon); render().then(function () { if (had) quiet("month"); prefetch(); }); };
   $("#logout").onclick = function () { S.keys = {}; S.roles = {}; S.acc = {}; S.users = {}; S.uform = null; S.today = {}; S.mon = {}; S.mc = {}; S.hols = {}; S.bank = {}; S.pick = {}; S.ph = {}; S.phAt = {}; S.phOld = {}; S.gate = {}; S.gshow = {}; S.apins = {}; S.apShow = {}; S.nj = {}; S.dm = {}; saveLocal(); try { localStorage.removeItem("ugaooHRc"); LOCS.forEach(function (l) { localStorage.removeItem("ugaooPh_" + l); }); } catch (e) {} IDBC = null; IDBPH = {}; idbDone = false; idbSet("c", null); LOCS.forEach(function (l) { idbSet("ph_" + l, null); }); showLogin("Logged out."); };
   $("#view").addEventListener("click", onViewClick);
