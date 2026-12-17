@@ -685,6 +685,8 @@ body{font-family:var(--f-body);background:var(--bg)}
 .slab{display:none}
 .ngrp{color:var(--side-mut);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:14px 12px 6px}
 .ngrp:first-child{padding-top:4px}
+.uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
+.utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
 nav.tabs a:hover{background:rgba(255,255,255,.06);color:#fff}
 nav.tabs a[aria-current="page"]{background:#2F9E5B;color:#fff;font-weight:700;box-shadow:none}
@@ -2285,11 +2287,11 @@ function accStr(o) { return SECS.filter(function (s) { return o[s[0]]; }).map(fu
 function vUsers() {
   var list = allUsers(), f = S.uform, tm = TEAM(), cols = tm ? uSecs() : SECS;
   var nameOf = function (em) { if (!em) return "Admin"; var x = list.filter(function (y) { return y.email === em; })[0]; return x ? x.name : em; };
-  var head = "<tr><th>User</th><th>Warehouses</th>" + cols.map(function (s) { return '<th class="c2">' + s[1] + "</th>"; }).join("") + (tm ? "" : "<th>Added by</th>") + "<th>Status</th><th></th></tr>";
+  var head = "<tr><th>User</th><th>Warehouses</th>" + cols.map(function (s) { return '<th class="c2">' + s[1] + "</th>"; }).join("") + (tm ? "" : "<th>Added by</th>") + "</tr>";
   var rows = list.map(function (u) {
-    return '<tr class="nolink"><td><b>' + esc(u.name) + "</b>" + (u.acc.team === "E" ? ' <span class="pill tmgr">Team manager</span>' : "") + '<br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + "</span></td><td>" + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
+    return '<tr class="nolink"><td><b>' + esc(u.name) + "</b>" + (u.acc.team === "E" ? ' <span class="pill tmgr">Team manager</span>' : "") + '<br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + '</span><div class="uacts"><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button><button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button><button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></div></td><td>' + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
       cols.map(function (s) { var a = u.acc[s[0]] || ""; return '<td class="c2"><span class="acc ' + (a || "N") + '">' + (a === "E" ? "Edit" : a === "V" ? "View" : "–") + "</span></td>"; }).join("") +
-      (tm ? "" : '<td class="small" style="white-space:nowrap">' + esc(nameOf(u.by)) + "</td>") + '<td><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span></td><td style="white-space:nowrap"><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button> <button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button> <button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></td></tr>';
+      (tm ? "" : '<td class="small" style="white-space:nowrap">' + esc(nameOf(u.by)) + "</td>") + "</tr>";
   }).join("");
   return '<div class="vhead"><div><h1>' + (tm ? "My team" : "Users &amp; access") + '</h1><p>' + (tm ? list.length + " people you added. Only you and HR can see this list. You can give your own warehouses and sections, up to your own access. When you save a new person, the sheet emails them the link and their own PIN." : "Give each person their own login. Pick the warehouses and the sections they can open, View or Edit. Turn on Team manager to let a person add and manage their own team. When you save a new user, the sheet emails them the link and their own PIN.") + '</p></div><div class="tools"><button class="pri" data-act="u-new">+ Add user</button></div></div>' +
     (f ? userForm(f) : "") +
