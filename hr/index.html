@@ -740,6 +740,30 @@ input[type=text],input[type=search],input[type=email],input[type=number],input[t
 .lchip{display:inline-flex;align-items:center;gap:6px;background:#E3F2E8;color:#0E3B2A;border-radius:20px;padding:5px 5px 5px 12px;font-size:13px;font-weight:700}.lchip i{font-style:normal;font-weight:500;color:#1F6B43}
 .lchip button{border:0;background:#fff;color:#0E3B2A;width:24px;height:24px;border-radius:50%;cursor:pointer;font:800 14px var(--f-body);line-height:1;padding:0}
 #llist li{display:flex;align-items:center;gap:10px;white-space:normal}#llist li>span{flex:1}#llist li em{font-style:normal;font-size:12px;font-weight:700;color:#1F6B43}#llist small.lnow{color:#8A4B00}#llist small.lnone{color:#1F6B43}
+/* v31: option A register + dark green table headers on every page */
+thead th,.pht th{background:#0E3B2A!important;color:#fff!important;font-size:11px!important;font-weight:800!important;letter-spacing:1px!important;text-transform:uppercase!important;border-bottom:0!important;padding-top:12px;padding-bottom:12px}
+thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-right-radius:10px}
+.dpnames thead th,.drawer thead th{font-size:10.5px!important}
+.mgrid thead th{padding:8px 1px!important;min-width:32px}
+.mgrid thead th.nm{padding:12px 14px!important;z-index:3}
+.dtile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:28px;height:38px;border-radius:8px;font-style:normal;letter-spacing:0}
+.dtile b{font-size:13px;font-weight:800;color:#fff;line-height:1.1}.dtile small{font-size:9.5px;font-weight:700;letter-spacing:.6px;color:#9FC7AE;line-height:1.2;text-transform:uppercase}
+.mgrid thead th.sun .dtile{background:#D2402F}.mgrid thead th.sun .dtile small{color:#FFE3DF}
+.mgrid thead th.hd .dtile{background:#F2B544}.mgrid thead th.hd .dtile b,.mgrid thead th.hd .dtile small{color:#3B2A00}
+.mgrid thead th.tdy .dtile{background:#E3F2E8}.mgrid thead th.tdy .dtile b{color:#0E3B2A}.mgrid thead th.tdy .dtile small{color:#1F6B43}
+.mgrid thead th.sh{white-space:nowrap;padding:8px 10px!important}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}.dot.p{background:#5FD08F}.dot.a{background:#FF8A7A}.dot.o{background:#8DB8F0}.dot.m{background:#F2B544}
+.mgrid td.sun{background:#FFF4F2}.mgrid td.tdy{background:#F4FAF6}
+.mgrid td.sum{padding:6px 8px}
+.sb{display:inline-block;font-weight:800;border-radius:8px;padding:4px 9px;min-width:14px}.sb.p{color:#1F6B43;background:#E9F5EE}.sb.a{color:#B42318;background:#FDEDEC}.sb.o{color:#1D4F7A;background:#EAF1F9}.sb.m{color:#8A4B00;background:#FFF2DB}
+.c{border-radius:7px!important;font-weight:800;height:26px;line-height:26px;min-width:28px}
+.c.P{background:#E6F4EC;color:#17603A}.c.A{background:#FDECEA;color:#B42318}
+.c.HD{background:#E8EEF9;color:#2B4C8C}.c.L{background:#F3EAFB;color:#6B3FA0}
+.c.WO{background:#EEF1F4;color:#4B5563}.c.H{background:#FFF3D6;color:#8A5A00}
+.c.WW,.c.HW{background:#FFF3D6;color:#8A5A00;box-shadow:inset 0 0 0 1px #F0C766}
+.c.late{box-shadow:inset 0 -3px 0 #E9A23B}
+.legend .c{height:22px;line-height:22px;min-width:26px}
+.pill.in{background:#E6F4EC;color:#17603A}.pill.abs,.pill.mp{background:#FDECEA;color:#B42318}.pill.out{background:#E8EEF9;color:#2B4C8C}.pill.wo{background:#EEF1F4;color:#4B5563}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1244,13 +1268,13 @@ function corrMap() { var m = {}; locs().forEach(function (l) { if (S.mon[l]) S.m
 function vAttendance() {
   var L = locs().filter(function (l) { return S.mon[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
   var M0 = S.mon[L[0]], all = emps(S.mon), list = filt(all), cm = corrMap(), lab = { P: "P", A: "A", HD: "½", L: "L", WO: "WO", H: "H", WW: "2×", MP: "?", "": "" };
-  var head = '<tr><th class="nm">Staff</th>'; for (var k = 0; k < M0.days; k++) { var dt = M0.month + "-" + String(k + 1).padStart(2, "0"), w = pd(dt).getDay(); var hn = M0.hol[k] || holOn(dt); head += '<th class="' + (hn ? "hd" : w === 0 ? "sun" : "") + '" title="' + esc(hn ? "Holiday: " + hn : "") + '">' + (k + 1) + "<br>" + (hn ? "★" : "SMTWTFS"[w]) + "</th>"; }
-  head += '<th class="n">P</th><th class="n">A</th><th class="n">OT h</th><th class="n">Missed</th></tr>';
+  var head = '<tr><th class="nm">Staff</th>'; for (var k = 0; k < M0.days; k++) { var dt = M0.month + "-" + String(k + 1).padStart(2, "0"), w = pd(dt).getDay(); var hn = M0.hol[k] || holOn(dt); head += '<th class="' + (dt === M0.today ? "tdy" : hn ? "hd" : w === 0 ? "sun" : "") + '" title="' + esc(hn ? "Holiday: " + hn : "") + '"><i class="dtile"><b>' + (k + 1) + "</b><small>" + (hn ? "★" : ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][w]) + "</small></i></th>"; }
+  head += '<th class="n sh"><i class="dot p"></i>Present</th><th class="n sh"><i class="dot a"></i>Absent</th><th class="n sh"><i class="dot o"></i>OT hrs</th><th class="n sh"><i class="dot m"></i>Missed</th></tr>';
   var body = list.map(function (e) { var M = S.mon[e.loc];
     return '<tr data-id="' + esc(e.id) + '"><td class="nm"><b>' + esc(e.name) + '</b><br><span class="id">' + esc(e.id) + locTag(e) + (e.left ? " · left" : "") + "</span></td>" + e.days.st.map(function (x, k) { var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
       var fl = e.days.fl ? e.days.fl[k] || "" : "", tip = (c.inn ? (e.days.fl ? "Dept " : "") + c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (e.days.gin && (e.days.gin[k] || e.days.gout[k]) ? " · Gate " + (e.days.gin[k] || "–") + " – " + (e.days.gout[k] || "–") : "") + (fl.indexOf("S") >= 0 ? " · Slow to department: " + e.days.gap[k] + " min" : "") + (fl.indexOf("G") >= 0 ? " · Gate time used (no department scan)" : "") + (ed ? " · Corrected: " + ed.reason : "");
-      return '<td><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
-      '<td class="sum n">' + (e.sum.P + e.sum.HD * 0.5) + '</td><td class="sum n">' + e.sum.A + '</td><td class="sum n">' + e.sum.OT + '</td><td class="sum n' + (e.sum.MP ? " neg" : "") + '">' + e.sum.MP + "</td></tr>"; }).join("");
+      return '<td' + (c.date === M.today ? ' class="tdy"' : pd(c.date).getDay() === 0 ? ' class="sun"' : '') + '><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
+      '<td class="sum n"><b class="sb p">' + (e.sum.P + e.sum.HD * 0.5) + '</b></td><td class="sum n"><b class="sb a">' + e.sum.A + '</b></td><td class="sum n"><b class="sb o">' + e.sum.OT + '</b></td><td class="sum n' + (e.sum.MP ? " neg" : "") + '"><b class="sb m">' + e.sum.MP + "</b></td></tr>"; }).join("");
   return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") || !ADMIN() ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + '</div></div>' + (!canEd("attendance") || !ADMIN() ? '' : bulkPanel()) +
     holStrip(M0.month) + '<div class="scroll" style="max-height:70vh"><table class="mgrid"><thead>' + head + "</thead><tbody>" + (body || '<tr><td class="nm">No staff match.</td></tr>') + "</tbody></table></div>" +
     '<div class="legend">' + (L.some(function (l) { return S.mon[l].dmode; }) ? '<span><i class="c P flg">P</i>Pune: slow to department or gate time used (hover or tap for times)</span>' : "") + '<span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
