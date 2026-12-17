@@ -1347,7 +1347,7 @@ $("#layer").addEventListener("submit", function (ev) {
   if (!reason) { toast("Write a reason for the change", true); $("#ednote").focus(); return; }
   var timed = (code === "P" || code === "HD") && !$("#edin").disabled, p = { api: "hr_edit", id: e.id, date: date, code: code, reason: reason };
   if (timed) { p.inn = $("#edin").value; p.out = $("#edout").value; if (!p.inn || !p.out || p.out <= p.inn) { toast("OUT time must be after IN time", true); return; } }
-  write(e.loc, p, "Saved to " + LOCN[e.loc] + " sheet", ev.target, function () { if (date === isoD(new Date())) delete S.today[e.loc]; openEmp(openId); });
+  write(e.loc, p, "Saved to " + LOCN[e.loc] + " sheet", ev.target, function () { openEmp(openId); });
 });
 
 /* =================== writes =================== */
@@ -1375,7 +1375,7 @@ function onViewClick(ev) {
     if (a.indexOf("up-") === 0 && onUpClick(a)) return;
     if (a === "reload-today") return reload("today");
     if (a === "kpi") return openKpi(act.dataset.k);
-    if (a === "dpt") { if (ev.target.closest("[data-id]") && ev.target.closest(".dpnames")) return openEmp(ev.target.closest("[data-id]").dataset.id, S.dRows ? S.dRows.day : null); S.dOpen = S.dOpen === act.dataset.d ? "" : act.dataset.d; return render(); }
+    if (a === "dpt") { if (ev.target.closest("[data-id]") && ev.target.closest(".dpnames")) return openEmp(ev.target.closest("[data-id]").dataset.id); S.dOpen = S.dOpen === act.dataset.d ? "" : act.dataset.d; return render(); }
     if (a === "dpt-xl") return deptXl();
     if (a === "pday") return goDay(act.dataset.d === "0" ? "" : isoD(new Date(pd(S.pDay || todayK()).getTime() + (+act.dataset.d) * 864e5 + 2 * 36e5)));
     if (a === "pf") { S.pF = act.dataset.f; return render(); }
@@ -1700,7 +1700,7 @@ function openKpi(k) {
   $("#kq").oninput = function () { $("#klist").innerHTML = kRows(list, this.value); };
   $(".drawer").addEventListener("click", function (ev) {
     var kb = ev.target.closest("[data-kk]"); if (kb) return openKpi(kb.dataset.kk);
-    var tr = ev.target.closest("tr[data-kid]"); if (tr) { var id = tr.dataset.kid; closeEmp(); openEmp(id, S.kl.date); }
+    var tr = ev.target.closest("tr[data-kid]"); if (tr) { var id = tr.dataset.kid; closeEmp(); openEmp(id); }
   });
 }
 var WOD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
