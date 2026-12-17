@@ -921,6 +921,7 @@ function render(bg) {
   document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.loc === S.loc); });
   if ($("#month")) $("#month").disabled = v === "today";
+  njBadge(); phBadge();
   var L0 = v === "gate" ? gLocs() : v === "users" ? uLocs() : v === "apppins" ? apLocs() : v === "joiners" ? njLocs() : locs();
   var ready = function (l) { return v === "joiners" ? !!S.nj[l] : v === "gate" ? !!S.gate[l] : v === "users" ? !!S.users[l] : v === "apppins" ? !!S.apins[l] && haveMon(l) : (v === "today" ? !!S.today[l] : haveMon(l)) && (!BANKV[v] || !!S.bank[l]) && (!HOLV[v] || !S.hols || !!S.hols[l]); };
   var draw = function (final) {
@@ -934,7 +935,7 @@ function render(bg) {
     S.only = v === "users" ? null : have;
     /* v30: no jumping while scans come in. Same page = leave it alone; changed page = swap it in place and keep every scroll position */
     try { var html = VIEWS[v](), vw = $("#view");
-      if (bg === true && vw.dataset.v === v && S.lastHtml === html && !S.vDirty) return;
+      if (bg === true && vw.dataset.v === v && S.lastHtml === html && !S.vDirty) { njBadge(); phBadge(); return; }
       var sy = window.scrollY, sx = window.scrollX, old = vw.dataset.v === v ? Array.prototype.map.call(vw.querySelectorAll(".scroll,[data-keep]"), function (el) { return [el.scrollLeft, el.scrollTop]; }) : [];
       if (old.length || vw.dataset.v === v) vw.style.minHeight = vw.offsetHeight + "px";
       vw.innerHTML = html; vw.dataset.v = v; S.lastHtml = html; wire(hadQ);
@@ -1984,8 +1985,10 @@ function gateCard(g) {
 }
 var APP_URL = "https://ugaookpi.github.io/gate-scanner/app/";
 function phD(t) { var m = String(t || "").match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/); if (!m) return String(t || ""); return +m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1] + (m[4] ? ", " + m[4] : ""); }
+/* v30: badges count only the warehouse picked at the top (all of them when "All" is picked) */
+function badgeLocs() { return logged().filter(function (l) { return S.loc === "ALL" || S.loc === l; }); }
 function phBadge() {
-  var n = 0; logged().forEach(function (l) { if (!lvl("gate", l)) return; var g = S.gate[l], T = S.today[l]; if (g && g.preq) n += g.preq.length; else if (T && T.phw) n += T.phw; });
+  var n = 0; badgeLocs().forEach(function (l) { if (!lvl("gate", l)) return; var g = S.gate[l], T = S.today[l]; if (g && g.preq) n += g.preq.length; else if (T && T.phw) n += T.phw; });
   var a = document.querySelector('nav.tabs a[data-v="gate"]'); if (!a) return;
   var b = a.querySelector(".nbadge"); if (!n) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("span"); b.className = "nbadge"; a.appendChild(b); } b.textContent = n;
@@ -2298,7 +2301,7 @@ function needNj(part) {
   }));
 }
 function njBadge() {
-  var n = 0; logged().forEach(function (l) { var T = S.today[l]; if (T && T.njw && lvl("staff", l)) n += T.njw; var J = S.nj[l]; if (J && J.reqs && lvl("staff", l) && !(T && T.njw !== undefined)) n += J.reqs.filter(function (x) { return x.st === "Waiting"; }).length; });
+  var n = 0; badgeLocs().forEach(function (l) { var T = S.today[l]; if (T && T.njw && lvl("staff", l)) n += T.njw; var J = S.nj[l]; if (J && J.reqs && lvl("staff", l) && !(T && T.njw !== undefined)) n += J.reqs.filter(function (x) { return x.st === "Waiting"; }).length; });
   var a = document.querySelector('nav.tabs a[data-v="joiners"]'); if (!a) return;
   var b = a.querySelector(".nbadge"); if (!n) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("span"); b.className = "nbadge"; a.appendChild(b); } b.textContent = n;
