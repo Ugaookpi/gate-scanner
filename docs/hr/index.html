@@ -732,6 +732,9 @@ input[type=text],input[type=search],input[type=email],input[type=number],input[t
 .mgrid td.nm .id{font-family:var(--f-body);font-size:12px}
 .mgrid th.nm,.mgrid td.nm{padding:6px 14px;line-height:1.35}
 .mgrid thead th.nm{background:var(--surface)}
+.acomb{position:relative}.acomb #advq{min-width:230px}
+.alist{position:absolute;left:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -12px rgba(14,59,42,.35);max-height:260px;overflow:auto;z-index:20;min-width:100%;font-weight:500}
+.alist li{padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:var(--ink)}.alist li.on,.alist li:hover{background:#E3F2E8}.alist li.none{color:var(--muted);cursor:default;background:none}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1295,6 +1298,19 @@ function advStatus(P) {
   var left = P.list.filter(function (x) { return x.st !== "done"; }).length;
   return '<span class="pill ' + (P.status === "later" ? "out" : "late") + '">' + (P.status === "later" ? "Starts " + monL(P.next.m) : "Pending") + '</span><br><span class="small">Next cut ' + monL(P.next.m) + " · " + inr(P.next.amt) + (left > 1 ? " · " + left + " months, ends " + monL(P.last.m) : "") + "</span>";
 }
+/* v30: Give an advance: blank search box, matching staff drop down under it */
+var ADVL = [];
+function advCombo() {
+  var aq = $("#advq"), al = $("#alist"), hid = $("#aid"); if (!aq) return;
+  var cur = [], hi = 0;
+  var paint = function () { al.innerHTML = cur.length ? cur.map(function (o, i) { return '<li role="option" data-i="' + i + '"' + (i === hi ? ' class="on"' : "") + ">" + esc(o.t) + "</li>"; }).join("") : '<li class="none">No staff match</li>'; al.hidden = false; };
+  var show = function () { var q = aq.value.trim().toLowerCase(); hid.value = ""; aq.setCustomValidity(""); cur = ADVL.filter(function (o) { return !q || o.t.toLowerCase().indexOf(q) >= 0; }).slice(0, 40); hi = 0; paint(); };
+  var pick = function (o) { if (!o) return; aq.value = o.t; hid.value = o.v; aq.setCustomValidity(""); al.hidden = true; };
+  aq.oninput = show; aq.onfocus = function () { if (!hid.value) show(); };
+  aq.onblur = function () { setTimeout(function () { al.hidden = true; }, 150); };
+  aq.onkeydown = function (ev) { if (al.hidden) return; if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); hi = Math.max(0, Math.min(cur.length - 1, hi + (ev.key === "ArrowDown" ? 1 : -1))); paint(); } else if (ev.key === "Enter" && cur.length) { ev.preventDefault(); pick(cur[hi]); } else if (ev.key === "Escape") al.hidden = true; };
+  al.onmousedown = function (ev) { ev.preventDefault(); var li = ev.target.closest("li[data-i]"); if (li) pick(cur[+li.dataset.i]); };
+}
 function vAdvances() {
   var L = locs().filter(function (l) { return S.mon[l]; }); if (!L.length) return '<p class="empty">No data.</p>';
   var list = [], tot = 0, rec = 0, pend = 0, cut = 0, q = (S.aq || "").toLowerCase(), fs = S.af || "all";
@@ -1302,11 +1318,11 @@ function vAdvances() {
   list.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   var cnt = { all: list.length, pend: 0, rec: 0 }; list.forEach(function (x) { if (x.P.status === "rec") cnt.rec++; else cnt.pend++; });
   var shown = list.filter(function (x) { return (fs === "all" || (fs === "rec" ? x.P.status === "rec" : x.P.status !== "rec")) && (!q || (x.name + " " + x.id).toLowerCase().indexOf(q) >= 0); });
-  var opts = emps(S.mon).filter(function (e) { return !e.left; }).map(function (e) { return '<option value="' + e.loc + "|" + esc(e.id) + '">' + esc(e.id) + " · " + esc(e.name) + "</option>"; }).join("");
+  var opts = ""; ADVL = emps(S.mon).filter(function (e) { return !e.left; }).map(function (e) { return { v: e.loc + "|" + e.id, t: e.id + " · " + e.name }; });
   var t = isoD(new Date()), ed = canEd("advances");
   return '<div class="vhead"><div><h1>Advances</h1><p>Each advance is cut from Net pay every month until it is paid back. Tap an advance to see its month-by-month plan' + (ed ? " or edit it" : "") + '.</p></div><div class="tools"><input type="search" id="aq" placeholder="Search name or ID" value="' + esc(S.aq || "") + '"><div class="seg2">' + [["all", "All"], ["pend", "Pending"], ["rec", "Recovered"]].map(function (f) { return '<button data-act="adv-f" data-f="' + f[0] + '"' + (fs === f[0] ? ' class="on"' : "") + ">" + f[1] + " <b>" + cnt[f[0]] + "</b></button>"; }).join("") + "</div></div></div>" +
     '<div class="kpis">' + kpi("Advances given", inr(tot), list.length + " entries", "") + kpi("Recovered", inr(rec), "Cut in earlier months", "ok") + kpi("Pending", inr(pend), "Still to cut, incl. this month", "bad") + kpi("Cut this month", inr(cut), "In " + mname(true) + " salary", "warn") + "</div>" +
-    (!ed ? '' : '<section class="panel" style="margin-bottom:16px"><h2>Give an advance</h2><form class="form" id="advf"><label>Staff<select id="aid" required>' + opts + '</select></label><label>Date given<input type="date" id="adate" value="' + t + '" required></label><label>Amount ₹<input type="number" id="aamt" min="100" step="100" required style="width:110px"></label><label>Cut per month ₹<input type="number" id="aper" min="0" step="100" placeholder="All at once" style="width:120px"></label><label>Start cutting from<input type="month" id="afrom"></label><label>Reason<input type="text" id="anote" placeholder="e.g. Medical" style="width:160px"></label><button class="pri" type="submit">Save advance</button></form><p class="note" style="margin:0">Leave “Cut per month” empty to cut the full amount in one month. Leave “Start cutting from” empty to start in the month it is given.</p></section>') +
+    (!ed ? '' : '<section class="panel" style="margin-bottom:16px"><h2>Give an advance</h2><form class="form" id="advf"><label class="acomb">Staff<input id="advq" type="text" autocomplete="off" placeholder="Type name or ID" required><input type="hidden" id="aid"><ul id="alist" class="alist" role="listbox" hidden></ul></label><label>Date given<input type="date" id="adate" value="' + t + '" required></label><label>Amount ₹<input type="number" id="aamt" min="100" step="100" required style="width:110px"></label><label>Cut per month ₹<input type="number" id="aper" min="0" step="100" placeholder="All at once" style="width:120px"></label><label>Start cutting from<input type="month" id="afrom"></label><label>Reason<input type="text" id="anote" placeholder="e.g. Medical" style="width:160px"></label><button class="pri" type="submit">Save advance</button></form><p class="note" style="margin:0">Leave “Cut per month” empty to cut the full amount in one month. Leave “Start cutting from” empty to start in the month it is given.</p></section>') +
     '<div class="scroll"><table class="advt"><thead><tr><th>Date</th><th>Staff</th><th class="n">Amount</th><th class="n">Cut / month</th><th class="n">Recovered</th><th class="n">Pending</th><th>Status · next cut</th><th>Reason</th></tr></thead><tbody>' +
     (shown.map(function (a) { return '<tr data-adv="' + a.loc + "|" + a.row + '"><td>' + fd(a.date) + "</td><td><b>" + esc(a.name) + '</b><br><span class="id">' + esc(a.id) + (S.loc === "ALL" ? " · " + LOCN[a.loc] : "") + '</span></td><td class="n">' + inr(a.amt) + '</td><td class="n">' + (a.per && a.per < a.amt ? inr(a.per) : "All at once") + '</td><td class="n ok">' + (a.P.rec ? inr(a.P.rec) : "–") + '</td><td class="n' + (a.P.pend ? " neg" : "") + '">' + (a.P.pend ? inr(a.P.pend) : "–") + "</td><td>" + advStatus(a.P) + "</td><td>" + esc(a.note) + "</td></tr>"; }).join("") ||
     '<tr class="nolink"><td colspan="8" class="empty">No advances' + (fs !== "all" || q ? " match." : " yet.") + "</td></tr>") + "</tbody></table></div>" +
@@ -1552,7 +1568,8 @@ function wire(hadQ) {
   var bf = $("#bulkf"); if (bf) bf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#bloc").value, inn = $("#bin").value, out = $("#bout").value;
     if (!inn || !out || out <= inn) { toast("OUT time must be after IN time", true); return; }
     write(l, { api: "hr_bulk", date: $("#bdate").value, inn: inn, out: out, reason: $("#bnote").value }, function (r) { S.bulk = false; return r.full || r.outOnly ? r.full + " marked present" + (r.outOnly ? ", " + r.outOnly + " given OUT time" : "") : "Nobody was missing a scan that day"; }, bf); };
-  var af = $("#advf"); if (af) af.onsubmit = function (ev) { ev.preventDefault(); var v = $("#aid").value.split("|"), from = $("#afrom").value;
+  advCombo();
+  var af = $("#advf"); if (af) af.onsubmit = function (ev) { ev.preventDefault(); if (!$("#aid").value) { $("#advq").setCustomValidity("Pick a staff member from the list"); $("#advq").reportValidity(); return; } var v = $("#aid").value.split("|"), from = $("#afrom").value;
     write(v[0], { api: "hr_addadv", id: v[1], date: $("#adate").value, amt: $("#aamt").value, per: $("#aper").value, from: from ? from + "-01" : "", note: $("#anote").value }, "Advance saved in " + LOCN[v[0]] + " sheet", af); };
   var nf = $("#addf"); if (nf) nf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#nloc").value, c = { loc: l, name: $("#nname").value.trim(), dept: $("#ndept").value.trim(), role: $("#nrole").value.trim() };
     write(l, { api: "hr_addemp", name: c.name, dept: c.dept, role: c.role, sal: $("#nsal").value, doj: $("#ndoj").value }, function (r) { c.id = r.id; S.addStaff = false; S.newCard = c; return c.name + " added as " + r.id; }, nf); };
