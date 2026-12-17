@@ -2653,10 +2653,10 @@ setInterval(function () {
     return ch ? (ed ? 2 : 1) : 0; }, function (e) { if (/Unknown request/.test(e.message)) S.noPing[l] = 1; return false; }); })).then(function (ch) {
     pinging = false;
     if (!ch.some(Boolean) || cur() !== v) return;
-    /* v29: a scan (not an edit) reloads Today at most every 10 s and other pages at most every 60 s, so a busy gate doesn't keep the page reloading */
+    /* v30: a scan reloads Today at once (the page no longer jumps, so this is safe) and other pages at most every 15 s */
     var edit = ch.some(function (x) { return x === 2; });
     if (!edit && v !== "joiners" && v !== "gate") {
-      var gap = v === "today" ? 10000 : 60000, last = (S.lastQ || {})[v] || 0, wait = last + gap - Date.now();
+      var gap = v === "today" ? 0 : 15000, last = (S.lastQ || {})[v] || 0, wait = last + gap - Date.now();
       if (wait > 0) { if (!S.qT) S.qT = setTimeout(function () { S.qT = null; if (cur() === v) { (S.lastQ = S.lastQ || {})[v] = Date.now(); quiet(v === "today" ? "today" : "month"); } }, wait); return; }
       (S.lastQ = S.lastQ || {})[v] = Date.now();
     }
