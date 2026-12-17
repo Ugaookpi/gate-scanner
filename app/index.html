@@ -72,6 +72,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
 /* Ugaoo Gate app */
 #wh{justify-content:flex-start;padding-top:max(26px,env(safe-area-inset-top));overflow-y:auto}
 .whl{display:flex;flex-direction:column;gap:10px;width:100%;max-width:440px}
+.whl button.sel{outline:4px solid #5dff9f}
 .whl button{margin:0;width:100%;font-size:22px;padding:16px 18px;text-align:left;border-radius:14px;display:flex;align-items:center;gap:12px;color:#15231B}
 .whl i{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
 .whn{font-size:15px;background:rgba(0,0,0,.25);border-radius:999px;padding:4px 12px;display:inline-block;margin-bottom:10px}
@@ -94,9 +95,26 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
 
 <div class="scr" id="wh">
   <img class="lg" src="../logo.png" alt="">
-  <div class="t" style="font-size:32px">Ugaoo Gate</div>
-  <div class="b" style="font-size:18px;margin-bottom:14px">Set up this phone once. Which warehouse is it at?</div>
+  <div class="t" style="font-size:30px">Register this phone</div>
+  <div class="b" style="font-size:16px;margin-bottom:6px;max-width:440px">Fill your details. The warehouse team will approve this phone, then you enter the PIN.</div>
+  <div class="njf">
+    <label>Your full name <em>*</em></label><input id="rname" maxlength="40" autocomplete="off">
+    <label>Mobile number (10 digits) <em>*</em></label><input id="rmob" inputmode="numeric" maxlength="10" autocomplete="off">
+    <label>Warehouse <em>*</em></label>
+  </div>
   <div class="whl" id="whl"></div>
+  <div class="err" id="rer"></div>
+  <button id="rgo" style="width:100%;max-width:440px">Send for approval</button>
+</div>
+
+<div class="scr" id="wait">
+  <img class="lg" src="../logo.png" alt="">
+  <div class="t" style="font-size:30px">Waiting for approval</div>
+  <div class="b" style="font-size:17px;max-width:420px">Your request went to the <b id="wwh"></b> warehouse team. When they approve, this screen moves to the PIN step by itself.</div>
+  <div class="njtok"><span style="font-size:13px;opacity:.8">Request from</span><b id="wnm" style="font-size:24px"></b><span id="wmo"></span></div>
+  <div class="err" id="wer"></div>
+  <button id="wchk">Check now</button>
+  <button class="lnk" id="wchg">Change details</button>
 </div>
 
 <div id="inst"><b>Install Ugaoo Gate on this phone for one-tap opening.</b><button id="ibtn">Install</button><button class="x" id="ix">✕</button></div>
@@ -112,7 +130,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
     <div class="err" id="er"></div>
   </div>
   <div class="f">PIN is asked once in 30 days. Staff never need it.</div>
-  <button class="lnk" id="chwh">Change warehouse</button>
+  <button class="lnk" id="chwh">Change details / warehouse</button>
 </div>
 
 <div class="scr" id="scan">
@@ -205,7 +223,7 @@ var EXP = 0;
 function sk(v) { var o = rd(); if (v) { o.key = v; o.exp = EXP; o.day = today(); } else { if (o.key) o.old = o.key; o.key = ""; } wr(o); }
 function setLoc(l) { LOC = l; API = WH[l] ? WH[l].api : "";
   var nm = WH[l] ? WH[l].n : ""; $("whn").textContent = nm + " warehouse"; $("hwh").textContent = nm; document.title = "Ugaoo Gate · " + nm; }
-function show(n) { ["ins", "wh", "pin", "scan", "res", "place", "ask", "nj", "njd"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
+function show(n) { ["ins", "wh", "wait", "pin", "scan", "res", "place", "ask", "nj", "njd"].forEach(function (s) { $(s).className = "scr" + (s === n ? " on" : ""); }); document.body.style.background = G; }
 function api(params) {
   var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
   return fetch(API + "?loc=" + LOC + "&" + q, { method: "GET", redirect: "follow" }).then(function (r) { return r.json(); });
@@ -215,9 +233,10 @@ function api(params) {
 function showPin(msg) { stopLoop(); show("pin"); $("er").textContent = msg || ""; if (PLACEQ) { $("n").value = $("n").value || PLACEQ + " scanner"; $("er").textContent = (msg ? msg + " " : "") + "This phone will be the " + PLACEQ + " scanner."; } }
 $("go").onclick = function () {
   $("er").textContent = "Checking…";
-  var o0 = rd(), q0 = { api: "login", pin: $("p").value, name: $("n").value || "Gate phone", app: 1 }; if (o0.old) q0.old = o0.old;
+  var o0 = rd(), q0 = { api: "login", pin: $("p").value, name: $("n").value || "Gate phone", app: 1, did: DID() }; if (o0.old) q0.old = o0.old;
   try { localStorage.setItem("ugaooAppName", $("n").value || ""); } catch (e) {}
   api(q0).then(function (r) {
+    if (r.needApprove) { $("p").value = ""; return apCheck(); }
     if (!r.ok) { $("er").textContent = r.msg || r.error || "Login failed"; return; }
     EXP = r.exp || 0; var o1 = rd(); delete o1.old; wr(o1); KEY = r.key; sk(r.key); $("p").value = ""; if (r.locked) { PLACE = r.place; startScan(); } else pickPlace();
   }).catch(function () { $("er").textContent = "No internet. Check mobile data and try again."; });
@@ -389,14 +408,57 @@ $("njgo").onclick = function () {
 setInterval(function () { if (KEY && !gk()) { KEY = ""; sk(""); stopCam(); showPin("30 days are over. Please enter the PIN again."); } }, 60000);
 
 /* ---------- Ugaoo Gate app: warehouse set once ---------- */
-function pickWh() {
-  stopLoop(); stopCam(); show("wh"); $("whl").innerHTML = "";
-  Object.keys(WH).forEach(function (l) { var b = document.createElement("button"); b.innerHTML = '<i style="background:' + WH[l].c + '"></i>' + WH[l].n;
-    b.onclick = function () { var o = rd(); if (o.loc !== l) o = { loc: l }; else o.loc = l; wr(o); setLoc(l); KEY = ""; showPin(""); }; $("whl").appendChild(b); });
+/* ---------- v28: register the phone (name, mobile, warehouse) -> warehouse team approves -> PIN ---------- */
+function DID() {
+  var d = ""; try { d = localStorage.getItem("ugaooDid") || ""; } catch (e) {}
+  if (!d) { d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + "-" + Math.random().toString(36).slice(2); try { localStorage.setItem("ugaooDid", d); } catch (e) {} }
+  return d;
 }
-$("chwh").onclick = function () { pickWh(); };
+var RSEL = "", WT = null;
+function pickWh(msg) {
+  stopLoop(); stopCam(); clearTimeout(WT); show("wh"); $("whl").innerHTML = ""; var o = rd();
+  $("rname").value = o.rname || ""; $("rmob").value = o.rmob || ""; RSEL = WH[o.loc] ? o.loc : ""; $("rer").textContent = msg || ""; $("rgo").disabled = false;
+  Object.keys(WH).forEach(function (l) { var b = document.createElement("button"); b.innerHTML = '<i style="background:' + WH[l].c + '"></i>' + WH[l].n; b.dataset.l = l; if (l === RSEL) b.className = "sel";
+    b.onclick = function () { RSEL = l; [].forEach.call($("whl").children, function (x) { x.className = x.dataset.l === l ? "sel" : ""; }); $("rer").textContent = ""; }; $("whl").appendChild(b); });
+}
+["rname", "rmob"].forEach(function (i) { $(i).addEventListener("input", function () { this.className = ""; }); });
+$("rgo").onclick = function () {
+  var nm = $("rname").value.trim().replace(/\s+/g, " "), mo = $("rmob").value.replace(/\D/g, ""), bad = "";
+  if (nm.length < 3) { $("rname").className = "bad"; bad = "Write your full name."; }
+  if (!/^[6-9]\d{9}$/.test(mo)) { $("rmob").className = "bad"; bad = bad || "Mobile should be 10 digits."; }
+  if (!RSEL) bad = bad || "Pick the warehouse.";
+  if (bad) { $("rer").textContent = bad; beep(false); return; }
+  var o = rd(); if (o.loc !== RSEL) { o = { loc: RSEL }; KEY = ""; } o.rname = nm; o.rmob = mo; wr(o); setLoc(RSEL);
+  $("rer").textContent = "Sending…"; $("rgo").disabled = true;
+  api({ api: "ph_req", did: DID(), name: nm, mobile: mo }).then(function (r) {
+    $("rgo").disabled = false;
+    if (r.msg === "Unknown request") { showPin("The " + WH[LOC].n + " sheet has no phone approval yet. Enter the PIN."); return; }
+    if (!r.ok) { $("rer").textContent = r.msg || r.error || "Not sent. Try again."; beep(false); return; }
+    beep(true); if (r.st === "ok") showPin("Approved ✓ Enter the PIN."); else showWait();
+  }).catch(function () { $("rgo").disabled = false; $("rer").textContent = "No internet. Check mobile data and try again."; });
+};
+function showWait(msg) {
+  stopLoop(); stopCam(); show("wait"); var o = rd(); $("wwh").textContent = WH[LOC] ? WH[LOC].n : ""; $("wnm").textContent = o.rname || ""; $("wmo").textContent = o.rmob || ""; $("wer").textContent = msg || "";
+  clearTimeout(WT); WT = setTimeout(function () { if ($("wait").className.indexOf("on") >= 0) apCheck(true); }, 10000);
+}
+/* where is this phone's request? ok -> PIN; waiting -> wait screen; not approved / removed -> form again */
+function apCheck(quiet) {
+  if (!quiet) $("wer").textContent = "Checking…";
+  return api({ api: "ph_stat", did: DID() }).then(function (r) {
+    if (r.msg === "Unknown request") return showPin("");
+    var st = r.st;
+    if (st === "ok") { beep(true); return showPin("Approved ✓ Enter the PIN given by the warehouse team."); }
+    if (st === "wait") return showWait(quiet ? "" : "Still waiting. Ask the " + (WH[LOC] ? WH[LOC].n : "") + " team to approve in Gate pass.");
+    if (st === "no") return pickWh("The warehouse team did not approve this phone. Check the details and send again.");
+    if (st === "gone") return pickWh("This phone was removed by the warehouse team. Send a new request.");
+    return pickWh("");
+  }).catch(function () { if ($("wait").className.indexOf("on") >= 0) showWait("No internet. Trying again…"); else showPin("No internet. Check mobile data."); });
+}
+$("wchk").onclick = function () { apCheck(false); };
+$("wchg").onclick = function () { pickWh(""); };
+$("chwh").onclick = function () { pickWh(""); };
 try { $("n").value = localStorage.getItem("ugaooAppName") || "Main Gate"; } catch (e) {}
-function boot() { var o = rd(); EXP = o.exp || 0; if (!WH[o.loc]) return pickWh(); setLoc(o.loc); KEY = gk(); if (KEY) startScan(); else showPin(""); }
+function boot() { var o = rd(); EXP = o.exp || 0; if (!WH[o.loc] || !o.rname) return pickWh(); setLoc(o.loc); KEY = gk(); if (KEY) startScan(); else { show("wait"); $("wwh").textContent = WH[LOC].n; $("wnm").textContent = o.rname; $("wmo").textContent = o.rmob || ""; apCheck(true); } }
 var STD0 = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone, SKIP = false;
 try { SKIP = !!localStorage.getItem("ugaooInstSkip"); } catch (e) {}
 var UA = navigator.userAgent || "", IOS = /iPhone|iPad|iPod/.test(UA), IOSX = IOS && /CriOS|FxiOS|EdgiOS/.test(UA);
