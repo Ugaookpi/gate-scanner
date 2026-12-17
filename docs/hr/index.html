@@ -670,6 +670,56 @@ header.top.gbar .seg button[aria-pressed="true"] .ldot{box-shadow:0 0 0 2px #fff
 @media(max-width:760px){header.top .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}header.top .seg::-webkit-scrollbar{display:none}header.top .seg button{flex:none}}
 .mbtn{border:0;background:none;color:#cfe8d8;font-size:18px;width:28px;height:30px;border-radius:999px;cursor:pointer;line-height:1}.mbtn:hover:not(:disabled){background:rgba(255,255,255,.15);color:#fff}.mbtn:disabled{opacity:.3;cursor:default}
 </style>
+<style>
+/* v30: new look (management sample): flat Ugaoo green side menu with groups, light header, clean cards, one font */
+:root{--f-display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
+:root:not([data-theme="dark"]){--bg:#F3F5F0;--line:#E1E8E3;--ink:#13261C;--muted:#5A6E62;--side:#0E3B2A;--side2:#0E3B2A;--side-ink:#C9DDD0;--side-mut:#7FA38E}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--line:#26342C;--ink:#E5EEE7;--muted:#94A49A;--side:#0A2418;--side2:#0A2418}}
+body{font-family:var(--f-body);background:var(--bg)}
+.side{background:var(--side)!important;border-right:0;padding:24px 16px 16px}
+.side::after{display:none!important}
+.sbrand{border-bottom:0;padding:0 8px 18px;margin-bottom:6px}
+.sbrand img{border-radius:10px;width:36px;height:36px;padding:2px;background:#fff}
+.sbrand b{font-size:16px;font-weight:800;letter-spacing:-.2px}
+.sbrand small{color:#8FB9A0;font-size:11px;font-weight:600;letter-spacing:.4px}
+.slab{display:none}
+.ngrp{color:var(--side-mut);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:14px 12px 6px}
+.ngrp:first-child{padding-top:4px}
+nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
+nav.tabs a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav.tabs a[aria-current="page"]{background:#2F9E5B;color:#fff;font-weight:700;box-shadow:none}
+nav.tabs a[aria-current="page"] svg{color:#fff}
+nav.tabs a .nbadge{margin-left:auto;background:#F2B544;color:#3B2A00}
+.suser{background:rgba(255,255,255,.06);border:0;backdrop-filter:none}
+header.top.gbar{background:transparent;color:var(--ink);box-shadow:none;border-bottom:0}
+header.top.gbar .bar{padding-top:24px;padding-bottom:6px}
+header.top.gbar .brand b{color:var(--ink);font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
+header.top.gbar .brand small{color:var(--muted);font-size:13px;font-weight:500}
+header.top.gbar .brand small .vo{color:var(--warn)}
+header.top.gbar .seg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:none}
+header.top.gbar .seg button{color:var(--muted);border-radius:8px;font-weight:600;padding:8px 14px}
+header.top.gbar .seg button[aria-pressed="true"]{background:#0E3B2A;color:#fff;box-shadow:none}
+header.top.gbar .seg button[aria-pressed="true"] .ldot{box-shadow:0 0 0 2px #fff}
+.mstep{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.mstep select{color:var(--ink)}
+.mbtn{color:var(--muted)}.mbtn:hover:not(:disabled){background:var(--sunk);color:var(--ink)}
+.vhead{background:none!important;border-radius:0;padding:4px 0 0;min-height:0;margin-bottom:18px}
+.vhead::after,.vhead::before{display:none!important}
+.vhead h1{font-family:var(--f-body);font-size:24px;font-weight:800;letter-spacing:-.4px;color:var(--ink)}
+.vhead p{color:var(--muted);font-size:14px}
+h1,h2,h3{font-family:var(--f-body)}
+.kpi{border-radius:14px;box-shadow:none;border:1px solid var(--line);padding:18px}
+.kpi::after{display:none!important}
+.kpi span{font-size:13px;font-weight:600;color:var(--muted)}
+.kpi b{font-family:var(--f-body);font-weight:800;font-size:32px;letter-spacing:-1px}
+.panel{border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+.lshow{background:#0E3B2A!important}
+.lshow::before{opacity:.5}
+.lhero h2{font-family:var(--f-body);font-weight:800;letter-spacing:-1px}
+.lform{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:36px;box-shadow:0 20px 50px -30px rgba(14,59,42,.35)}
+.lform h1{font-family:var(--f-body)}
+@media (max-width:980px){header.top.gbar .bar{padding-top:14px}header.top.gbar .brand b{font-size:20px}.ngrp{display:none}.lform{padding:24px}}
+</style>
 <div id="app"></div>
 <div id="layer"></div>
 
@@ -874,6 +924,16 @@ function find(id) { var e = null; emps(S.mon).concat(emps(S.today)).forEach(func
 
 /* =================== shell =================== */
 var idbDone = false;
+/* v30: side menu in groups (Daily, Payroll, People); the sections themselves are unchanged */
+function navHtml() {
+  var all = SECS.concat([["joiners", "New joiners"], ["apppins", "Staff app PINs"], ["users", TEAM() ? "My team" : "Users &amp; access"]]), by = {};
+  all.forEach(function (s) { by[s[0]] = s; });
+  var G = [["Daily", ["today", "attendance", "gate", "joiners"]], ["Payroll", ["statement", "advances", "bank"]], ["People", ["staff", "holidays", "qr", "apppins", "users"]]], used = {}, out = "";
+  G.forEach(function (g) { var items = g[1].filter(function (k) { return by[k] && seeSec(k); }); items.forEach(function (k) { used[k] = 1; }); if (items.length) out += '<div class="ngrp">' + g[0] + "</div>" + items.map(function (k) { return navA(by[k]); }).join(""); });
+  var rest = all.filter(function (s) { return !used[s[0]] && seeSec(s[0]); });
+  return out + rest.map(navA).join("");
+}
+function navA(s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }
 function boot() {
   if (!logged().length) return showLogin();
   if (!idbDone) { idbDone = true; return idbLoad().then(boot, boot); }
@@ -884,7 +944,7 @@ function boot() {
   var both = logged().length > 1, vo = VIEW(), ro = READONLY();
   var role = ADMIN() ? "Full access" : vo ? "Warehouse viewer" : TEAM() ? "Team manager" : ro ? "View only" : "Team member";
   $("#app").innerHTML = '<div class="shell"><aside class="side"><div class="sbrand"><img src="' + LOGO + '" alt="Ugaoo"><div><b>Attendance Desk</b><small>Ugaoo Agritech Pvt Ltd</small></div></div>' +
-    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + SECS.concat([["joiners", "New joiners"], ["apppins", "Staff app PINs"], ["users", TEAM() ? "My team" : "Users &amp; access"]]).filter(function (s) { return seeSec(s[0]); }).map(function (s) { return '<a href="#' + s[0] + '" data-v="' + s[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[s[0]] || "") + "</svg>" + s[1] + "</a>"; }).join("") + '</div></nav>' +
+    '<div class="slab">Workspace</div><nav class="tabs" aria-label="Sections"><div class="wrap">' + navHtml() + '</div></nav>' +
     '<div class="sfoot"><div class="suser"><span class="av">' + esc(ini(S.name)) + '</span><div><b>' + esc(S.name || "User") + '</b><small>' + role + '</small></div><button class="hbtn" id="logout" title="Log out" aria-label="Log out">⏻</button></div></div></aside>' +
     '<div class="mainc"><header class="top gbar"><div class="wrap bar"><div class="brand"><img src="' + LOGO + '" alt=""><div><b>' + esc(hello()) + '</b><small>Off-role staff · attendance &amp; salary' + (ro ? ' · <span class="vo">View only</span>' : '') + ' · ' + esc(S.name) + ' · ' + new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + '</small></div></div>' +
     '<div class="seg" role="group" aria-label="Location">' + (both ? '<button data-loc="ALL">' + (logged().length > 2 ? "All" : "Both") + '</button>' : "") + logged().map(function (l) { return '<button data-loc="' + l + '"><i class="ldot" style="background:' + LOCC[l] + '"></i>' + LOCN[l] + "</button>"; }).join("") + "</div>" +
