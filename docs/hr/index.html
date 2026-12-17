@@ -815,8 +815,8 @@ function fresh(ls, withToday) {
   syncMark(true);
   return Promise.all(ls.map(function (l) {
     var jobs = [];
-    if (S.mon[l] || cur() !== "today") jobs.push(call(l, { api: "hr_month", month: S.month }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.mon[l] = r; if (VIEW()) S.month = r.month; }, function () { delete S.mon[l]; }));
-    if (withToday && (S.today[l] || cur() === "today")) jobs.push(call(l, { api: "hr_today" }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.today[l] = r; }, function () { delete S.today[l]; }));
+    if (S.mon[l] || cur() !== "today") jobs.push(call(l, { api: "hr_month", month: S.month }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.mon[l] = r; if (VIEW()) S.month = r.month; }, function () {}));   /* v29: on a slow or failed reload keep the page as it was (no blank page) */
+    if (withToday && (S.today[l] || cur() === "today")) jobs.push(call(l, { api: "hr_today" }).then(function (r) { r.emps.forEach(function (e) { e.loc = l; }); S.today[l] = r; }, function () {}));
     return Promise.all(jobs);
   })).then(function () { syncMark(false); saveCache(); return render(); });
 }
@@ -2486,10 +2486,18 @@ setInterval(function () {
   var L = locs().filter(function (l) { return !S.noPing[l]; }); if (!L.length) return;
   pinging = true;
   Promise.all(L.map(function (l) { return call1(l, { api: "hr_ping", key: S.keys[l] }).then(function (r) { var old = S.gen[l], ch = old !== undefined && old !== r.g; S.gen[l] = r.g;
-    if (ch && String(old).split(".")[0] !== String(r.g).split(".")[0]) side([l], true);   // an edit, not only a scan: reload side lists in the background
-    return ch; }, function (e) { if (/Unknown request/.test(e.message)) S.noPing[l] = 1; return false; }); })).then(function (ch) {
+    var ed = ch && String(old).split(".")[0] !== String(r.g).split(".")[0];
+    if (ed) side([l], true);   // an edit, not only a scan: reload side lists in the background
+    return ch ? (ed ? 2 : 1) : 0; }, function (e) { if (/Unknown request/.test(e.message)) S.noPing[l] = 1; return false; }); })).then(function (ch) {
     pinging = false;
     if (!ch.some(Boolean) || cur() !== v) return;
+    /* v29: a scan (not an edit) reloads Today at most every 10 s and other pages at most every 60 s, so a busy gate doesn't keep the page reloading */
+    var edit = ch.some(function (x) { return x === 2; });
+    if (!edit && v !== "joiners" && v !== "gate") {
+      var gap = v === "today" ? 10000 : 60000, last = (S.lastQ || {})[v] || 0, wait = last + gap - Date.now();
+      if (wait > 0) { if (!S.qT) S.qT = setTimeout(function () { S.qT = null; if (cur() === v) { (S.lastQ = S.lastQ || {})[v] = Date.now(); quiet(v === "today" ? "today" : "month"); } }, wait); return; }
+      (S.lastQ = S.lastQ || {})[v] = Date.now();
+    }
     if (v === "joiners") return side(L, true, true);
     if (v === "gate") return side(L, false, false, true);
     if (v === "today") return quiet("today");
