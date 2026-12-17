@@ -685,6 +685,34 @@ body{font-family:var(--f-body);background:var(--bg)}
 .slab{display:none}
 .ngrp{color:var(--side-mut);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:14px 12px 6px}
 .ngrp:first-child{padding-top:4px}
+/* v30c: every page like the sample */
+.vhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
+.vhead>div:first-child{flex:1 1 420px;min-width:0}
+.vhead p{max-width:80ch}
+.vhead .tools{margin-left:auto;justify-content:flex-end;align-items:center}
+h2,.panel h2{font-family:var(--f-body);font-weight:700;font-size:16px;color:var(--ink)}
+.acard h3{font-family:var(--f-body);font-weight:700;color:var(--ink)}
+th{background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line)}
+th.act{background:var(--surface)}
+td{border-bottom:1px solid #F0F3F1}
+tbody tr:hover td{background:#F7FAF8}
+.id,td .id,.mgrid td.nm .id{font-family:var(--f-body)!important;font-size:12.5px;color:var(--muted);letter-spacing:0}
+td:has(> button.sm),td.act{white-space:nowrap}
+td > button.sm{margin:2px 0}
+button.ghost,button.pri,.ghost,.pri{border-radius:10px}
+button.sm{border-radius:8px;display:inline-flex;flex-direction:row;align-items:center;gap:4px;vertical-align:middle}
+.vhead .tools{margin-right:0!important}
+input[type=text],input[type=search],input[type=email],input[type=number],input[type=date],input[type=password],input:not([type]),select,textarea{border-radius:10px}
+.acard{border:1px solid var(--line);box-shadow:none;border-radius:14px}
+.acard::before{display:none}
+.htab tr.past td{opacity:1;color:var(--muted)}
+.htab tr.hm td{background:#FAFBF9}
+.hdate{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:10px;flex-direction:column-reverse}
+.hdate small{color:#B45309}
+.njbar{background:#EEF2EF}.njbar i{background:#2F9E5B}
+.gpc{border-color:#0E3B2A}.gpc .gtop{background:#0E3B2A}.gpc h4,.gpc .gwarn{color:#0E3B2A}
+.gpc.dp{border-color:#1F7A45}.gpc.dp .gtop{background:#1F7A45}.gpc.dp h4,.gpc.dp .gwarn{color:#1F6B43}
+.gpin{background:#E3F2E8;color:#0E3B2A}
 /* v30b: attendance register like the sample: soft rounded squares, light lines */
 .mgrid{border-collapse:collapse}
 .mgrid th,.mgrid td{border-right:0!important;border-bottom:1px solid #F0F3F1}
@@ -2064,7 +2092,7 @@ function deptCard(g, d, l) {
 function gateCard(g) {
   return '<div class="gpc"><div class="gtop"><img src="' + LOGO + '" alt="">GATE SCANNER · ' + esc(g.name.toUpperCase()) + '</div><div class="gbd"><div class="qr" data-qr="' + esc(g.url) + '"></div><div><h4>Open Gate Scanner</h4><ol><li>Scan with phone camera</li><li>Enter Gate PIN (once a day)</li><li>Show staff cards to camera</li></ol><div class="gwarn">Keep with security. Do not give to staff.</div></div></div></div>';
 }
-var APP_URL = "https://ugaookpi.github.io/gate-scanner/app/";
+var GATE_APP_URL = "https://ugaookpi.github.io/gate-scanner/app/";
 function phD(t) { var m = String(t || "").match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/); if (!m) return String(t || ""); return +m[3] + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1] + (m[4] ? ", " + m[4] : ""); }
 /* v30: badges count only the warehouse picked at the top (all of them when "All" is picked) */
 function badgeLocs() { return logged().filter(function (l) { return S.loc === "ALL" || S.loc === l; }); }
@@ -2103,7 +2131,7 @@ function vGate() {
       '<div class="gacts"><button class="pri" data-act="gate-dl" data-loc="' + l + '">⬇ Download gate pass</button><button class="ghost" data-act="gate-dl" data-pin="1" data-loc="' + l + '">⬇ With PIN printed</button>' +
       (ed ? '<button class="ghost" data-act="gate-new" data-loc="' + l + '">Change PIN</button>' : "") + "</div>" +
       '<div class="small" style="margin-top:8px;overflow-wrap:anywhere">Scanner page: ' + esc(g.url) + "</div>" +
-      '<div class="small" style="margin-top:4px;overflow-wrap:anywhere">Ugaoo Gate app (install once, PIN every 30 days): ' + esc(APP_URL) + "</div>" +
+      '<div class="small" style="margin-top:4px;overflow-wrap:anywhere">Ugaoo Gate app (install once, PIN every 30 days): ' + esc(GATE_APP_URL) + "</div>" +
       phoneList(g, l) +
       '<div class="dpw"><h3>Department scanners</h3><p class="note" style="margin:0">One pass per department, for the phone kept at that department\'s entry. Each department has its own PIN: it opens only that department\'s scanner. Changing it logs out only that department\'s phones.</p>' +
       (g.depts ? (g.depts.length ? '<div class="dpgrid">' + g.depts.map(function (d) { return deptCard(g, d, l); }).join("") + "</div>" : '<p class="note">No departments yet. Add the Department in Manpower.</p>') : '<p class="note"><b>The ' + LOCN[l] + ' sheet is still running the old script.</b> In Apps Script, after pasting v18 and Save: Deploy → Manage deployments → Edit (pencil) → Version: <b>New version</b> → Deploy. Saving alone does not update it. Then reload this page.</p>') + "</div></section>";
