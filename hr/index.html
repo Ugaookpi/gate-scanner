@@ -1965,7 +1965,7 @@ function phoneReqs(g, l) {
   if (!g.preq || !g.preq.length) return "";
   var ed = canEd("gate", l);
   return '<div class="phreq"><h3>New phone asking to scan (' + g.preq.length + ")</h3>" + g.preq.map(function (r) {
-    return '<div class="phr"><div><b>' + esc(r.name) + '</b><div class="small">' + esc(r.mob) + " · asked " + esc(phD(r.at)) + "</div></div>" +
+    return '<div class="phr"><div><b>' + esc(r.name) + '</b><div class="small">' + esc(r.mob) + " · asked " + esc(phD(r.at)) + "</div>" + (r.was ? '<div class="small" style="color:#8a5a00">Changed name / mobile. Before: ' + esc(r.was) + "</div>" : "") + "</div>" +
       (ed ? '<div class="dbtns"><button class="pri sm" data-act="gate-phok" data-loc="' + l + '" data-rid="' + esc(r.rid) + '" data-nm="' + esc(r.name) + '">Approve</button><button class="ghost sm" data-act="gate-phno" data-loc="' + l + '" data-rid="' + esc(r.rid) + '" data-nm="' + esc(r.name) + '">Reject</button></div>' : '<span class="small">Needs Gate pass edit access to approve.</span>') + "</div>";
   }).join("") + '<p class="note" style="margin:6px 0 0">Approve only a phone you know. After approval the guard enters the PIN in the app.</p></div>';
 }

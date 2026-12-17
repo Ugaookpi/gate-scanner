@@ -94,8 +94,8 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
 
 <div class="scr" id="wh">
   <img class="lg" src="../logo.png" alt="">
-  <div class="t" style="font-size:30px">Register this phone</div>
-  <div class="b" style="font-size:16px;margin-bottom:6px;max-width:440px">Fill your details. The warehouse team will approve this phone, then you enter the PIN.</div>
+  <div class="t" style="font-size:30px" id="rtt">Register this phone</div>
+  <div class="b" style="font-size:16px;margin-bottom:6px;max-width:440px" id="rnote"></div>
   <div class="njf">
     <label>Your full name <em>*</em></label><input id="rname" maxlength="40" autocomplete="off">
     <label>Mobile number (10 digits) <em>*</em></label><input id="rmob" inputmode="numeric" maxlength="10" autocomplete="off">
@@ -104,6 +104,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
   <div class="whl" id="whl"></div>
   <div class="err" id="rer"></div>
   <button id="rgo" style="width:100%;max-width:440px">Send for approval</button>
+  <button class="lnk" id="rcan" style="display:none">Cancel</button>
 </div>
 
 <div class="scr" id="wait">
@@ -113,7 +114,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
   <div class="njtok"><span style="font-size:13px;opacity:.8">Request from</span><b id="wnm" style="font-size:24px"></b><span id="wmo"></span></div>
   <div class="err" id="wer"></div>
   <button id="wchk">Check now</button>
-  <button class="lnk" id="wchg">Change details</button>
+  <button class="lnk" id="wchg">Change name / mobile</button>
 </div>
 
 <div id="inst"><b>Install Ugaoo Gate on this phone for one-tap opening.</b><button id="ibtn">Install</button><button class="x" id="ix">✕</button></div>
@@ -129,7 +130,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
     <div class="err" id="er"></div>
   </div>
   <div class="f">PIN is asked once in 30 days. Staff never need it.</div>
-  <button class="lnk" id="chwh">Change details / warehouse</button>
+  <button class="lnk" id="chwh">Change name / mobile</button>
 </div>
 
 <div class="scr" id="scan">
@@ -143,7 +144,7 @@ select.why{font:inherit;font-size:19px;width:100%;max-width:440px;border-radius:
   </div>
   <button class="njb" id="njb" style="display:none">+ New staff joining<small>Fill details for someone joining today</small></button>
   <div class="small" id="dev"></div>
-  <div class="row" style="margin-top:10px"><button class="ghost" id="chpl">Change place</button><button class="ghost" id="lock">Log out</button></div>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="chpl">Change place</button><button class="ghost" id="chme">Name / mobile</button><button class="ghost" id="lock">Log out</button></div>
 </div>
 
 <div class="scr" id="place">
@@ -415,9 +416,10 @@ function DID() {
 }
 var RSEL = "", WT = null;
 function pickWh(msg) {
-  stopLoop(); stopCam(); clearTimeout(WT); show("wh"); $("whl").innerHTML = ""; var o = rd();
+  stopLoop(); stopCam(); clearTimeout(WT); show("wh"); $("whl").innerHTML = ""; var o = rd(), lockW = !!(o.rname && WH[o.loc]);   /* warehouse is fixed after the first request */
+  $("rcan").style.display = lockW ? "" : "none"; $("rtt").textContent = lockW ? "Change name / mobile" : "Register this phone"; $("rnote").textContent = lockW ? "The warehouse can't be changed. A new name or mobile needs approval from the warehouse team again." : "Fill your details. The warehouse team will approve this phone, then you enter the PIN.";
   $("rname").value = o.rname || ""; $("rmob").value = o.rmob || ""; RSEL = WH[o.loc] ? o.loc : ""; $("rer").textContent = msg || ""; $("rgo").disabled = false;
-  Object.keys(WH).forEach(function (l) { var b = document.createElement("button"); b.innerHTML = '<i style="background:' + WH[l].c + '"></i>' + WH[l].n; b.dataset.l = l; if (l === RSEL) b.className = "sel";
+  Object.keys(WH).forEach(function (l) { if (lockW && l !== o.loc) return; var b = document.createElement("button"); b.innerHTML = '<i style="background:' + WH[l].c + '"></i>' + WH[l].n + (lockW ? " &#128274;" : ""); b.dataset.l = l; if (l === RSEL) b.className = "sel"; if (lockW) { b.disabled = true; b.style.opacity = "1"; }
     b.onclick = function () { RSEL = l; [].forEach.call($("whl").children, function (x) { x.className = x.dataset.l === l ? "sel" : ""; }); $("rer").textContent = ""; }; $("whl").appendChild(b); });
 }
 ["rname", "rmob"].forEach(function (i) { $(i).addEventListener("input", function () { this.className = ""; }); });
@@ -427,13 +429,15 @@ $("rgo").onclick = function () {
   if (!/^[6-9]\d{9}$/.test(mo)) { $("rmob").className = "bad"; bad = bad || "Mobile should be 10 digits."; }
   if (!RSEL) bad = bad || "Pick the warehouse.";
   if (bad) { $("rer").textContent = bad; beep(false); return; }
-  var o = rd(); if (o.loc !== RSEL) { o = { loc: RSEL }; KEY = ""; } o.rname = nm; o.rmob = mo; wr(o); setLoc(RSEL);
+  var o = rd(); if (o.rname && WH[o.loc]) RSEL = o.loc; else if (o.loc !== RSEL) { o = { loc: RSEL }; KEY = ""; }
+  var chg = o.rname && (o.rname !== nm || o.rmob !== mo); o.rname = nm; o.rmob = mo; wr(o); setLoc(RSEL);
+  if (chg) { KEY = ""; sk(""); }   /* new name or mobile: logged out until approved again */
   $("rer").textContent = "Sending…"; $("rgo").disabled = true;
   api({ api: "ph_req", did: DID(), name: nm, mobile: mo }).then(function (r) {
     $("rgo").disabled = false;
     if (r.msg === "Unknown request") { showPin("The " + WH[LOC].n + " sheet has no phone approval yet. Enter the PIN."); return; }
     if (!r.ok) { $("rer").textContent = r.msg || r.error || "Not sent. Try again."; beep(false); return; }
-    beep(true); if (r.st === "ok") showPin("Approved ✓ Enter the PIN."); else showWait();
+    beep(true); if (r.st === "ok") { if (KEY) startScan(); else showPin("Approved ✓ Enter the PIN."); } else showWait();
   }).catch(function () { $("rgo").disabled = false; $("rer").textContent = "No internet. Check mobile data and try again."; });
 };
 function showWait(msg) {
@@ -454,6 +458,8 @@ function apCheck(quiet) {
   }).catch(function () { if ($("wait").className.indexOf("on") >= 0) showWait("No internet. Trying again…"); else showPin("No internet. Check mobile data."); });
 }
 $("wchk").onclick = function () { apCheck(false); };
+$("chme").onclick = function () { pickWh(""); };
+$("rcan").onclick = function () { boot(); };
 $("wchg").onclick = function () { pickWh(""); };
 $("chwh").onclick = function () { pickWh(""); };
 try { $("n").value = localStorage.getItem("ugaooAppName") || "Main Gate"; } catch (e) {}
