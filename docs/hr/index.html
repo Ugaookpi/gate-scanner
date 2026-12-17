@@ -685,6 +685,25 @@ body{font-family:var(--f-body);background:var(--bg)}
 .slab{display:none}
 .ngrp{color:var(--side-mut);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:14px 12px 6px}
 .ngrp:first-child{padding-top:4px}
+/* v30b: attendance register like the sample: soft rounded squares, light lines */
+.mgrid{border-collapse:collapse}
+.mgrid th,.mgrid td{border-right:0!important;border-bottom:1px solid #F0F3F1}
+.mgrid thead th{background:var(--surface);color:var(--muted);font-weight:700;font-size:11.5px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mgrid thead th.sun{color:#B45309}
+.mgrid td{padding:7px 1px}
+.mgrid th.nm,.mgrid td.nm{padding:8px 14px}
+.mgrid tbody tr:hover td{background:#F7FAF8}
+.c{border-radius:6px!important;width:auto;min-width:26px;max-width:30px;height:24px;line-height:24px;margin:0 auto;font-size:10.5px;font-weight:800;padding:0 1px;box-sizing:border-box}
+.legend .c{min-width:24px;height:20px;line-height:20px}
+.c.P{background:#E3F2E8;color:#1F6B43}.c.A{background:#FDE8E7;color:#B42318}
+.c.L{background:#FFF2DB;color:#8A4B00}.c.HD{background:#E7EEF7;color:#1D4F7A}
+.c.WO{background:#EEF2EF;color:#3D5246}.c.H{background:#F1E9FA;color:#6B3FA0}
+.c.WW,.c.HW{background:#0E3B2A;color:#fff}
+.c.late{box-shadow:inset 0 -3px 0 #E9A23B}
+.c.NA{background:transparent}
+.mgrid td.nm .id{font-family:var(--f-body);font-size:12px}
+.mgrid th.nm,.mgrid td.nm{padding:6px 14px;line-height:1.35}
+.mgrid thead th.nm{background:var(--surface)}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
