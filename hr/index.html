@@ -735,6 +735,11 @@ input[type=text],input[type=search],input[type=email],input[type=number],input[t
 .acomb{position:relative}.acomb #advq{min-width:230px}
 .alist{position:absolute;left:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px -12px rgba(14,59,42,.35);max-height:260px;overflow:auto;z-index:20;min-width:100%;font-weight:500}
 .alist li{padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px;color:var(--ink)}.alist li.on,.alist li:hover{background:#E3F2E8}.alist li.none{color:var(--muted);cursor:default;background:none}
+.lpick .acomb{max-width:460px;margin-top:8px}.lpick #lq{width:100%;box-sizing:border-box}
+.lchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.lchip{display:inline-flex;align-items:center;gap:6px;background:#E3F2E8;color:#0E3B2A;border-radius:20px;padding:5px 5px 5px 12px;font-size:13px;font-weight:700}.lchip i{font-style:normal;font-weight:500;color:#1F6B43}
+.lchip button{border:0;background:#fff;color:#0E3B2A;width:24px;height:24px;border-radius:50%;cursor:pointer;font:800 14px var(--f-body);line-height:1;padding:0}
+#llist li{display:flex;align-items:center;gap:10px;white-space:normal}#llist li>span{flex:1}#llist li em{font-style:normal;font-size:12px;font-weight:700;color:#1F6B43}#llist small.lnow{color:#8A4B00}#llist small.lnone{color:#1F6B43}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1559,6 +1564,7 @@ function wire(hadQ) {
   var sm = $("#smon"); if (sm) sm.onchange = function () { S.month = sm.value; if ($("#month")) $("#month").value = S.month; render(); };
   var sl = $("#sloc"); if (sl) sl.onchange = function () { S.loc = sl.value; S.dept = ""; saveLocal(); render(); };
   var al = $("#aloc"); if (al) al.onchange = function () { S.accForm.loc = al.value; render(); };
+  linkCombo();
   var acf = $("#accf"); if (acf) acf.onsubmit = function (ev) { ev.preventDefault(); var f = S.accForm, link = [].map.call(acf.querySelectorAll("input[name=alink]:checked"), function (x) { return x.value; });
     write(f.loc, { api: "hr_saveacc", aid: f.aid, holder: $("#aho").value, kind: $("#aki").value, bank: $("#aba").value, ac: $("#aac").value, ifsc: $("#aif").value, note: $("#ano").value, link: link.join(","), setlinks: "1" }, function (r) { S.accForm = null; return "Account " + r.aid + " saved in " + LOCN[f.loc] + " sheet"; }, acf); };
   if (window.QRCode) document.querySelectorAll("#view .qr[data-qr]").forEach(function (el) { if (!el.firstChild) new QRCode(el, { text: el.dataset.qr, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); });
@@ -1969,6 +1975,20 @@ function vBank() {
     "<h2>All accounts</h2><div class=\"scroll\"><table><thead><tr><th>ID</th><th>Account holder</th><th>Type</th><th>Bank</th><th>A/c No</th><th>IFSC</th><th>Staff paid</th><th class=\"n\">" + esc(mname(true)) + " pay</th><th></th></tr></thead><tbody>" +
     (shown.map(function (a) { var es = staffOf(a); return '<tr class="nolink"><td class="id">' + esc(a.aid) + (S.loc === "ALL" ? "<br>" + LOCN[a.loc] : "") + "</td><td><b>" + esc(a.holder) + "</b></td><td>" + esc(a.kind) + "</td><td>" + esc(a.bank) + "</td><td>" + esc(a.ac) + "</td><td>" + esc(a.ifsc) + "</td><td style=\"white-space:normal;min-width:180px\">" + (es.map(function (e) { return esc(e.name); }).join(", ") || '<span class="small">nobody linked</span>') + '</td><td class="n"><b>' + inr(net(es)) + '</b></td><td>' + (canEd("bank", a.loc) ? '<button class="ghost sm" data-act="acc-edit" data-loc="' + a.loc + '" data-aid="' + esc(a.aid) + '">Edit</button>' : '') + '</td></tr>'; }).join("") || '<tr class="nolink"><td colspan="9">No bank accounts yet. Tap “+ Add bank account”.</td></tr>') + "</tbody></table></div>";
 }
+/* v30: bank account form: search box to add staff, added staff shown as chips (the tick boxes stay hidden underneath) */
+function linkCombo() {
+  var q = $("#lq"), ul = $("#llist"), ch = $("#lchips"); if (!q) return;
+  var boxes = [].slice.call(document.querySelectorAll("#accf input[name=alink]")), cur = [], hi = 0;
+  var chips = function () { var on = boxes.filter(function (b) { return b.checked; }); ch.innerHTML = on.length ? on.map(function (b) { return '<span class="lchip">' + esc(b.dataset.n) + ' <i>' + esc(b.value) + '</i><button type="button" data-un="' + esc(b.value) + '" aria-label="Remove ' + esc(b.dataset.n) + '">×</button></span>'; }).join("") : '<span class="small">Nobody added yet.</span>'; };
+  var paint = function () { ul.innerHTML = cur.length ? cur.map(function (b, i) { return '<li role="option" data-i="' + i + '"' + (i === hi ? ' class="on"' : "") + '><span><b>' + esc(b.dataset.n) + '</b> <span class="id">' + esc(b.value) + '</span><br><small class="' + (b.dataset.now ? "lnow" : "lnone") + '">' + (b.dataset.now ? "Now paid to " + esc(b.dataset.now) : "No account yet") + "</small></span><em>+ Add</em></li>"; }).join("") : '<li class="none">No staff match</li>'; ul.hidden = false; };
+  var show = function () { var t = q.value.trim().toLowerCase(); cur = boxes.filter(function (b) { return !b.checked && (!t || (b.dataset.n + " " + b.value).toLowerCase().indexOf(t) >= 0); }).slice(0, 40); hi = 0; paint(); };
+  var pick = function (b) { if (!b) return; b.checked = true; q.value = ""; chips(); show(); };
+  q.oninput = show; q.onfocus = show; q.onblur = function () { setTimeout(function () { ul.hidden = true; }, 150); };
+  q.onkeydown = function (ev) { if (ul.hidden) return; if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); hi = Math.max(0, Math.min(cur.length - 1, hi + (ev.key === "ArrowDown" ? 1 : -1))); paint(); } else if (ev.key === "Enter") { ev.preventDefault(); if (cur.length) pick(cur[hi]); } else if (ev.key === "Escape") ul.hidden = true; };
+  ul.onmousedown = function (ev) { ev.preventDefault(); var li = ev.target.closest("li[data-i]"); if (li) pick(cur[+li.dataset.i]); };
+  ch.onclick = function (ev) { var x = ev.target.closest("button[data-un]"); if (!x) return; ev.preventDefault(); ev.stopPropagation(); boxes.forEach(function (b) { if (b.value === x.dataset.un) b.checked = false; }); chips(); };
+  chips();
+}
 function accForm() {
   var f = S.accForm; if (!f) return "";
   var a = null; (S.bank[f.loc] || []).forEach(function (x) { if (x.aid === f.aid) a = x; }); a = a || { holder: "", kind: "Own account", bank: "", ac: "", ifsc: "", note: "" };
@@ -1977,7 +1997,7 @@ function accForm() {
     (f.aid ? "" : '<label>Location<select id="aloc">' + locs().map(function (l) { return '<option value="' + l + '"' + (l === f.loc ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select></label>") +
     '<label>Account holder<input type="text" id="aho" required value="' + esc(a.holder) + '" style="width:180px"></label><label>Type<select id="aki">' + KINDS.map(function (k) { return "<option" + (k === a.kind ? " selected" : "") + ">" + k + "</option>"; }).join("") + '</select></label>' +
     '<label>Bank name<input type="text" id="aba" value="' + esc(a.bank) + '" placeholder="SBI BANK" style="width:150px"></label><label>A/c No<input type="text" id="aac" inputmode="numeric" required value="' + esc(a.ac) + '" style="width:160px"></label><label>IFSC<input type="text" id="aif" required value="' + esc(a.ifsc) + '" placeholder="SBIN0006046" style="width:130px;text-transform:uppercase"></label><label>Remarks<input type="text" id="ano" value="' + esc(a.note) + '" style="width:150px"></label>' +
-    '<div style="flex-basis:100%"><b class="small">Staff paid into this account</b> <span class="small">(tick everyone whose salary goes here)</span><div class="picks">' + staff.map(function (e) { return '<label class="pk"><input type="checkbox" name="alink" value="' + esc(e.id) + '"' + (f.aid && e.aid === f.aid ? " checked" : "") + ">" + esc(e.name) + ' <span class="id">' + esc(e.id) + "</span>" + (e.aid && e.aid !== f.aid ? ' <span class="small">(now ' + esc(e.aid) + ")</span>" : "") + "</label>"; }).join("") + "</div></div>" +
+    '<div style="flex-basis:100%" class="lpick"><b class="small">Staff paid into this account</b> <span class="small">· search and add everyone whose salary goes here</span><div class="lchips" id="lchips"></div><div class="acomb"><input type="text" id="lq" autocomplete="off" placeholder="Search name or ID to add"><ul id="llist" class="alist" role="listbox" hidden></ul></div><div class="picks" hidden>' + staff.map(function (e) { var hn = ""; (S.bank[f.loc] || []).forEach(function (x) { if (x.aid === e.aid) hn = x.holder; }); return '<label class="pk"><input type="checkbox" name="alink" value="' + esc(e.id) + '" data-n="' + esc(e.name) + '" data-now="' + esc(e.aid && e.aid !== f.aid ? e.aid + (hn ? " · " + hn : "") : "") + '"' + (f.aid && e.aid === f.aid ? " checked" : "") + ">" + esc(e.name) + "</label>"; }).join("") + "</div></div>" +
     '<button class="pri" type="submit">Save to sheet</button><button class="ghost" type="button" data-act="acc-cancel">Cancel</button></form></section>';
 }
 
