@@ -81,6 +81,7 @@ input[type=search],input[type=text],input[type=number],input[type=date]{font:500
 .chip{background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .chip:hover{border-color:var(--brand)}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.drawer .scroll td{white-space:normal}.drawer .scroll td:nth-child(2) .pill{margin:1px 0}.drawer .scroll th,.drawer .scroll td{padding:8px 7px}.drawer .scroll td:last-child{text-align:right}.drawer .scroll td:first-child{white-space:nowrap}.drawer .scroll tr.edrow td,.drawer .scroll tr.mvrow td{text-align:left;white-space:normal}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--sunk);position:sticky;top:0;z-index:1}
@@ -1406,7 +1407,7 @@ function onViewClick(ev) {
   var t = ev.target.closest("[data-id]"), c = ev.target.closest("[data-date]");
   var av = ev.target.closest("tr[data-adv]"); if (av) return openAdv(av.dataset.adv);
   if (t && cur() === "staff") return openDetails(t.dataset.id);
-  if (t) openEmp(t.dataset.id, c ? c.dataset.date : null);
+  if (t) openEmp(t.dataset.id, c && c.classList.contains("c") ? c.dataset.date : null);   /* v29: only a day cell of the Attendance grid opens that day's correction; elsewhere the person's days open with Edit buttons */
 }
 function wire(hadQ) {
   var uf = $("#uf"); if (uf) uf.onsubmit = function (ev) { ev.preventDefault(); saveUser(uf); };
