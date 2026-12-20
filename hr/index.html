@@ -2581,7 +2581,7 @@ function pStat(c) {
   if (c.off) return { k: "off", g: "off", t: c.hol ? "Holiday" : "Week off", cls: "wo" };
   return { k: "a", g: "a", t: "Absent", cls: "abs" };
 }
-function hrsOf(a, b) { if (!a || !b) return ""; var m = mins(b) - mins(a); return m > 0 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : ""; }
+function hrsOf(a, b) { if (!a || !b) return ""; var m = mins(b) - Math.max(mins(a), 540); /* v31: from 9:00 AM at the earliest, same as OT */ return m > 0 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : ""; }
 function vPast(L, k, day) {
   var mk = day.slice(0, 7), ix = +day.slice(8) - 1, rows = [], loading = [], errs = [], hol = "";
   L.forEach(function (l) {
