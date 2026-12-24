@@ -765,6 +765,10 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .legend .c{height:22px;line-height:22px;min-width:26px}
 .pill.in{background:#E6F4EC;color:#17603A}.pill.abs,.pill.mp{background:#FDECEA;color:#B42318}.pill.out{background:#E8EEF9;color:#2B4C8C}.pill.wo{background:#EEF1F4;color:#4B5563}
 .shtag{display:inline-block;font:800 10px/1 var(--f-body);border-radius:5px;padding:3px 5px;margin-left:6px;vertical-align:2px;letter-spacing:.3px}.shtag.sN{background:#E6F4EC;color:#17603A}.shtag.sG{background:#E8EEF9;color:#2B4C8C}.shtag.s12{background:#FFF3D6;color:#8A5A00}
+.shrow{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.shrow label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}.shrow select,.shrow input{min-width:170px}
+.shlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:360px;overflow:auto;margin:14px 0;padding:2px}
+.shit,.shall{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;font-size:13.5px}.shit:has(input:checked){border-color:#1F8A50;background:#F2FAF5}.shall{grid-column:1/-1;font-weight:700;background:#F7FAF8}.shit input,.shall input{margin-top:3px;accent-color:#1F8A50}
+.qshf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}.qshf label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1280,6 +1284,36 @@ function vAttendance() {
     holStrip(M0.month) + '<div class="scroll" style="max-height:70vh"><table class="mgrid"><thead>' + head + "</thead><tbody>" + (body || '<tr><td class="nm">No staff match.</td></tr>') + "</tbody></table></div>" +
     '<div class="legend">' + (L.some(function (l) { return S.mon[l].dmode; }) ? '<span><i class="c P flg">P</i>Pune: slow to department or gate time used (hover or tap for times)</span>' : "") + '<span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
 }
+/* v33: change the shift of many staff at once */
+function shPanel(all) {
+  var F = S.shf; if (!F) return "";
+  var ls = locs().filter(function (l) { return canEd("staff", l); }); if (ls.indexOf(F.loc) < 0) F.loc = ls[0];
+  var q = (F.q || "").toLowerCase(), list = all.filter(function (e) { return !e.left && e.loc === F.loc && (!F.dept || e.dept === F.dept) && (!q || (e.name + " " + e.id).toLowerCase().indexOf(q) >= 0); });
+  var deps = all.filter(function (e) { return !e.left && e.loc === F.loc; }).map(function (e) { return e.dept; }).filter(function (d, i, a) { return d && a.indexOf(d) === i; }).sort();
+  var n = Object.keys(F.ids).length, allOn = list.length && list.every(function (e) { return F.ids[e.id]; });
+  return '<section class="panel shp" id="shp" style="margin-bottom:16px"><h2>Change shift for many staff</h2><p class="note" style="margin-top:-4px">Tick the staff, pick the shift and the date it starts from, then Save once. OT is worked out again from that date.</p>' +
+    '<form id="shf" class="shform"><div class="shrow">' +
+    (ls.length > 1 ? '<label>Warehouse<select id="shloc">' + ls.map(function (l) { return '<option value="' + l + '"' + (l === F.loc ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select></label>" : "") +
+    '<label>New shift<select id="shsel">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (F.shift === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select></label>" +
+    '<label>Starts from<input type="date" id="shfrom" value="' + esc(F.from) + '"></label>' +
+    '<label>Department<select id="shdept"><option value="">All</option>' + deps.map(function (d) { return '<option' + (F.dept === d ? " selected" : "") + ">" + esc(d) + "</option>"; }).join("") + "</select></label>" +
+    '<label>Search<input type="search" id="shq" value="' + esc(F.q || "") + '" placeholder="Name or Emp ID"></label></div>' +
+    '<div class="shlist"><label class="shall"><input type="checkbox" id="shallc"' + (allOn ? " checked" : "") + "> Tick all " + list.length + " shown</label>" +
+    list.map(function (e) { return '<label class="shit"><input type="checkbox" class="shc" value="' + esc(e.id) + '"' + (F.ids[e.id] ? " checked" : "") + "><span><b>" + esc(e.name) + "</b>" + shTag(e) + '<br><span class="id">' + esc(e.id) + " · " + esc(e.dept || "–") + "</span></span></label>"; }).join("") + (list.length ? "" : '<p class="empty">No staff match.</p>') + "</div>" +
+    '<div class="dbtns"><button class="pri" type="submit">Save shift for ' + n + " staff</button><button class=\"ghost\" type=\"button\" data-act=\"shf-close\">Cancel</button></div></form></section>";
+}
+function shWire() {
+  var f = $("#shf"); if (!f || !S.shf) return; var F = S.shf;
+  var up = function () { var b = f.querySelector("button[type=submit]"); if (b) b.textContent = "Save shift for " + Object.keys(F.ids).length + " staff"; };
+  [["#shloc", "loc"], ["#shdept", "dept"]].forEach(function (x) { var el = $(x[0]); if (el) el.onchange = function () { F[x[1]] = el.value; if (x[1] === "loc") F.ids = {}; render(); }; });
+  $("#shsel").onchange = function () { F.shift = this.value; }; $("#shfrom").onchange = function () { F.from = this.value; };
+  var qq = $("#shq"); qq.oninput = function () { F.q = qq.value; clearTimeout(F.t); F.t = setTimeout(function () { render().then(function () { var z = $("#shq"); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } }); }, 250); };
+  f.querySelectorAll(".shc").forEach(function (c) { c.onchange = function () { if (c.checked) F.ids[c.value] = 1; else delete F.ids[c.value]; up(); }; });
+  $("#shallc").onchange = function () { var on = this.checked; f.querySelectorAll(".shc").forEach(function (c) { c.checked = on; if (on) F.ids[c.value] = 1; else delete F.ids[c.value]; }); up(); };
+  f.onsubmit = function (ev) { ev.preventDefault(); var ids = Object.keys(F.ids);
+    if (!ids.length) return toast("Tick at least one staff.", true); if (!F.from) return toast("Pick the date the shift starts from.", true);
+    write(F.loc, { api: "hr_shifts", ids: ids.join(","), shift: F.shift, from: F.from }, function (r) { var k = r && r.n != null ? r.n : ids.length; S.shf = null; return k ? SHN[F.shift] + " saved for " + k + " staff" : "No change: they already had this shift"; }, f); };
+}
 function bulkPanel() {
   if (!S.bulk) return "";
   var t = isoD(new Date());
@@ -1497,6 +1531,11 @@ $("#layer").addEventListener("click", function (ev) {
   if (b.dataset.edit) openEmp(openId, b.dataset.edit); else if (b.dataset.cancel) openEmp(openId);
 });
 $("#layer").addEventListener("submit", function (ev) {
+  if (ev.target.id === "qshf") { ev.preventDefault(); var qe = find(ev.target.dataset.id), qc = $("#qsh").value, qf = $("#qsf").value; if (!qe) return; if (!qf) return toast("Pick the date the shift starts from.", true);
+    /* v33: quick shift change: small save, the tag changes at once, OT reloads in the background */
+    return write(qe.loc, { api: "hr_shifts", ids: qe.id, shift: qc, from: qf }, function (r) { return r && r.n === 0 ? "No change: already " + SHN[qc] : SHN[qc] + " saved from " + fd(qf); }, ev.target, function () {
+      [S.mon[qe.loc], S.today[qe.loc]].forEach(function (d) { (d && d.emps || []).forEach(function (x) { if (x.id === qe.id) x.shift = qc; }); });
+      render(); if (openId === "det:" + qe.id) openDetails(qe.id); }); }
   if (ev.target.id === "detf" || ev.target.id === "linkf") {
     ev.preventDefault(); var e0 = find(ev.target.dataset.id), f0 = ev.target;
     if (f0.id === "detf") return write(e0.loc, Object.assign({ api: "hr_setemp", id: e0.id, core: "1" }, staffVals("d")), function (r) { return r.v ? "Saved in " + LOCN[e0.loc] + " sheet" : "Personal details saved. To save name, salary or joining date, paste the v9 code in the sheet."; }, f0, function () { if (openId === "det:" + e0.id) openDetails(e0.id); });
@@ -1551,6 +1590,8 @@ function onViewClick(ev) {
     if (a === "adv-f") { S.af = act.dataset.f; return render(); }
     if (a.indexOf("hol-") === 0) return holAct(a, act);
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
+    if (a === "shf-open") { S.shf = S.shf ? null : { loc: S.loc === "ALL" ? "" : S.loc, shift: "12", from: isoD(new Date()).slice(0, 8) + "01", dept: "", q: "", ids: {} }; return render(); }
+    if (a === "shf-close") { S.shf = null; return render(); }
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
     if (a === "carddone") { S.newCard = null; return render(); }
     if (a === "leave") { S.leaving = act.dataset.who; return render().then(function () { if ($("#ldate")) $("#ldate").focus(); }); }
@@ -1596,6 +1637,7 @@ function wire(hadQ) {
   var q = $("#q"); if (q) { q.oninput = function () { S.q = q.value; render(); }; if (hadQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   var d = $("#dept"); if (d) d.onchange = function () { S.dept = d.value; render(); };
   var ptf = $("#ptf"); if (ptf) ptf.onchange = function () { S.ptf = ptf.value; render(); };
+  shWire();
   var bf = $("#bulkf"); if (bf) bf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#bloc").value, inn = $("#bin").value, out = $("#bout").value;
     if (!inn || !out || out <= inn) { toast("OUT time must be after IN time", true); return; }
     write(l, { api: "hr_bulk", date: $("#bdate").value, inn: inn, out: out, reason: $("#bnote").value }, function (r) { S.bulk = false; return r.full || r.outOnly ? r.full + " marked present" + (r.outOnly ? ", " + r.outOnly + " given OUT time" : "") : "Nobody was missing a scan that day"; }, bf); };
@@ -1829,7 +1871,7 @@ function vStaff() {
   if (ent.length > 8) { var o = z(); ent.slice(7).forEach(function (x) { LOCS.forEach(function (l) { o[l] += x[1][l]; }); }); ent = ent.slice(0, 7).concat([["Others (" + (ent.length - 7) + ")", o]]); }
   var mx = Math.max.apply(null, ent.map(function (x) { return sum(x[1]); }).concat([1]));
   var bars = ent.map(function (x) { var c = x[1]; return '<div class="rw"><span>' + esc(x[0]) + '</span><div class="track" title="' + LL.map(function (l) { return LOCN[l] + " " + c[l]; }).join(", ") + '">' + LL.map(function (l) { return '<i style="width:' + c[l] / mx * 100 + '%;background:' + LOCC[l] + '"></i>'; }).join("") + '</div><b class="n">' + sum(c) + "</b></div>"; }).join("");
-  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (canEd("staff") ? "edit their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="ghost" data-act="up-open-staff">⬆ Upload list</button><button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + upPanel("staff") + (S.newCard ? cardHtml(S.newCard) : "") +
+  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (canEd("staff") ? "edit their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="ghost" data-act="shf-open">⏱ Change shift</button><button class="ghost" data-act="up-open-staff">⬆ Upload list</button><button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + shPanel(all) + upPanel("staff") + (S.newCard ? cardHtml(S.newCard) : "") +
     '<div class="kpis">' + kpi("Working staff", work.length, S.loc === "ALL" ? LL.map(function (l) { return LOCN[l] + " " + work.filter(function (e) { return e.loc === l; }).length; }).join(" · ") : LOCN[S.loc], "") + kpi("Joined in " + mname(true), joined, "", "ok") + kpi("Left in " + mname(true), left, "", left ? "bad" : "") + kpi("Monthly salary bill", inr(bill), nDaily ? "monthly staff only · " + nDaily + " daily-wage staff" : "fixed salary, before OT", "") + kpi("Details missing", missing, "no mobile or no salary account", missing ? "warn" : "") + "</div>" +
     '<section class="panel" style="margin-bottom:16px"><h2>Working staff by department</h2><div class="rows">' + bars + '</div><div class="legend2">' + LL.map(function (l) { return '<span><i style="background:' + LOCC[l] + '"></i>' + LOCN[l] + "</span>"; }).join("") + '</div></section>' +
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
@@ -1924,8 +1966,7 @@ function staffFields(e, pre, req) {
     fl('<span id="' + pre + 'sll">' + (ptOf(e) === "Daily" ? "Wage per day (₹)" : "Monthly salary (₹)") + "</span>" + R, '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
     fl("Date of joining" + R, '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
     fl("Weekly off" + s, '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
-    fl("Shift", '<select id="' + pre + 'sh" data-sh0="' + shOf(e) + '">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (shOf(e) === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select>") +
-    (e.id ? fl("Shift starts from", '<input type="date" id="' + pre + 'sf" value="' + t.slice(0, 8) + '01">') : "") +
+    (e.id ? "" : fl("Shift", '<select id="' + pre + 'sh" data-sh0="' + shOf(e) + '">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (shOf(e) === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select>")) +
     '</div><h3 class="dsec">Personal details</h3><div class="fgrid">' +
     fl("Father / husband name" + s, '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
     fl("Mobile (10 digits)" + s, '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
@@ -1969,7 +2010,7 @@ function openDetails(id) {
   drawer(e.name, esc(e.id) + " · " + esc(e.role || "—") + " · " + esc(e.dept || "—") + " · " + LOCN[e.loc],
     photoRow(e, phEd, lv) + '<h3 class="dsec">Status</h3>' + status +
     (!ed ? staffInfo(e, accts) :
-    '<form id="detf" data-id="' + esc(e.id) + '">' + staffFields(e, "d") + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save changes</button></div><p class="note">A salary change applies to the whole month in the salary sheet.</p>' : "") + "</form>" +
+    qShift(e) + '<form id="detf" data-id="' + esc(e.id) + '">' + staffFields(e, "d") + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save changes</button></div><p class="note">A salary change applies to the whole month in the salary sheet.</p>' : "") + "</form>" +
     '<form id="linkf" data-id="' + esc(e.id) + '"><h3 class="dsec">Salary paid to</h3><div class="fgrid">' + fl("Bank account", '<select id="dacc"><option value="">Not set</option>' +
     accts.map(function (a) { return '<option value="' + esc(a.aid) + '"' + (a.aid === e.aid ? " selected" : "") + ">" + esc(a.holder) + " · " + esc(a.bank) + " ··" + esc(a.ac.slice(-4)) + " (" + esc(a.aid) + ")</option>"; }).join("") +
     "</select>", 1) + "</div>" + (ed ? '<div class="dbtns"><button class="pri" type="submit">Save account</button><button class="ghost" type="button" data-goto="bank">Add a new bank account</button></div>' : "") + '<p class="note">Several staff can be paid into one account (contractor or family). Their pay is added together in the Club Salary sheet of the statement.</p></form>'));
@@ -1980,6 +2021,9 @@ function photoRow(e, ed, lv) {
   var has = !!photoOf(e), v = phOn(e.loc), can = v && (ed || (lv && !has));
   var note = !v ? "Photos need the latest (v11) sheet script in the " + LOCN[e.loc] + " sheet." : has ? (ed ? "Tap Retake or Upload to change the photo." : "Only the HR admin can change the photo.") : "No photo yet. Add one for the staff pass.";
   return '<h3 class="dsec">Photo and staff pass</h3>' + phBox("pp", e, can, note, false) + (e.left ? "" : '<div class="dbtns" style="margin-top:4px"><button class="ghost sm" type="button" data-cardpdf="' + esc(e.id) + '">⬇ Download staff pass</button></div>');
+}
+function qShift(e) {
+  return canEd("staff", e.loc) && !e.left ? '<h3 class="dsec">Shift</h3><form id="qshf" class="qshf" data-id="' + esc(e.id) + '"><select id="qsh">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (shOf(e) === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + '</select><label>from <input type="date" id="qsf" value="' + isoD(new Date()).slice(0, 8) + '01"></label><button class="pri sm" type="submit">Save shift</button></form>' : "";
 }
 function staffInfo(e, accts) {
   var a = accts.filter(function (x) { return x.aid === e.aid; })[0], row = function (k, v) { return "<div><span>" + k + "</span><b>" + (v ? esc(v) : "—") + "</b></div>"; };
