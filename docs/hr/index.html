@@ -1925,7 +1925,7 @@ function staffFields(e, pre, req) {
     fl("Date of joining" + R, '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
     fl("Weekly off" + s, '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
     fl("Shift", '<select id="' + pre + 'sh" data-sh0="' + shOf(e) + '">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (shOf(e) === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select>") +
-    (e.id ? fl("Shift starts from", '<input type="date" id="' + pre + 'sf" value="' + t + '">') : "") +
+    (e.id ? fl("Shift starts from", '<input type="date" id="' + pre + 'sf" value="' + t.slice(0, 8) + '01">') : "") +
     '</div><h3 class="dsec">Personal details</h3><div class="fgrid">' +
     fl("Father / husband name" + s, '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
     fl("Mobile (10 digits)" + s, '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
