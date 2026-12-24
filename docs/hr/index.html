@@ -764,6 +764,7 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .c.late{box-shadow:inset 0 -3px 0 #E9A23B}
 .legend .c{height:22px;line-height:22px;min-width:26px}
 .pill.in{background:#E6F4EC;color:#17603A}.pill.abs,.pill.mp{background:#FDECEA;color:#B42318}.pill.out{background:#E8EEF9;color:#2B4C8C}.pill.wo{background:#EEF1F4;color:#4B5563}
+.shtag{display:inline-block;font:800 10px/1 var(--f-body);border-radius:5px;padding:3px 5px;margin-left:6px;vertical-align:2px;letter-spacing:.3px}.shtag.sN{background:#E6F4EC;color:#17603A}.shtag.sG{background:#E8EEF9;color:#2B4C8C}.shtag.s12{background:#FFF3D6;color:#8A5A00}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1271,7 +1272,7 @@ function vAttendance() {
   var head = '<tr><th class="nm">Staff</th>'; for (var k = 0; k < M0.days; k++) { var dt = M0.month + "-" + String(k + 1).padStart(2, "0"), w = pd(dt).getDay(); var hn = M0.hol[k] || holOn(dt); head += '<th class="' + (dt === M0.today ? "tdy" : hn ? "hd" : w === 0 ? "sun" : "") + '" title="' + esc(hn ? "Holiday: " + hn : "") + '"><i class="dtile"><b>' + (k + 1) + "</b><small>" + (hn ? "★" : ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][w]) + "</small></i></th>"; }
   head += '<th class="n sh"><i class="dot p"></i>Present</th><th class="n sh"><i class="dot a"></i>Absent</th><th class="n sh"><i class="dot o"></i>OT hrs</th><th class="n sh"><i class="dot m"></i>Missed</th></tr>';
   var body = list.map(function (e) { var M = S.mon[e.loc];
-    return '<tr data-id="' + esc(e.id) + '"><td class="nm"><b>' + esc(e.name) + '</b><br><span class="id">' + esc(e.id) + locTag(e) + (e.left ? " · left" : "") + "</span></td>" + e.days.st.map(function (x, k) { var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
+    return '<tr data-id="' + esc(e.id) + '"><td class="nm"><b>' + esc(e.name) + '</b>' + shTag(e) + '<br><span class="id">' + esc(e.id) + locTag(e) + (e.left ? " · left" : "") + "</span></td>" + e.days.st.map(function (x, k) { var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
       var fl = e.days.fl ? e.days.fl[k] || "" : "", tip = (c.inn ? (e.days.fl ? "Dept " : "") + c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (e.days.gin && (e.days.gin[k] || e.days.gout[k]) ? " · Gate " + (e.days.gin[k] || "–") + " – " + (e.days.gout[k] || "–") : "") + (fl.indexOf("S") >= 0 ? " · Slow to department: " + e.days.gap[k] + " min" : "") + (fl.indexOf("G") >= 0 ? " · Gate time used (no department scan)" : "") + (ed ? " · Corrected: " + ed.reason : "");
       return '<td' + (c.date === M.today ? ' class="tdy"' : pd(c.date).getDay() === 0 ? ' class="sun"' : '') + '><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
       '<td class="sum n"><b class="sb p">' + (e.sum.P + e.sum.HD * 0.5) + '</b></td><td class="sum n"><b class="sb a">' + e.sum.A + '</b></td><td class="sum n"><b class="sb o">' + e.sum.OT + '</b></td><td class="sum n' + (e.sum.MP ? " neg" : "") + '"><b class="sb m">' + e.sum.MP + "</b></td></tr>"; }).join("");
@@ -1834,7 +1835,7 @@ function vStaff() {
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
     list.map(function (e) {
       var a = accOf(e), shared = a && all.filter(function (x) { return x.loc === e.loc && x.aid === e.aid && !x.left; }).length > 1;
-      var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><div class=\"nmc\"><span class=\"th\">" + (photoOf(e) ? '<img src="' + photoOf(e) + '" alt="">' : esc(ini(e.name))) + "</span><div><b>" + esc(e.name) + "</b>" + (!e.left && phOn(e.loc) && !photoOf(e) ? '<small class="nophoto">No photo</small>' : "") + "</div></div></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + salTxt(e) + "</td><td>" + fd(e.doj) + "</td><td>" +
+      var row = '<tr data-id="' + esc(e.id) + '"' + (e.left ? ' class="gone"' : "") + '><td class="id">' + esc(e.id) + "</td><td><div class=\"nmc\"><span class=\"th\">" + (photoOf(e) ? '<img src="' + photoOf(e) + '" alt="">' : esc(ini(e.name))) + "</span><div><b>" + esc(e.name) + "</b>" + shTag(e) + (!e.left && phOn(e.loc) && !photoOf(e) ? '<small class="nophoto">No photo</small>' : "") + "</div></div></td><td>" + (esc(e.father) || '<span class="small">—</span>') + "</td><td>" + (esc(e.mobile) || '<span class="small">—</span>') + "</td><td>" + esc(e.dept) + "</td><td>" + esc(e.role) + "</td><td>" + LOCN[e.loc] + '</td><td class="n">' + salTxt(e) + "</td><td>" + fd(e.doj) + "</td><td>" +
         (a ? '<span class="pill ' + (shared ? "late" : "in") + '">' + esc(a.holder) + "</span>" : e.aid ? esc(e.aid) : '<span class="pill abs">Not set</span>') + "</td><td>" + (e.left ? '<span class="pill abs">Left ' + fd(e.left) + "</span>" : '<span class="pill in">Working</span>') + '</td><td class="n act" style="white-space:nowrap">' + ('<button class="ghost sm" data-act="details" data-who="' + esc(e.id) + '">' + (canEd("staff", e.loc) ? "✎ Edit" : "View") + "</button>" + (!canEd("staff", e.loc) ? "" :
         e.left ? (canEd("staff", e.loc) ? ' <button class="ghost sm" data-act="rejoin" data-who="' + esc(e.id) + '">Undo left</button>' : "") : ' <button class="ghost sm" data-act="leave" data-who="' + esc(e.id) + '">Mark as left</button>')) + (stEd(e.loc) ? ' <button class="ghost sm danger" data-act="delemp" data-who="' + esc(e.id) + '">🗑 Delete</button>' : "") + "</td></tr>";
       if (S.deleting === e.id) row += '<tr class="edrow nolink"><td colspan="12">' + (S.delStep !== 2
@@ -1923,6 +1924,8 @@ function staffFields(e, pre, req) {
     fl('<span id="' + pre + 'sll">' + (ptOf(e) === "Daily" ? "Wage per day (₹)" : "Monthly salary (₹)") + "</span>" + R, '<input type="number" id="' + pre + 'sl" min="1" step="1" required value="' + esc(e.sal || "") + '">') +
     fl("Date of joining" + R, '<input type="date" id="' + pre + 'dj" required value="' + esc(e.doj || t) + '">') +
     fl("Weekly off" + s, '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
+    fl("Shift", '<select id="' + pre + 'sh" data-sh0="' + shOf(e) + '">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (shOf(e) === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select>") +
+    (e.id ? fl("Shift starts from", '<input type="date" id="' + pre + 'sf" value="' + t + '">') : "") +
     '</div><h3 class="dsec">Personal details</h3><div class="fgrid">' +
     fl("Father / husband name" + s, '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
     fl("Mobile (10 digits)" + s, '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
@@ -1933,7 +1936,7 @@ function staffFields(e, pre, req) {
     "</div>" + dlist("dl_dept", "dept") + dlist("dl_role", "role");
 }
 document.addEventListener("change", function (ev) { var t = ev.target, pre = t && t.dataset && t.dataset.ptsel; if (pre == null) return; var l = $("#" + pre + "sll"); if (l) l.textContent = t.value === "Daily" ? "Wage per day (₹)" : "Monthly salary (₹)"; });
-function staffVals(pre) { return { pay: $("#" + pre + "pt") ? $("#" + pre + "pt").value : "", name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim(), gen: $("#" + pre + "gn").value, oid: $("#" + pre + "oi").value.trim(), pid: $("#" + pre + "pi").value, ec: $("#" + pre + "ec").value.replace(/\s/g, ""), bg: $("#" + pre + "bg").value }; }
+function staffVals(pre) { return { pay: $("#" + pre + "pt") ? $("#" + pre + "pt").value : "", name: $("#" + pre + "nm").value.trim(), dept: $("#" + pre + "dp").value.trim(), role: $("#" + pre + "rl").value.trim(), sal: $("#" + pre + "sl").value, doj: $("#" + pre + "dj").value, wo: $("#" + pre + "wo").value, father: $("#" + pre + "fa").value.trim(), mobile: $("#" + pre + "mo").value, aadhaar: $("#" + pre + "aa").value, addr: $("#" + pre + "ad").value.trim(), gen: $("#" + pre + "gn").value, oid: $("#" + pre + "oi").value.trim(), pid: $("#" + pre + "pi").value, ec: $("#" + pre + "ec").value.replace(/\s/g, ""), bg: $("#" + pre + "bg").value, shift: $("#" + pre + "sh") && $("#" + pre + "sh").value !== $("#" + pre + "sh").dataset.sh0 ? $("#" + pre + "sh").value : "", sfrom: $("#" + pre + "sf") ? $("#" + pre + "sf").value : "" }; }
 function drawer(title, sub, body) {
   $("#layer").innerHTML = '<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="dhead"><span class="av big">' + esc(ini(title)) + '</span><div><h2>' + esc(title) + "</h2><p>" + sub + '</p></div><button class="x" id="xbtn" aria-label="Close">×</button></div>' + body + "</aside>";
   $("#scrim").onclick = $("#xbtn").onclick = closeEmp;
@@ -1980,7 +1983,7 @@ function photoRow(e, ed, lv) {
 }
 function staffInfo(e, accts) {
   var a = accts.filter(function (x) { return x.aid === e.aid; })[0], row = function (k, v) { return "<div><span>" + k + "</span><b>" + (v ? esc(v) : "—") + "</b></div>"; };
-  return '<h3 class="dsec">Details</h3><div class="sinfo">' + row("Gender", e.gen) + row("Existing Emp ID", e.oid) + row("Emp ID on the pass", passNo(e) + (passNo(e) !== e.id ? " (existing)" : " (auto)")) + row("Department", e.dept) + row("Designation", e.role) + row("Date of joining", e.doj ? fd(e.doj) : "") + row("Weekly off", e.wo || "Sun") + row("Father / husband", e.father) + row("Mobile", e.mobile) + row("Emergency contact", e.ec) + row("Blood group", e.bg) + row("Salary paid to", a ? a.holder + " · " + a.bank : e.aid) + '</div><p class="note">Only the HR admin can change these details.</p>';
+  return '<h3 class="dsec">Details</h3><div class="sinfo">' + row("Gender", e.gen) + row("Existing Emp ID", e.oid) + row("Emp ID on the pass", passNo(e) + (passNo(e) !== e.id ? " (existing)" : " (auto)")) + row("Department", e.dept) + row("Designation", e.role) + row("Date of joining", e.doj ? fd(e.doj) : "") + row("Weekly off", e.wo || "Sun") + row("Shift", SHN[shOf(e)]) + row("Father / husband", e.father) + row("Mobile", e.mobile) + row("Emergency contact", e.ec) + row("Blood group", e.bg) + row("Salary paid to", a ? a.holder + " · " + a.bank : e.aid) + '</div><p class="note">Only the HR admin can change these details.</p>';
 }
 
 /* ---------- Bank details ---------- */
@@ -2581,7 +2584,10 @@ function pStat(c) {
   if (c.off) return { k: "off", g: "off", t: c.hol ? "Holiday" : "Week off", cls: "wo" };
   return { k: "a", g: "a", t: "Absent", cls: "abs" };
 }
-function hrsOf(a, b) { if (!a || !b) return ""; var m = mins(b) - Math.max(mins(a), 540); /* v31: from 9:00 AM at the earliest, same as OT */ return m > 0 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : ""; }
+var SHN = { N: "Normal shift", G: "General shift", "12": "12-hour shift" };
+function shOf(e, day) { if (e && e.days && e.days.sf && day) return e.days.sf[+day.slice(8) - 1] || "N"; return (e && e.shift) || "N"; }
+function shTag(e, day) { var c = shOf(e, day); return '<span class="shtag s' + c + '" title="' + SHN[c] + '">' + c + "</span>"; }
+function hrsOf(a, b, sc) { if (!a || !b) return ""; var m = mins(b) - (sc === "G" || sc === "12" ? mins(a) : Math.max(mins(a), 540)); /* v31: from 9:00 AM at the earliest, same as OT */ return m > 0 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : ""; }
 function vPast(L, k, day) {
   var mk = day.slice(0, 7), ix = +day.slice(8) - 1, rows = [], loading = [], errs = [], hol = "";
   L.forEach(function (l) {
@@ -2603,7 +2609,7 @@ function vPast(L, k, day) {
   if (!rows.length && (loading.length || errs.length)) return head + '<section class="panel"><p class="small">' + (loading.length ? '<span class="spin sm" style="border-color:var(--line);border-top-color:var(--brand)"></span> Loading ' + loading.map(function (l) { return LOCN[l]; }).join(", ") + "…" : "") + (errs.length ? " Could not load " + errs.join(", ") + ". Try again in a moment." : "") + "</p></section>";
   var body = shown.map(function (r) {
     var e = r.e, c = r.c;
-    return '<tr data-id="' + esc(e.id) + '" data-date="' + day + '"><td><b>' + esc(e.name) + '</b><br><span class="small">' + esc(e.id) + " · " + esc(e.role || "") + locTag(e) + "</span></td><td>" + esc(e.dept || "–") + "</td><td>" + t12(c.inn) + "</td><td>" + (c.st === "MP" ? '<span class="small" style="color:var(--bad)">No OUT</span>' : t12(c.out)) + "</td><td>" + (hrsOf(c.inn, c.out) || "–") + "</td><td>" + (parseFloat(c.ot) ? c.ot + " h" : "–") + '</td><td><span class="pill ' + r.s.cls + '">' + r.s.t + "</span></td></tr>";
+    return '<tr data-id="' + esc(e.id) + '" data-date="' + day + '"><td><b>' + esc(e.name) + '</b>' + shTag(e, day) + '<br><span class="small">' + esc(e.id) + " · " + esc(e.role || "") + locTag(e) + "</span></td><td>" + esc(e.dept || "–") + "</td><td>" + t12(c.inn) + "</td><td>" + (c.st === "MP" ? '<span class="small" style="color:var(--bad)">No OUT</span>' : t12(c.out)) + "</td><td>" + (hrsOf(c.inn, c.out, shOf(e, day)) || "–") + "</td><td>" + (parseFloat(c.ot) ? c.ot + " h" : "–") + '</td><td><span class="pill ' + r.s.cls + '">' + r.s.t + "</span></td></tr>";
   }).join("");
   return head +
     '<div class="kpis">' + kpi("On roll", n.all, n.off ? n.off + " on week off / holiday" : (S.loc === "ALL" ? allName() : LOCN[S.loc]), "") + kpi("Came in", n.in, work ? Math.round(n.in / Math.max(work, 1) * 100) + "% of working staff" : "", "ok") + kpi("Late (after 9:15)", n.late, "Arrived after grace", "warn") + kpi("Absent", n.a, n.l ? n.l + " more on leave" : "No scan that day", "bad") + kpi("OT hours", Math.round(ot * 10) / 10, n.mp ? n.mp + " missed punch" : "Paid overtime", "info") + "</div>" +
@@ -2617,7 +2623,7 @@ function pastXl() {
   var D = S.pRows; if (!D) return;
   var q = function (s) { s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   var lines = [["Date", "Warehouse", "Emp ID", "Name", "Department", "Designation", "IN", "OUT", "Hours", "OT hours", "Status"].join(",")];
-  D.rows.forEach(function (r) { lines.push([D.day, LOCN[r.loc], r.e.id, r.e.name, r.e.dept, r.e.role, r.c.inn ? t12(r.c.inn) : "", r.c.out ? t12(r.c.out) : "", hrsOf(r.c.inn, r.c.out), parseFloat(r.c.ot) || "", r.s.t].map(q).join(",")); });
+  D.rows.forEach(function (r) { lines.push([D.day, LOCN[r.loc], r.e.id, r.e.name, r.e.dept, r.e.role, r.c.inn ? t12(r.c.inn) : "", r.c.out ? t12(r.c.out) : "", hrsOf(r.c.inn, r.c.out, shOf(r.e, D.day)), parseFloat(r.c.ot) || "", r.s.t].map(q).join(",")); });
   download(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }), "Ugaoo_Attendance_" + D.day + ".csv");
 }
 function deptPanel(KL, L, k) {
