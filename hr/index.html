@@ -776,6 +776,9 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .whp0{margin:0 0 16px}.whtab td{padding:12px 10px;font-size:14.5px}.whtab td:first-child b{font-weight:700}.whdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;vertical-align:1px}
 .whtab td.whl{color:#B54708;font-weight:700}.whtab td.whn{color:#B42318;font-weight:700}.what{display:flex;align-items:center;gap:12px;min-width:220px}
 .whbar{flex:1;height:8px;border-radius:99px;background:#E9EEEB;overflow:hidden}.whbar i{display:block;height:100%;background:#2E9E5B;border-radius:99px}.whp{font-size:13px;min-width:38px;text-align:right}
+.utm.udel{border-color:#F1C4BF;background:#FFF6F5}
+.vhead:has(.mpdlm){position:relative;z-index:50;overflow:visible!important}.mpdlw{position:relative;display:inline-flex}.mpdlm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid #E1E8E3;border-radius:12px;box-shadow:0 16px 40px -18px rgba(14,59,42,.35);padding:6px;width:280px}
+.mpdlm button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;font:inherit}.mpdlm button:hover{background:#EEF6F1}.mpdlm b{display:block;font-size:13.5px}.mpdlm span{font-size:12.5px;color:#5A6E62}.mpdlm p{margin:4px 12px 6px;font-size:12px;color:#5A6E62}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1615,6 +1618,8 @@ function onViewClick(ev) {
   if (act) {
     var a = act.dataset.act;
     if (a.indexOf("up-") === 0 && onUpClick(a)) return;
+    if (a === "mpdl") { S.mpdl = !S.mpdl; return render(); }
+    if (a === "mpdl-go") { S.mpdl = false; render(); return mpDownload(act.dataset.k); }
     if (a === "reload-today") return reload("today");
     if (a === "kpi") return openKpi(act.dataset.k);
     if (a === "dpt") { if (ev.target.closest("[data-id]") && ev.target.closest(".dpnames")) return openEmp(ev.target.closest("[data-id]").dataset.id); S.dOpen = S.dOpen === act.dataset.d ? "" : act.dataset.d; return render(); }
@@ -1900,6 +1905,22 @@ function onUpClick(a) {
 }
 
 /* ---------- Manpower ---------- */
+/* v37: Download the Manpower list to Excel (follows the warehouse, department and search on screen) */
+function mpDownload(k) {
+  var list = filt(emps(S.mon)).filter(function (e) { return k === "all" || (k === "left" ? !!e.left : !e.left); });
+  if (!list.length) return toast("No staff in this list.", true);
+  toast("Making the Excel…");
+  loadJs(XLSX_URL).then(function () {
+    var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Manpower"), dd = function (x) { return x ? fd(x) : ""; };
+    var H = ["Emp ID", "Name", "Warehouse", "Department", "Designation", "Shift", "Pay type", "Salary", "Date of joining", "Weekly off", "Gender", "Father / husband", "Mobile", "Aadhaar", "Address", "Emergency contact", "Blood group", "Existing Emp ID", "Salary paid to", "Status", "Left on"];
+    ws.addRow(H);
+    list.forEach(function (e) { var a = accOf(e); ws.addRow([e.id, e.name, LOCN[e.loc], e.dept || "", e.role || "", SHN[shOf(e)] || "", ptOf(e), e.sal || "", dd(e.doj), e.wo || "", e.gen || "", e.father || "", e.mobile || "", e.aadhaar || "", e.addr || "", e.ec || "", e.bg || "", e.oid || "", a ? a.holder : "", e.left ? "Left" : "Working", dd(e.left)]); });
+    var h = ws.getRow(1); h.font = { bold: true, color: { argb: "FFFFFFFF" } }; h.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0E3B2A" } }; h.height = 22;
+    [10, 24, 12, 18, 18, 10, 10, 10, 14, 10, 9, 22, 13, 15, 30, 14, 9, 14, 22, 10, 12].forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+    [13, 14, 16].forEach(function (c) { ws.getColumn(c).numFmt = "@"; }); ws.views = [{ state: "frozen", ySplit: 1 }]; ws.autoFilter = { from: "A1", to: { row: 1, column: H.length } };
+    return wb.xlsx.writeBuffer();
+  }).then(function (buf) { download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Ugaoo_Manpower_" + ({ work: "Working", left: "Left", all: "Everyone" })[k] + "_" + (S.loc === "ALL" ? "All" : LOCN[S.loc]) + "_" + isoD(new Date()) + ".xlsx"); toast("Downloaded " + list.length + " staff."); }, function (e) { toast(e.message, true); });
+}
 function vStaff() {
   var all = emps(S.mon), list = filt(all), work = all.filter(function (e) { return !e.left; }), t = isoD(new Date()), r = monthRange();
   var joined = work.filter(function (e) { return e.doj >= r[0] && e.doj <= r[1]; }).length, left = all.filter(function (e) { return e.left && e.left >= r[0] && e.left <= r[1]; }).length;
@@ -1910,7 +1931,7 @@ function vStaff() {
   if (ent.length > 8) { var o = z(); ent.slice(7).forEach(function (x) { LOCS.forEach(function (l) { o[l] += x[1][l]; }); }); ent = ent.slice(0, 7).concat([["Others (" + (ent.length - 7) + ")", o]]); }
   var mx = Math.max.apply(null, ent.map(function (x) { return sum(x[1]); }).concat([1]));
   var bars = ent.map(function (x) { var c = x[1]; return '<div class="rw"><span>' + esc(x[0]) + '</span><div class="track" title="' + LL.map(function (l) { return LOCN[l] + " " + c[l]; }).join(", ") + '">' + LL.map(function (l) { return '<i style="width:' + c[l] / mx * 100 + '%;background:' + LOCC[l] + '"></i>'; }).join("") + '</div><b class="n">' + sum(c) + "</b></div>"; }).join("");
-  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (canEd("staff") ? "edit their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + (canEd("staff") ? '<button class="ghost" data-act="shf-open">⏱ Change shift</button><button class="ghost" data-act="up-open-staff">⬆ Upload list</button><button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + shPanel(all) + upPanel("staff") + (S.newCard ? cardHtml(S.newCard) : "") +
+  return '<div class="vhead"><div><h1>Manpower</h1><p>' + work.length + " working" + (all.length > work.length ? " · " + (all.length - work.length) + " left" : "") + ' · from the Employees tab. Tap a person to ' + (canEd("staff") ? "edit their details or mark them as left, or add new staff" : "see their details") + '.</p></div><div class="tools">' + filters(all) + '<span class="mpdlw"><button class="ghost" data-act="mpdl">⬇ Download</button>' + (S.mpdl ? '<div class="mpdlm">' + [["work", "Working staff", work.filter(function (e) { return list.indexOf(e) >= 0; }).length + " people, all details"], ["left", "Left staff", list.filter(function (e) { return e.left; }).length + " people, with left date"], ["all", "Everyone", list.length + " people"]].map(function (x) { return '<button type="button" data-act="mpdl-go" data-k="' + x[0] + '"><b>' + x[1] + " (Excel)</b><span>" + x[2] + "</span></button>"; }).join("") + '<p>Follows the warehouse, department and search you picked.</p></div>' : "") + "</span>" + (canEd("staff") ? '<button class="ghost" data-act="shf-open">⏱ Change shift</button><button class="ghost" data-act="up-open-staff">⬆ Upload list</button><button class="pri" data-act="addstaff">+ Add staff</button>' : "") + "</div></div>" + shPanel(all) + upPanel("staff") + (S.newCard ? cardHtml(S.newCard) : "") +
     '<div class="kpis">' + kpi("Working staff", work.length, S.loc === "ALL" ? LL.map(function (l) { return LOCN[l] + " " + work.filter(function (e) { return e.loc === l; }).length; }).join(" · ") : LOCN[S.loc], "") + kpi("Joined in " + mname(true), joined, "", "ok") + kpi("Left in " + mname(true), left, "", left ? "bad" : "") + kpi("Monthly salary bill", inr(bill), nDaily ? "monthly staff only · " + nDaily + " daily-wage staff" : "fixed salary, before OT", "") + kpi("Details missing", missing, "no mobile or no salary account", missing ? "warn" : "") + "</div>" +
     '<section class="panel" style="margin-bottom:16px"><h2>Working staff by department</h2><div class="rows">' + bars + '</div><div class="legend2">' + LL.map(function (l) { return '<span><i style="background:' + LOCC[l] + '"></i>' + LOCN[l] + "</span>"; }).join("") + '</div></section>' +
     '<div class="scroll"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Father / husband</th><th>Mobile</th><th>Department</th><th>Designation</th><th>Location</th><th class="n">Salary</th><th>Joined</th><th>Salary paid to</th><th>Status</th><th class="act"></th></tr></thead><tbody>' +
@@ -2420,7 +2441,7 @@ function seeSec(sec) { if (sec === "users") return ADMIN() || TEAM(); if (sec ==
 function canEd(sec, l) { return l ? lvl(sec, l) === "E" : logged().some(function (x) { return lvl(sec, x) === "E"; }); }
 function isHr(l) { return S.roles[l] === "hr"; }
 /* v19: HR admin, or a team manager with Manpower Edit, can edit and delete staff */
-function stEd(l) { return isHr(l) || (teamAt(l) && canEd("staff", l)); }
+function stEd(l) { return isHr(l) || ((teamAt(l) || (S.roles[l] === "user" && (S.acc[l] || {}).del === "E")) && canEd("staff", l)); }
 function ADMIN() { return logged().some(function (l) { return S.roles[l] === "hr"; }); }
 function READONLY() { return !SECS.some(function (s) { return canEd(s[0]); }); }
 /* =================== v20: Staff app PINs (HR admin + team managers) =================== */
@@ -2477,13 +2498,13 @@ function allUsers() {
   logged().forEach(function (l) { (S.users[l] || []).forEach(function (u) { var x = by[u.email] || (by[u.email] = { email: u.email, name: u.name, acc: u.acc, status: u.status, last: u.last, by: u.by || "", locs: [], at: [] }); x.at.push(l); if (u.last > x.last) x.last = u.last; }); });
   return Object.keys(by).map(function (k) { var x = by[k]; x.locs = x.at.slice(); return x; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
 }
-function accStr(o) { return SECS.filter(function (s) { return o[s[0]]; }).map(function (s) { return s[0] + ":" + o[s[0]]; }).concat(o.team === "E" ? ["team:E"] : []).join(","); }
+function accStr(o) { return SECS.filter(function (s) { return o[s[0]]; }).map(function (s) { return s[0] + ":" + o[s[0]]; }).concat(o.team === "E" ? ["team:E"] : []).concat(o.del === "E" ? ["del:E"] : []).join(","); }
 function vUsers() {
   var list = allUsers(), f = S.uform, tm = TEAM(), cols = tm ? uSecs() : SECS;
   var nameOf = function (em) { if (!em) return "Admin"; var x = list.filter(function (y) { return y.email === em; })[0]; return x ? x.name : em; };
   var head = "<tr><th>User</th><th>Warehouses</th>" + cols.map(function (s) { return '<th class="c2">' + s[1] + "</th>"; }).join("") + (tm ? "" : "<th>Added by</th>") + "</tr>";
   var rows = list.map(function (u) {
-    return '<tr class="nolink"><td><b>' + esc(u.name) + "</b>" + (u.acc.team === "E" ? ' <span class="pill tmgr">Team manager</span>' : "") + '<br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + '</span><div class="uacts"><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button><button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button><button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></div></td><td>' + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
+    return '<tr class="nolink"><td><b>' + esc(u.name) + "</b>" + (u.acc.team === "E" ? ' <span class="pill tmgr">Team manager</span>' : "") + (u.acc.del === "E" ? ' <span class="pill late">🗑 Can delete</span>' : "") + '<br><span class="small">' + esc(u.email) + (u.last ? " · last login " + esc(u.last) : " · not logged in yet") + '</span><div class="uacts"><span class="pill ' + (u.status === "Active" ? "in" : "wo") + '">' + esc(u.status) + '</span><button class="ghost sm" data-act="u-edit" data-email="' + esc(u.email) + '">Edit</button><button class="ghost sm" data-act="u-state" data-email="' + esc(u.email) + '">' + (u.status === "Active" ? "Turn off" : "Turn on") + '</button><button class="ghost sm" data-act="u-pin" data-email="' + esc(u.email) + '">Resend PIN</button></div></td><td>' + u.locs.map(function (l) { return LOCN[l]; }).join(" + ") + "</td>" +
       cols.map(function (s) { var a = u.acc[s[0]] || ""; return '<td class="c2"><span class="acc ' + (a || "N") + '">' + (a === "E" ? "Edit" : a === "V" ? "View" : "–") + "</span></td>"; }).join("") +
       (tm ? "" : '<td class="small" style="white-space:nowrap">' + esc(nameOf(u.by)) + "</td>") + "</tr>";
   }).join("");
@@ -2497,9 +2518,9 @@ function userForm(f) {
   return '<section class="panel" id="up" style="margin-bottom:16px"><h2>' + (f.old ? "Edit " + esc(f.name) : "Add user") + '</h2><form id="uf"><div class="form" style="margin-bottom:8px"><label>Full name<input type="text" id="u_n" required value="' + esc(f.name) + '" style="width:200px"></label><label>Email<input type="email" id="u_e" required value="' + esc(f.email) + '"' + (f.old ? " readonly" : "") + ' style="width:240px"></label>' +
     '<label>Warehouses<span style="display:flex;gap:14px;padding:6px 0">' + uLocs().map(function (l) { return '<span style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" class="u_l" value="' + l + '"' + (f.locs.indexOf(l) >= 0 ? " checked" : "") + ">" + LOCN[l] + "</span>"; }).join("") + "</span></label></div>" +
     '<div class="small" style="margin-bottom:6px">Quick start: <button type="button" class="ghost sm" data-pre="sup">Warehouse supervisor</button> <button type="button" class="ghost sm" data-pre="acc">Accounts / payroll</button> ' + (tm ? "" : '<button type="button" class="ghost sm" data-pre="hr">HR (full)</button>') + '<span></span> <button type="button" class="ghost sm" data-pre="none">Clear</button></div>' +
-    '<div class="umx">' + mx + '</div>' + (tm ? '<p class="note">Edit is greyed out where you only have View.</p>' : '<label class="utm"><input type="checkbox" id="u_tm"' + (f.acc.team === "E" ? " checked" : "") + '><span><b>Team manager</b><br>This person can add and manage their own team, only in their warehouses and only up to their own access. They will not see you or other users.</span></label>') + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" type="submit">' + (f.old ? "Save changes" : "Save and email login") + '</button><button class="ghost" type="button" data-act="u-cancel">Cancel</button></div></form></section>';
+    '<div class="umx">' + mx + '</div>' + (tm ? '<p class="note">Edit is greyed out where you only have View.</p>' : '<label class="utm"><input type="checkbox" id="u_tm"' + (f.acc.team === "E" ? " checked" : "") + '><span><b>Team manager</b><br>This person can add and manage their own team, only in their warehouses and only up to their own access. They will not see you or other users.</span></label><label class="utm udel"><input type="checkbox" id="u_del"' + (f.acc.del === "E" ? " checked" : "") + '><span><b>Can delete staff</b><br>Can permanently delete a staff member in Manpower, only in this person\'s warehouses. Needs Edit on Manpower. Every delete is saved in the Dashboard Log with the reason.</span></label>') + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" type="submit">' + (f.old ? "Save changes" : "Save and email login") + '</button><button class="ghost" type="button" data-act="u-cancel">Cancel</button></div></form></section>';
 }
-function userFromView() { var f = S.uform; if (!f) return; if ($("#u_tm")) { if ($("#u_tm").checked) f.acc.team = "E"; else delete f.acc.team; } if ($("#u_n")) f.name = $("#u_n").value; if ($("#u_e")) f.email = $("#u_e").value; f.locs = [].map.call(document.querySelectorAll(".u_l:checked"), function (x) { return x.value; }); }
+function userFromView() { var f = S.uform; if (!f) return; if ($("#u_tm")) { if ($("#u_tm").checked) f.acc.team = "E"; else delete f.acc.team; } if ($("#u_del")) { if ($("#u_del").checked) f.acc.del = "E"; else delete f.acc.del; } if ($("#u_n")) f.name = $("#u_n").value; if ($("#u_e")) f.email = $("#u_e").value; f.locs = [].map.call(document.querySelectorAll(".u_l:checked"), function (x) { return x.value; }); }
 function onUsersClick(ev) {
   var t = ev.target, f = S.uform;
   var sb = t.closest && t.closest(".useg button"); if (sb && f) { if (sb.disabled) return true; userFromView(); var s = sb.parentNode.dataset.s; if (sb.dataset.v === "N") delete f.acc[s]; else f.acc[s] = sb.dataset.v; render(); return true; }
