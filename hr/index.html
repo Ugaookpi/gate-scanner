@@ -769,6 +769,9 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .shlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:360px;overflow:auto;margin:14px 0;padding:2px}
 .shit,.shall{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;font-size:13.5px}.shit:has(input:checked){border-color:#1F8A50;background:#F2FAF5}.shall{grid-column:1/-1;font-weight:700;background:#F7FAF8}.shit input,.shall input{margin-top:3px;accent-color:#1F8A50}
 .qshf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}.qshf label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.lockbar{display:flex;align-items:center;gap:12px;border:1px solid #F3DDA8;background:#FFF8EA;border-radius:12px;padding:12px 16px;margin:0 0 14px}.lockbar .lki{font-size:22px}.lockbar b{display:block;font-size:14.5px;color:#13261C}.lockbar span:not(.lki){display:block;font-size:13px;color:#6B4A00}.lockbar>button{margin-left:auto}
+.lockbar.un{background:#EEF4FB;border-color:#C9DAF0}.lockbar.un span:not(.lki){color:#1D4F7A}
+.unlf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;border:1px solid #F1C4BF;background:#FFF6F5;border-radius:12px;padding:12px 16px;margin:-6px 0 14px}.unlf label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:#5A6E62;flex:1 1 360px}.unlf .note{flex-basis:100%;margin:0;font-size:12.5px}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1080,7 +1083,7 @@ function render(bg) {
     var hadQ = document.activeElement && document.activeElement.id === "q";
     S.only = v === "users" ? null : have;
     /* v30: no jumping while scans come in. Same page = leave it alone; changed page = swap it in place and keep every scroll position */
-    try { var html = VIEWS[v](), vw = $("#view");
+    try { var html = (["attendance", "salary", "statement", "advances"].indexOf(v) >= 0 ? lockBar() : "") + VIEWS[v](), vw = $("#view");
       if (bg === true && vw.dataset.v === v && S.lastHtml === html && !S.vDirty) { njBadge(); phBadge(); return; }
       var sy = window.scrollY, sx = window.scrollX, old = vw.dataset.v === v ? Array.prototype.map.call(vw.querySelectorAll(".scroll,[data-keep]"), function (el) { return [el.scrollLeft, el.scrollTop]; }) : [];
       if (old.length || vw.dataset.v === v) vw.style.minHeight = vw.offsetHeight + "px";
@@ -1313,6 +1316,24 @@ function shWire() {
   f.onsubmit = function (ev) { ev.preventDefault(); var ids = Object.keys(F.ids);
     if (!ids.length) return toast("Tick at least one staff.", true); if (!F.from) return toast("Pick the date the shift starts from.", true);
     write(F.loc, { api: "hr_shifts", ids: ids.join(","), shift: F.shift, from: F.from }, function (r) { var k = r && r.n != null ? r.n : ids.length; S.shf = null; return k ? SHN[F.shift] + " saved for " + k + " staff" : "No change: they already had this shift"; }, f); };
+}
+/* v35: month lock banner. A month locks by itself when it ends; only the HR admin can unlock (with a reason) and lock again. */
+function lockBar() {
+  var L = locs().filter(function (l) { return S.mon[l] && S.mon[l].lock && S.mon[l].lock.open !== 1; }); if (!L.length) return "";
+  var mo = S.mon[L[0]].month, mn = pd(mo + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" });
+  var on = L.filter(function (l) { return S.mon[l].lock.on; }), un = L.filter(function (l) { return !S.mon[l].lock.on; }), adm = ADMIN() || L.some(teamAt), nm = function (ls) { return S.loc === "ALL" ? " · " + ls.map(function (l) { return LOCN[l]; }).join(", ") : ""; };
+  var h = "";
+  if (on.length) h += '<div class="lockbar"><span class="lki">🔒</span><div><b>' + mn + " is locked" + nm(on) + '</b><span>Salary month closed. Attendance, leave and shift changes for this month are not allowed' + (adm ? "." : ". Ask the HR admin or a team manager to unlock it.") + "</span></div>" +
+    (adm && S.unl !== mo ? '<button class="ghost sm" data-act="mlk-un">Unlock</button>' : "") + "</div>" +
+    (adm && S.unl === mo ? '<form id="unlf" class="unlf"><label>Why unlock ' + mn + '?<input type="text" id="unlr" maxlength="200" placeholder="e.g. Wrong absent for KOL028 on 12th, arrears next month" required></label><button class="pri sm" type="submit" style="background:#B42318;border-color:#B42318">Unlock ' + mn + '</button><button class="ghost sm" type="button" data-act="mlk-x">Cancel</button><p class="note">Salary for this month is already paid. Any change after unlocking changes the salary numbers. This is saved in the Dashboard Log.</p></form>' : "");
+  if (un.length) { var u = S.mon[un[0]].lock; h += '<div class="lockbar un"><span class="lki">🔓</span><div><b>' + mn + " is unlocked" + nm(un) + "</b><span>By " + esc(u.by || "HR admin") + (u.at ? " on " + esc(u.at) : "") + (u.reason ? " · " + esc(u.reason) : "") + ". Lock it again after fixing.</span></div>" + (adm ? '<button class="pri sm" data-act="mlk-re">🔒 Lock again</button>' : "") + "</div>"; }
+  return h;
+}
+function lockWire() {
+  var f = $("#unlf"); if (!f) return; var r = $("#unlr"); if (r && !r.value) r.focus();
+  f.onsubmit = function (ev) { ev.preventDefault(); var why = $("#unlr").value.trim(); if (why.length < 5) return toast("Write the reason for unlocking.", true);
+    var mo = S.unl, ls = locs().filter(function (l) { return S.mon[l] && S.mon[l].lock && S.mon[l].lock.on; });
+    ls.reduce(function (pr, l) { return pr.then(function () { return call(l, { api: "hr_unlock", month: mo, reason: why }); }); }, Promise.resolve()).then(function () { S.unl = null; toast("Unlocked. Saved in the Dashboard Log."); side(ls); fresh(ls, true); }, function (e) { toast(e.message, true); }); };
 }
 function bulkPanel() {
   if (!S.bulk) return "";
@@ -1590,6 +1611,10 @@ function onViewClick(ev) {
     if (a === "adv-f") { S.af = act.dataset.f; return render(); }
     if (a.indexOf("hol-") === 0) return holAct(a, act);
     if (a === "bulk") { S.bulk = !S.bulk; return render(); }
+    if (a === "mlk-un") { S.unl = (S.mon[locs().filter(function (l) { return S.mon[l]; })[0]] || {}).month; return render(); }
+    if (a === "mlk-x") { S.unl = null; return render(); }
+    if (a === "mlk-re") { var ls9 = locs().filter(function (l) { return S.mon[l] && S.mon[l].lock && S.mon[l].lock.on === 0; }), mo9 = S.mon[ls9[0]].month; toast("Locking…");
+      return ls9.reduce(function (pr, l) { return pr.then(function () { return call(l, { api: "hr_relock", month: mo9 }); }); }, Promise.resolve()).then(function () { toast("Locked again. Saved in the Dashboard Log."); side(ls9); fresh(ls9, true); }, function (e) { toast(e.message, true); }); }
     if (a === "shf-open") { S.shf = S.shf ? null : { loc: S.loc === "ALL" ? "" : S.loc, shift: "12", from: isoD(new Date()).slice(0, 8) + "01", dept: "", q: "", ids: {} }; return render(); }
     if (a === "shf-close") { S.shf = null; return render(); }
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
@@ -1637,7 +1662,7 @@ function wire(hadQ) {
   var q = $("#q"); if (q) { q.oninput = function () { S.q = q.value; render(); }; if (hadQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   var d = $("#dept"); if (d) d.onchange = function () { S.dept = d.value; render(); };
   var ptf = $("#ptf"); if (ptf) ptf.onchange = function () { S.ptf = ptf.value; render(); };
-  shWire();
+  shWire(); lockWire();
   var bf = $("#bulkf"); if (bf) bf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#bloc").value, inn = $("#bin").value, out = $("#bout").value;
     if (!inn || !out || out <= inn) { toast("OUT time must be after IN time", true); return; }
     write(l, { api: "hr_bulk", date: $("#bdate").value, inn: inn, out: out, reason: $("#bnote").value }, function (r) { S.bulk = false; return r.full || r.outOnly ? r.full + " marked present" + (r.outOnly ? ", " + r.outOnly + " given OUT time" : "") : "Nobody was missing a scan that day"; }, bf); };
