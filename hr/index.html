@@ -772,6 +772,7 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .lockbar{display:flex;align-items:center;gap:12px;border:1px solid #F3DDA8;background:#FFF8EA;border-radius:12px;padding:12px 16px;margin:0 0 14px}.lockbar .lki{font-size:22px}.lockbar b{display:block;font-size:14.5px;color:#13261C}.lockbar span:not(.lki){display:block;font-size:13px;color:#6B4A00}.lockbar>button{margin-left:auto}
 .lockbar.un{background:#EEF4FB;border-color:#C9DAF0}.lockbar.un span:not(.lki){color:#1D4F7A}
 .unlf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;border:1px solid #F1C4BF;background:#FFF6F5;border-radius:12px;padding:12px 16px;margin:-6px 0 14px}.unlf label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:#5A6E62;flex:1 1 360px}.unlf .note{flex-basis:100%;margin:0;font-size:12.5px}
+#addsf.pq .pqo{display:none}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1474,7 +1475,7 @@ function cropPhoto(file) {
 }
 function phBox(pre, e, can, note, req) {
   var d = S.draft[pre] || (e ? photoOf(e) : "");
-  return '<div class="phbox" id="' + pre + 'phb"><div class="pv">' + (d ? '<img src="' + d + '" alt="">' : "<span>" + esc(e ? ini(e.name) : "?") + "</span>") + '</div><div class="pbt"><b>Passport photo' + (req ? ' <em class="rq">*</em>' : "") + '</b><span id="' + pre + 'phn">' + (note || "Face clearly visible, plain background. Cropped to passport size automatically.") + "</span>" +
+  return '<div class="phbox" id="' + pre + 'phb"><div class="pv">' + (d ? '<img src="' + d + '" alt="">' : "<span>" + esc(e ? ini(e.name) : "?") + "</span>") + '</div><div class="pbt"><b>Passport photo' + (req ? ' <em class="rq pqo">*</em>' : "") + '</b><span id="' + pre + 'phn">' + (note || "Face clearly visible, plain background. Cropped to passport size automatically.") + "</span>" +
     (can ? '<div class="dbtns"><button type="button" class="pri sm" data-phcam="' + pre + '">📷 ' + (d ? "Retake" : "Take photo") + '</button><button type="button" class="ghost sm" data-phup="' + pre + '">⬆ Upload</button></div><input type="file" accept="image/*" capture="user" id="' + pre + 'fc" hidden><input type="file" accept="image/*" id="' + pre + 'fu" hidden>' : "") + "</div></div>";
 }
 function bindPhoto(pre, done) {
@@ -1498,10 +1499,12 @@ function reqCheck(pre, needPhoto) {
   var errs = [], v = function (k) { var el = $("#" + pre + k); return el ? String(el.value || "").trim() : ""; };
   var f = function (k, msg, ok) { var el = $("#" + pre + k), L = el && el.closest(".fl"); if (!L) return; L.classList.toggle("bad", !ok); var sm = L.querySelector(".fe"); if (!sm) { sm = document.createElement("small"); sm.className = "fe"; L.appendChild(sm); } sm.textContent = ok ? "" : msg; if (!ok) errs.push(msg); };
   f("nm", "Write the full name", v("nm").length >= 2); f("gn", "Pick the gender", !!v("gn")); f("pi", "Fill the Existing Emp ID, or pick Auto", v("pi") !== "old" || !!v("oi")); f("dp", "Choose the department", !!v("dp")); f("rl", "Choose the designation", !!v("rl"));
-  f("sl", "Write the monthly salary", +v("sl") > 0); f("dj", "Pick the joining date", !!v("dj")); f("fa", "Write father / husband name", v("fa").length >= 2);
-  f("mo", "10-digit mobile number", /^[6-9]\d{9}$/.test(v("mo").replace(/\s/g, ""))); f("aa", "12-digit Aadhaar number", /^\d{12}$/.test(v("aa").replace(/\s/g, "")));
+  /* v36: in Pune, father / husband name, mobile, Aadhaar and photo are optional (checked only when filled) */
+  var pq = pre === "ns" && $("#nsloc") && $("#nsloc").value === "PQN", op = function (k) { return pq && !v(k); };
+  f("sl", "Write the monthly salary", +v("sl") > 0); f("dj", "Pick the joining date", !!v("dj")); f("fa", "Write father / husband name", op("fa") || v("fa").length >= 2);
+  f("mo", "10-digit mobile number", op("mo") || /^[6-9]\d{9}$/.test(v("mo").replace(/\s/g, ""))); f("aa", "12-digit Aadhaar number", op("aa") || /^\d{12}$/.test(v("aa").replace(/\s/g, "")));
   f("ec", "10 digits, or leave it empty", !v("ec") || /^\d{10}$/.test(v("ec").replace(/\s/g, "")));
-  if (needPhoto) { var ok = !!S.draft[pre], hb = $("#" + pre + "phb"); if (hb) hb.classList.toggle("bad", !ok); if (!ok) errs.unshift("Add a passport photo"); }
+  if (needPhoto) { var ok = pq || !!S.draft[pre], hb = $("#" + pre + "phb"); if (hb) hb.classList.toggle("bad", !ok); if (!ok) errs.unshift("Add a passport photo"); }
   return errs;
 }
 
@@ -1979,7 +1982,7 @@ function addNewOpen(sl) {
 }
 document.addEventListener("change", function (ev) { var t = ev.target; if (t && t.dataset && t.dataset.addnew && t.value === "__new") addNewOpen(t); }, true);
 function staffFields(e, pre, req) {
-  e = e || {}; var t = isoD(new Date()), R = ' <em class="rq">*</em>', s = req ? R : "";
+  e = e || {}; var t = isoD(new Date()), R = ' <em class="rq">*</em>', s = req ? R : "", s2 = req ? ' <em class="rq pqo">*</em>' : "";
   return '<h3 class="dsec">Job details</h3><div class="fgrid">' +
     fl("Full name" + R, '<input type="text" id="' + pre + 'nm" required value="' + esc(e.name || "") + '" placeholder="As on Aadhaar">', 1) +
     fl("Gender" + R, '<select id="' + pre + 'gn"><option value="">Select</option>' + ["Male", "Female", "Other"].map(function (g) { return '<option' + (e.gen === g ? " selected" : "") + ">" + g + "</option>"; }).join("") + "</select>") +
@@ -1993,9 +1996,9 @@ function staffFields(e, pre, req) {
     fl("Weekly off" + s, '<select id="' + pre + 'wo">' + WOD.map(function (d) { return '<option' + ((e.wo || "Sun") === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>") +
     (e.id ? "" : fl("Shift", '<select id="' + pre + 'sh" data-sh0="' + shOf(e) + '">' + ["N", "G", "12"].map(function (c) { return '<option value="' + c + '"' + (shOf(e) === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select>")) +
     '</div><h3 class="dsec">Personal details</h3><div class="fgrid">' +
-    fl("Father / husband name" + s, '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
-    fl("Mobile (10 digits)" + s, '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
-    fl("Aadhaar (12 digits)" + s, '<input type="text" id="' + pre + 'aa" inputmode="numeric" maxlength="14" value="' + esc(e.aadhaar || "") + '">') +
+    fl("Father / husband name" + s2, '<input type="text" id="' + pre + 'fa" value="' + esc(e.father || "") + '">', 1) +
+    fl("Mobile (10 digits)" + s2, '<input type="tel" id="' + pre + 'mo" inputmode="numeric" maxlength="11" value="' + esc(e.mobile || "") + '">') +
+    fl("Aadhaar (12 digits)" + s2, '<input type="text" id="' + pre + 'aa" inputmode="numeric" maxlength="14" value="' + esc(e.aadhaar || "") + '">') +
     fl("Address", '<input type="text" id="' + pre + 'ad" value="' + esc(e.addr || "") + '" placeholder="Optional">', 1) +
     fl("Emergency contact", '<input type="tel" id="' + pre + 'ec" inputmode="numeric" maxlength="11" value="' + esc(e.ec || "") + '" placeholder="Optional">') +
     fl("Blood group", '<select id="' + pre + 'bg">' + ["", "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map(function (b) { return '<option value="' + b + '"' + ((e.bg || "") === b ? " selected" : "") + ">" + (b || "Optional") + "</option>"; }).join("") + "</select>") +
@@ -2016,7 +2019,7 @@ function openAddStaff() {
     staffFields(null, "ns", true) + '<h3 class="dsec">Card preview</h3><div id="nsprev"></div><p class="ferr" id="nserr" hidden></p>' +
     '<div class="dbtns"><button class="pri" type="submit">Add staff and make QR card</button><button class="ghost" type="button" id="xcancel">Cancel</button></div></form>');
   var upd = function () {
-    var l = $("#nsloc").value, v = staffVals("ns"), nv = hasV11(l);
+    var l = $("#nsloc").value, v = staffVals("ns"), nv = hasV11(l); $("#addsf").classList.toggle("pq", l === "PQN");
     $("#nsphn").textContent = nv ? "Face clearly visible, plain background. Cropped to passport size automatically." : "Photo can be saved once the latest (v11) sheet script is in the " + LOCN[l] + " sheet. You can add the staff now and the photo later.";
     $("#nsprev").innerHTML = ecard({ loc: l, id: nextId(l), name: v.name, role: v.role, dept: v.dept, doj: v.doj, oid: v.oid, pid: v.pid }, S.draft.ns || ""); drawQr($("#nsprev"));
   };
