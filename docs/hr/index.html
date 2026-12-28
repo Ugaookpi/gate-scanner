@@ -1720,10 +1720,10 @@ function inMonth(e) { var r = monthRange(); return (!e.doj || e.doj <= r[1]) && 
 function mname(short) { return pd(S.month + "-01").toLocaleString("en-GB", short ? { month: "short", year: "numeric" } : { month: "long", year: "numeric" }); }
 function download(blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 /* clubs: one bank account paying 2 or more of the listed staff */
-function clubs(list) {
+function clubs(list, all) {   /* all: also accounts with one staff (Excel Club Salary sheet) */
   var by = {}, out = [];
   list.forEach(function (e) { if (e.aid) { var k = e.loc + "|" + e.aid; (by[k] = by[k] || []).push(e); } });
-  Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push({ acc: accOf(by[k][0]) || { aid: by[k][0].aid, holder: "(account " + by[k][0].aid + " not in Bank Accounts tab)", bank: "", ac: "", ifsc: "" }, emps: by[k] }); });
+  Object.keys(by).forEach(function (k) { if (by[k].length > (all ? 0 : 1)) out.push({ acc: accOf(by[k][0]) || { aid: by[k][0].aid, holder: "(account " + by[k][0].aid + " not in Bank Accounts tab)", bank: "", ac: "", ifsc: "" }, emps: by[k] }); });
   return out.sort(function (a, b) { return a.emps[0].loc < b.emps[0].loc ? -1 : a.emps[0].loc > b.emps[0].loc ? 1 : a.acc.holder < b.acc.holder ? -1 : 1; });
 }
 
@@ -2188,11 +2188,11 @@ function buildXlsx() {
   if (nD.length) [["Monthly", list.filter(function (e) { return ptOf(e) !== "Daily"; })], ["Daily", nD]].forEach(function (g, gi) { var R = ws.getRow(6 + list.length + gi); R.getCell(3).value = g[0] + " staff (" + g[1].length + ")"; R.getCell(20).value = g[1].reduce(function (s, e) { return s + e.pay.gross; }, 0); R.getCell(23).value = g[1].reduce(function (s, e) { return s + e.pay.net; }, 0); [20, 23].forEach(function (c) { R.getCell(c).numFmt = INR; }); R.font = { bold: true }; });
   total(ws, 5 + list.length, "TOTAL", 3, { 7: sum(function (e) { return ptOf(e) === "Daily" ? 0 : e.sal; }), 17: sum(function (e) { return e.pay.earned; }), 18: sum(function (e) { return e.pay.extra; }), 19: sum(function (e) { return e.pay.otAmt; }), 20: sum(function (e) { return e.pay.gross; }), 21: sum(function (e) { return e.pay.adv; }), 22: sum(function (e) { return e.pay.other; }), 23: sum(function (e) { return e.pay.net; }) });
   // 2. Club Salary (HR's own layout)
-  var wc = wb.addWorksheet("Club Salary"), cl = clubs(list), r = 3, tots = [];
-  wc.getCell("A1").value = "Club Salary · " + mname() + " · " + where + "  (salary of several staff paid into one bank account)"; wc.getCell("A1").font = { bold: true, size: 13, color: { argb: "FF0B6B3A" } };
+  var wc = wb.addWorksheet("Club Salary"), cl = clubs(list, true), r = 3, tots = [];
+  wc.getCell("A1").value = "Club Salary · " + mname() + " · " + where + "  (every staff paid into a bank account, grouped by account)"; wc.getCell("A1").font = { bold: true, size: 13, color: { argb: "FF0B6B3A" } };
   [22, 12, 14, 10, 14, 4, 18, 24].forEach(function (w, i) { wc.getColumn(i + 1).width = w; });
   var head5 = function (r, labels) { labels.forEach(function (t, i) { var c = wc.getRow(r).getCell(i + 1); c.value = t; c.fill = ORANGE; c.font = { bold: true }; c.alignment = CEN; c.border = BOX; }); };
-  if (!cl.length) wc.getCell("A3").value = "No shared accounts this month. Link 2 or more staff to one bank account in the Bank details tab.";
+  if (!cl.length) wc.getCell("A3").value = "No staff linked to a bank account this month. Link them in the Bank details tab.";
   cl.forEach(function (g, gi) {
     head5(r, ["Name", "Salary", "Net Salary", "OT", "Net Payable"]); var first = r + 1, t = [0, 0, 0, 0];
     g.emps.forEach(function (e) { r++; var p = e.pay, v = [e.sal, p.net - p.otAmt, p.otAmt, p.net]; v.forEach(function (x, i) { t[i] += x; }); var R = row(wc, r, [e.name].concat(v), [2, 3, 4, 5]); R.eachCell(function (c) { c.alignment = { horizontal: "center" }; }); });
