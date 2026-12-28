@@ -2167,6 +2167,19 @@ function buildXlsx() {
   function row(ws, r, vals, money, bold) { var R = ws.getRow(r); vals.forEach(function (v, i) { var c = R.getCell(i + 1); c.value = v; c.border = BOX; if (money && money.indexOf(i + 1) >= 0) c.numFmt = INR; if (bold) c.font = { bold: true }; }); return R; }
   function total(ws, r, label, at, vals, fill) { var R = ws.getRow(r); R.getCell(at).value = label; at = 0; Object.keys(vals).forEach(function (k) { var c = R.getCell(+k); c.value = vals[k]; c.numFmt = INR; }); R.eachCell({ includeEmpty: false }, function (c) { c.font = { bold: true }; c.fill = fill || SOFT; c.border = BOX; }); }
   var sum = function (f) { return list.reduce(function (s, e) { return s + (f(e) || 0); }, 0); };
+  // 0. v39: Summary (first sheet): salary, OT, total, then split Clubbed (paid to a bank account) / Stride Omni Card (no bank account), one block per warehouse
+  var wsum = wb.addWorksheet("Summary"), Ls = locs().filter(function (l) { return list.some(function (e) { return e.loc === l; }); }), sr = 2;
+  var YEL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } }, GRN = { type: "pattern", pattern: "solid", fgColor: { argb: "FF00E000" } }, med = { style: "medium", color: { argb: "FF000000" } }, tb = { style: "thin", color: { argb: "FF000000" } }, B2 = { top: tb, left: tb, bottom: tb, right: tb };
+  wsum.getColumn(1).width = 2; wsum.getColumn(2).width = 30; wsum.getColumn(3).width = 16; wsum.views = [{ showGridLines: false }];
+  var sline = function (label, val, fill, bold) { var R = wsum.getRow(sr++); R.getCell(2).value = label; R.getCell(3).value = val; R.getCell(3).numFmt = "#,##0"; R.getCell(3).alignment = { horizontal: "center" };
+    [2, 3].forEach(function (c) { var x = R.getCell(c); x.border = B2; x.font = { bold: true, size: 12 }; if (fill) x.fill = fill; }); R.height = 20; };
+  var block = function (title, L2) { var es = list.filter(function (e) { return L2.indexOf(e.loc) >= 0; }), S2 = function (f) { return es.reduce(function (s, e) { return s + (f(e) || 0); }, 0); };
+    var net = S2(function (e) { return e.pay.net; }), ot = S2(function (e) { return e.pay.otAmt; }), cb = S2(function (e) { return e.aid ? e.pay.net : 0; });
+    wsum.mergeCells(sr, 2, sr, 3); var H = wsum.getRow(sr++); H.getCell(2).value = title; H.getCell(2).font = { bold: true, size: 13 }; H.getCell(2).alignment = { horizontal: "center" }; H.getCell(2).fill = YEL; H.getCell(2).border = B2; H.height = 22;
+    sline("Total Salary as per sheet", net - ot); sline("Total OT", ot); sline("Total", net, GRN); sr++;
+    sline("Clubbed", cb, YEL); sline("Stride Omni Card", net - cb, YEL); sr += 2; };
+  Ls.forEach(function (l) { block(LOCN[l] + " Warehouse " + mname(), [l]); });
+  if (Ls.length > 1) block("All Warehouses " + mname(), Ls);
   // 1. Salary Register
   var ws = sheet("Salary Register", "Salary Register", ["S.No", "Emp ID", "Name", "Location", "Department", "Designation", "Salary (month / day)", "Present", "Half day", "Leave", "Absent", "Week off", "Holiday", "Off days worked (2x)", "Paid days", "Per day", "Earned", "Off-day extra", "OT amount", "Gross", "Advance", "Other ded.", "Net pay"],
     [5, 9, 22, 10, 13, 14, 10, 8, 7, 7, 7, 8, 8, 10, 8, 8, 10, 9, 9, 10, 9, 8, 11], GREEN, true);
