@@ -779,6 +779,7 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .utm.udel{border-color:#F1C4BF;background:#FFF6F5}
 .vhead:has(.mpdlm){position:relative;z-index:50;overflow:visible!important}.mpdlw{position:relative;display:inline-flex}.mpdlm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid #E1E8E3;border-radius:12px;box-shadow:0 16px 40px -18px rgba(14,59,42,.35);padding:6px;width:280px}
 .mpdlm button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;font:inherit}.mpdlm button:hover{background:#EEF6F1}.mpdlm b{display:block;font-size:13.5px}.mpdlm span{font-size:12.5px;color:#5A6E62}.mpdlm p{margin:4px 12px 6px;font-size:12px;color:#5A6E62}
+.c.dsx{box-shadow:inset 0 0 0 2px #4F7CAC!important;position:relative}.c.dsx sup{font-size:8.5px;color:#1D4F7A;font-weight:800;margin-left:1px}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1296,11 +1297,46 @@ function vAttendance() {
   var body = list.map(function (e) { var M = S.mon[e.loc];
     return '<tr data-id="' + esc(e.id) + '"><td class="nm"><b>' + esc(e.name) + '</b>' + shTag(e) + '<br><span class="id">' + esc(e.id) + locTag(e) + (e.left ? " · left" : "") + "</span></td>" + e.days.st.map(function (x, k) { var c = cellOf(e, M, k, cm), ed = cm[e.id + "|" + c.date];
       var fl = e.days.fl ? e.days.fl[k] || "" : "", tip = (c.inn ? (e.days.fl ? "Dept " : "") + c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (e.days.gin && (e.days.gin[k] || e.days.gout[k]) ? " · Gate " + (e.days.gin[k] || "–") + " – " + (e.days.gout[k] || "–") : "") + (fl.indexOf("S") >= 0 ? " · Slow to department: " + e.days.gap[k] + " min" : "") + (fl.indexOf("G") >= 0 ? " · Gate time used (no department scan)" : "") + (ed ? " · Corrected: " + ed.reason : "");
-      return '<td' + (c.date === M.today ? ' class="tdy"' : pd(c.date).getDay() === 0 ? ' class="sun"' : '') + '><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + '" data-date="' + c.date + '" title="' + esc(tip) + '">' + lab[c.code] + "</span></td>"; }).join("") +
+      return '<td' + (c.date === M.today ? ' class="tdy"' : pd(c.date).getDay() === 0 ? ' class="sun"' : '') + '><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + (e.dsh && e.dsh[c.date] ? " dsx" : "") + '" data-date="' + c.date + '" title="' + esc(tip + (e.dsh && e.dsh[c.date] ? " · " + SHN[e.dsh[c.date]] + " this day (early call)" : "")) + '">' + lab[c.code] + (e.dsh && e.dsh[c.date] ? "<sup>" + (e.dsh[c.date] === "12" ? "12" : e.dsh[c.date]) + "</sup>" : "") + "</span></td>"; }).join("") +
       '<td class="sum n"><b class="sb p">' + (e.sum.P + e.sum.HD * 0.5) + '</b></td><td class="sum n"><b class="sb a">' + e.sum.A + '</b></td><td class="sum n"><b class="sb o">' + e.sum.OT + '</b></td><td class="sum n' + (e.sum.MP ? " neg" : "") + '"><b class="sb m">' + e.sum.MP + "</b></td></tr>"; }).join("");
-  return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") || !ADMIN() ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + '</div></div>' + (!canEd("attendance") || !ADMIN() ? '' : bulkPanel()) +
+  return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") || !ADMIN() ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + (canEd("attendance") ? '<button class="ghost" data-act="dsf-open">⏰ Early call / day shift</button>' : "") + '</div></div>' + (!canEd("attendance") || !ADMIN() ? '' : bulkPanel()) + dsPanel(all) +
     holStrip(M0.month) + '<div class="scroll" style="max-height:70vh"><table class="mgrid"><thead>' + head + "</thead><tbody>" + (body || '<tr><td class="nm">No staff match.</td></tr>') + "</tbody></table></div>" +
     '<div class="legend">' + (L.some(function (l) { return S.mon[l].dmode; }) ? '<span><i class="c P flg">P</i>Pune: slow to department or gate time used (hover or tap for times)</span>' : "") + '<span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
+}
+/* v41: shift for one day (early call) for many staff */
+function otPrev(a, b, sc) { if (!a || !b || sc === "12") return 0; var x = mins(b) - (sc === "G" ? mins(a) : Math.max(mins(a), 540)) - 540; if (x < 30) return 0; var h = Math.floor(x / 60), r = x % 60; return h + (r > 45 ? 1 : r >= 30 ? 0.5 : 0); }
+function dsPanel(all) {
+  var F = S.dsf; if (!F) return "";
+  var ls = locs().filter(function (l) { return canEd("attendance", l) && S.mon[l]; }); if (ls.indexOf(F.loc) < 0) F.loc = ls[0];
+  var M = S.mon[F.loc], k = +F.date.slice(8) - 1, inM = M && F.date.slice(0, 7) === M.month;
+  var q = (F.q || "").toLowerCase(), list = all.filter(function (e) { return e.loc === F.loc && activeOn(e, F.date) && (!F.dept || e.dept === F.dept) && (!q || (e.name + " " + e.id).toLowerCase().indexOf(q) >= 0); });
+  var deps = all.filter(function (e) { return e.loc === F.loc; }).map(function (e) { return e.dept; }).filter(function (d, i, a) { return d && a.indexOf(d) === i; }).sort();
+  var n = Object.keys(F.ids).length, allOn = list.length && list.every(function (e) { return F.ids[e.id]; });
+  var rows = list.map(function (e) { var inn = inM ? e.days.inn[k] : "", out = inM ? e.days.out[k] : "", now = inM ? +e.days.ot[k] || 0 : 0, nx = otPrev(inn, out, F.shift);
+    return '<tr class="nolink"><td><input type="checkbox" class="dsc" value="' + esc(e.id) + '"' + (F.ids[e.id] ? " checked" : "") + '></td><td><b>' + esc(e.name) + "</b>" + shTag(e, F.date) + '<br><span class="id">' + esc(e.id) + " · " + esc(e.dept || "–") + "</span></td><td>" + (inn ? t12(inn) : "—") + "</td><td>" + (out ? t12(out) : "—") + '</td><td class="n">' + (now ? now + " h" : "0") + '</td><td class="n"><b' + (nx > now ? ' style="color:#17603A"' : "") + ">" + (inn && out ? nx + " h" : "—") + "</b></td></tr>"; }).join("");
+  return '<section class="panel shp" id="dsp" style="margin-bottom:16px"><h2>Early call: shift for one day</h2><p class="note" style="margin-top:-4px">Pick the date and the shift for that day only, tick the staff, then Save. Their usual shift stays the same on every other day. OT is worked out again.</p>' +
+    '<form id="dsf" class="shform"><div class="shrow">' +
+    (ls.length > 1 ? '<label>Warehouse<select id="dsloc">' + ls.map(function (l) { return '<option value="' + l + '"' + (l === F.loc ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select></label>" : "") +
+    '<label>Date<input type="date" id="dsdate" value="' + esc(F.date) + '"></label>' +
+    '<label>Shift this day<select id="dssel">' + ["G", "N", "12"].map(function (c) { return '<option value="' + c + '"' + (F.shift === c ? " selected" : "") + ">" + SHN[c] + (c === "N" ? " (9 AM – 6 PM)" : c === "G" ? " (9 hours from IN)" : " (no OT)") + "</option>"; }).join("") + "</select></label>" +
+    '<label>Reason<input type="text" id="dswhy" maxlength="150" value="' + esc(F.why || "") + '" placeholder="e.g. Called early for truck loading" style="min-width:240px"></label>' +
+    '<label>Department<select id="dsdept"><option value="">All</option>' + deps.map(function (d) { return '<option' + (F.dept === d ? " selected" : "") + ">" + esc(d) + "</option>"; }).join("") + "</select></label>" +
+    '<label>Search<input type="search" id="dsq" value="' + esc(F.q || "") + '" placeholder="Name or Emp ID"></label></div>' +
+    (inM ? "" : '<p class="note">IN / OUT and OT are shown when the date is in the month on screen.</p>') +
+    '<div class="scroll" style="max-height:50vh"><table><thead><tr><th style="width:36px"><input type="checkbox" id="dsallc"' + (allOn ? " checked" : "") + ' title="Tick all"></th><th>Staff</th><th>IN</th><th>OUT</th><th class="n">OT now</th><th class="n">OT with ' + SHN[F.shift] + "</th></tr></thead><tbody>" + (rows || '<tr class="nolink"><td colspan="6" class="empty">No staff match.</td></tr>') + "</tbody></table></div>" +
+    '<div class="dbtns"><button class="pri" type="submit">Save for ' + n + ' staff</button><button class="ghost" type="button" data-act="dsf-close">Cancel</button></div><p class="note">"OT with" is a quick check before saving (late travel is not taken off here). The final OT comes from the sheet after you save.</p></form></section>';
+}
+function dsWire() {
+  var f = $("#dsf"); if (!f || !S.dsf) return; var F = S.dsf;
+  var up = function () { var b = f.querySelector("button[type=submit]"); if (b) b.textContent = "Save for " + Object.keys(F.ids).length + " staff"; };
+  [["#dsloc", "loc"], ["#dsdept", "dept"], ["#dssel", "shift"], ["#dsdate", "date"]].forEach(function (x) { var el = $(x[0]); if (el) el.onchange = function () { if (!el.value) return; F[x[1]] = el.value; if (x[1] === "loc") F.ids = {}; render(); }; });
+  $("#dswhy").oninput = function () { F.why = this.value; };
+  var qq = $("#dsq"); qq.oninput = function () { F.q = qq.value; clearTimeout(F.t); F.t = setTimeout(function () { render().then(function () { var z = $("#dsq"); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } }); }, 250); };
+  f.querySelectorAll(".dsc").forEach(function (c) { c.onchange = function () { if (c.checked) F.ids[c.value] = 1; else delete F.ids[c.value]; up(); }; });
+  $("#dsallc").onchange = function () { var on = this.checked; f.querySelectorAll(".dsc").forEach(function (c) { c.checked = on; if (on) F.ids[c.value] = 1; else delete F.ids[c.value]; }); up(); };
+  f.onsubmit = function (ev) { ev.preventDefault(); var ids = Object.keys(F.ids);
+    if (!ids.length) return toast("Tick at least one staff.", true); if ((F.why || "").trim().length < 3) { $("#dswhy").focus(); return toast("Write the reason, e.g. called early.", true); }
+    write(F.loc, { api: "hr_dayshift", ids: ids.join(","), date: F.date, shift: F.shift, reason: F.why.trim() }, function (r) { var k = r && r.n != null ? r.n : ids.length, d = F.date; S.dsf = null; return SHN[F.shift] + " on " + fd(d) + " saved for " + k + " staff"; }, f); };
 }
 /* v33: change the shift of many staff at once */
 function shPanel(all) {
@@ -1550,7 +1586,7 @@ function editorRow(e, c, ed) {
   var sel = c.st === "MP" ? "P" : (c.st || (c.off ? "P" : "P"));
   var opts = ["P", "HD", "L", "A"].map(function (x) { return '<option value="' + x + '"' + (x === sel ? " selected" : "") + ">" + (x === "P" && c.off ? "Worked (double pay)" : NAMES[x]) + "</option>"; }).join("");
   return '<tr class="edrow"><td colspan="6"><form id="edf" data-date="' + c.date + '"><b>Correct ' + dl(c.date) + '</b> <span class="small">now: ' + esc(NAMES[c.code] || "—") + (c.inn ? " " + c.inn + "–" + (c.out || "no OUT") : "") + (c.off ? " · " + (c.hol ? esc(c.hol) : "week off") : "") + "</span>" +
-    '<div class="form"><label>Status<select id="edst">' + opts + '</select></label><label>IN time<input type="time" id="edin" value="' + (c.inn || "09:00") + '"></label><label>OUT time<input type="time" id="edout" value="' + (c.out || "18:00") + '"></label><label>Reason<input type="text" id="ednote" required placeholder="e.g. Scanner not working" style="width:200px"></label></div>' +
+    '<div class="form"><label>Status<select id="edst">' + opts + '</select></label><label>IN time<input type="time" id="edin" value="' + (c.inn || "09:00") + '"></label><label>OUT time<input type="time" id="edout" value="' + (c.out || "18:00") + '"></label><label>Shift this day<select id="edsh"><option value="">Keep (' + SHN[shOf(e, c.date)] + ')</option>' + ["G", "N", "12"].filter(function (x) { return x !== shOf(e, c.date); }).map(function (x) { return '<option value="' + x + '">' + SHN[x] + (x === "G" ? " (early call)" : "") + "</option>"; }).join("") + '</select></label><label>Reason<input type="text" id="ednote" required placeholder="e.g. Scanner not working" style="width:200px"></label></div>' +
     (c.inn && c.out ? '<label class="small" style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="edkeep" checked> Keep the scanned times ' + c.inn + '–' + c.out + ' (change status only)</label>' : "") +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit">Save to sheet</button><button class="ghost" type="button" data-cancel="1">Cancel</button></div></form></td></tr>';
 }
@@ -1590,7 +1626,7 @@ $("#layer").addEventListener("submit", function (ev) {
   if (ev.target.id !== "edf") return; ev.preventDefault();
   var e = find(openId), date = ev.target.dataset.date, code = $("#edst").value, reason = $("#ednote").value.trim();
   if (!reason) { toast("Write a reason for the change", true); $("#ednote").focus(); return; }
-  var timed = (code === "P" || code === "HD") && !$("#edin").disabled, p = { api: "hr_edit", id: e.id, date: date, code: code, reason: reason };
+  var timed = (code === "P" || code === "HD") && !$("#edin").disabled, p = { api: "hr_edit", id: e.id, date: date, code: code, reason: reason }; if ($("#edsh") && $("#edsh").value) p.dshift = $("#edsh").value;
   if (timed) { p.inn = $("#edin").value; p.out = $("#edout").value; if (!p.inn || !p.out || p.out <= p.inn) { toast("OUT time must be after IN time", true); return; } }
   write(e.loc, p, "Saved to " + LOCN[e.loc] + " sheet", ev.target, function () { openEmp(openId); });
 });
@@ -1636,6 +1672,8 @@ function onViewClick(ev) {
       return ls9.reduce(function (pr, l) { return pr.then(function () { return call(l, { api: "hr_relock", month: mo9 }); }); }, Promise.resolve()).then(function () { toast("Locked again. Saved in the Dashboard Log."); side(ls9); fresh(ls9, true); }, function (e) { toast(e.message, true); }); }
     if (a === "shf-open") { S.shf = S.shf ? null : { loc: S.loc === "ALL" ? "" : S.loc, shift: "12", from: isoD(new Date()).slice(0, 8) + "01", dept: "", q: "", ids: {} }; return render(); }
     if (a === "shf-close") { S.shf = null; return render(); }
+    if (a === "dsf-open") { var M9 = S.mon[locs().filter(function (l) { return S.mon[l]; })[0]] || {}; S.dsf = S.dsf ? null : { loc: S.loc === "ALL" ? "" : S.loc, shift: "G", date: M9.today && M9.today.slice(0, 7) === M9.month ? M9.today : (M9.month || isoD(new Date()).slice(0, 7)) + "-01", why: "", dept: "", q: "", ids: {} }; return render(); }
+    if (a === "dsf-close") { S.dsf = null; return render(); }
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
     if (a === "carddone") { S.newCard = null; return render(); }
     if (a === "leave") { S.leaving = act.dataset.who; return render().then(function () { if ($("#ldate")) $("#ldate").focus(); }); }
@@ -1681,7 +1719,7 @@ function wire(hadQ) {
   var q = $("#q"); if (q) { q.oninput = function () { S.q = q.value; render(); }; if (hadQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   var d = $("#dept"); if (d) d.onchange = function () { S.dept = d.value; render(); };
   var ptf = $("#ptf"); if (ptf) ptf.onchange = function () { S.ptf = ptf.value; render(); };
-  shWire(); lockWire();
+  shWire(); lockWire(); dsWire();
   var bf = $("#bulkf"); if (bf) bf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#bloc").value, inn = $("#bin").value, out = $("#bout").value;
     if (!inn || !out || out <= inn) { toast("OUT time must be after IN time", true); return; }
     write(l, { api: "hr_bulk", date: $("#bdate").value, inn: inn, out: out, reason: $("#bnote").value }, function (r) { S.bulk = false; return r.full || r.outOnly ? r.full + " marked present" + (r.outOnly ? ", " + r.outOnly + " given OUT time" : "") : "Nobody was missing a scan that day"; }, bf); };
