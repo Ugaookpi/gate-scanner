@@ -1851,17 +1851,18 @@ function rgFile(file) {
 function rgGo() {
   var R = S.rg; if (!R || !R.rows || R.busy) return; if (VIEW()) return toast("View-only login. Ask HR to make changes.", true);
   var good = R.rows.filter(function (r) { return !r.bad && !r.ok; }); if (!good.length) return;
-  var parts = [], saved = 0; for (var i = 0; i < good.length; i += 25) parts.push(good.slice(i, i + 25));
+  var parts = [], saved = 0; for (var i = 0; i < good.length; i += 5) parts.push(good.slice(i, i + 5));   /* small parts: each day correction takes a few seconds in the sheet */
   R.busy = true; S.busy = true;
   var step = function (i) {
     if (i >= parts.length) return Promise.resolve();
-    R.msg = "Saving " + Math.min((i + 1) * 25, good.length) + " of " + good.length + "… keep this page open."; render();
+    R.msg = "Saving " + Math.min((i + 1) * 5, good.length) + " of " + good.length + "… keep this page open."; render();
     return call(R.loc, { api: "hr_bulkedit", rows: JSON.stringify(parts[i].map(rgSend)) }).then(function (x) { var ok = {}; (x.saved || []).forEach(function (n) { ok[n] = 1; });
       parts[i].forEach(function (r) { if (ok[r.n]) { r.ok = 1; saved++; } }); (x.bad || []).forEach(function (b) { R.rows.forEach(function (r) { if (r.n === b.n) r.bad = b.msg; }); }); return step(i + 1); });
   };
   step(0).then(function () { return null; }, function (e) { return e; }).then(function (err) {
     R.busy = false; S.busy = false; R.msg = ""; R.done = { n: saved, err: err ? err.message : "" };
-    toast(saved ? saved + " days corrected in " + LOCN[R.loc] : "Nothing was saved", !saved);
+    if (err) R.err = "Stopped after " + saved + " of " + good.length + ": " + err.message + " Upload the same file again to finish: rows already saved are simply saved again.";
+    toast(saved ? saved + " days corrected in " + LOCN[R.loc] + (err ? " (not all, see the message)" : "") : "Nothing was saved: " + (err ? err.message : "check the list"), !saved || !!err);
     side([R.loc]); fresh([R.loc], false).then(function () { render(); }, function () { render(); });
   });
 }
