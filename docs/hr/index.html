@@ -783,6 +783,7 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .c.dsx{box-shadow:inset 0 0 0 2px #4F7CAC!important;position:relative}.c.dsx sup{font-size:8.5px;color:#1D4F7A;font-weight:800;margin-left:1px}
 .acmask{-webkit-text-security:disc;text-security:disc;letter-spacing:1px}
 label:has(#aac2){position:relative}.aacm{position:absolute;left:0;top:100%;font-size:12px;font-weight:700;margin-top:3px;white-space:nowrap}.aacm.ok{color:#17603A}.aacm.bad{color:#B42318}
+.ednx{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#fff1d6;color:#8a5a00;font-size:11px;font-weight:600}.ednx[hidden]{display:none}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1589,7 +1590,7 @@ function editorRow(e, c, ed) {
   var sel = c.st === "MP" ? "P" : (c.st || (c.off ? "P" : "P"));
   var opts = ["P", "HD", "L", "A"].map(function (x) { return '<option value="' + x + '"' + (x === sel ? " selected" : "") + ">" + (x === "P" && c.off ? "Worked (double pay)" : NAMES[x]) + "</option>"; }).join("");
   return '<tr class="edrow"><td colspan="6"><form id="edf" data-date="' + c.date + '"><b>Correct ' + dl(c.date) + '</b> <span class="small">now: ' + esc(NAMES[c.code] || "—") + (c.inn ? " " + c.inn + "–" + (c.out || "no OUT") : "") + (c.off ? " · " + (c.hol ? esc(c.hol) : "week off") : "") + "</span>" +
-    '<div class="form"><label>Status<select id="edst">' + opts + '</select></label><label>IN time<input type="time" id="edin" value="' + (c.inn || "09:00") + '"></label><label>OUT time<input type="time" id="edout" value="' + (c.out || "18:00") + '"></label><label>Shift this day<select id="edsh"><option value="">Keep (' + SHN[shOf(e, c.date)] + ')</option>' + ["G", "N", "12"].filter(function (x) { return x !== shOf(e, c.date); }).map(function (x) { return '<option value="' + x + '">' + SHN[x] + (x === "G" ? " (early call)" : "") + "</option>"; }).join("") + '</select></label><label>Reason<input type="text" id="ednote" required placeholder="e.g. Scanner not working" style="width:200px"></label></div>' +
+    '<div class="form"><label>Status<select id="edst">' + opts + '</select></label><label>IN time<input type="time" id="edin" value="' + (c.inn || "09:00") + '"></label><label>OUT time <span id="ednx" class="ednx"' + (c.out && c.inn && c.out < c.inn ? "" : " hidden") + '>next day</span><input type="time" id="edout" value="' + (c.out || "18:00") + '"></label><label>Shift this day<select id="edsh"><option value="">Keep (' + SHN[shOf(e, c.date)] + ')</option>' + ["G", "N", "12"].filter(function (x) { return x !== shOf(e, c.date); }).map(function (x) { return '<option value="' + x + '">' + SHN[x] + (x === "G" ? " (early call)" : "") + "</option>"; }).join("") + '</select></label><label>Reason<input type="text" id="ednote" required placeholder="e.g. Scanner not working" style="width:200px"></label></div>' +
     (c.inn && c.out ? '<label class="small" style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="edkeep" checked> Keep the scanned times ' + c.inn + '–' + c.out + ' (change status only)</label>' : "") +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit">Save to sheet</button><button class="ghost" type="button" data-cancel="1">Cancel</button></div></form></td></tr>';
 }
@@ -1630,10 +1631,11 @@ $("#layer").addEventListener("submit", function (ev) {
   var e = find(openId), date = ev.target.dataset.date, code = $("#edst").value, reason = $("#ednote").value.trim();
   if (!reason) { toast("Write a reason for the change", true); $("#ednote").focus(); return; }
   var timed = (code === "P" || code === "HD") && !$("#edin").disabled, p = { api: "hr_edit", id: e.id, date: date, code: code, reason: reason }; if ($("#edsh") && $("#edsh").value) p.dshift = $("#edsh").value;
-  if (timed) { p.inn = $("#edin").value; p.out = $("#edout").value; if (!p.inn || !p.out || p.out <= p.inn) { toast("OUT time must be after IN time", true); return; } }
-  write(e.loc, p, "Saved to " + LOCN[e.loc] + " sheet", ev.target, function () { openEmp(openId); });
+  if (timed) { p.inn = $("#edin").value; p.out = $("#edout").value; if (!p.inn || !p.out || p.out === p.inn) { toast("OUT time must be different from IN time", true); return; } }   /* v44: OUT before IN = next morning (night shift) */
+  write(e.loc, p, "Saved to " + LOCN[e.loc] + " sheet" + (timed && p.out < p.inn ? " (OUT " + t12(p.out) + " next day)" : ""), ev.target, function () { openEmp(openId); });
 });
 
+document.addEventListener("input", function (ev) { if (ev.target.id !== "edin" && ev.target.id !== "edout") return; var a = $("#edin"), b = $("#edout"), n = $("#ednx"); if (a && b && n) n.hidden = !(a.value && b.value && b.value < a.value); });   /* v44 */
 /* =================== writes =================== */
 function write(loc, params, okMsg, formEl, after) {
   if (VIEW()) { toast("View-only login. Ask HR to make changes.", true); return; }
