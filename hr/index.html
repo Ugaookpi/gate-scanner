@@ -784,6 +784,10 @@ thead th:first-child{border-top-left-radius:10px}thead th:last-child{border-top-
 .acmask{-webkit-text-security:disc;text-security:disc;letter-spacing:1px}
 label:has(#aac2){position:relative}.aacm{position:absolute;left:0;top:100%;font-size:12px;font-weight:700;margin-top:3px;white-space:nowrap}.aacm.ok{color:#17603A}.aacm.bad{color:#B42318}
 .ednx{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#fff1d6;color:#8a5a00;font-size:11px;font-weight:600}.ednx[hidden]{display:none}
+.rgsteps{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.rgup{cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid #17603A;border-radius:10px;background:#17603A;color:#fff!important;font-weight:600;font-size:13px}.rgup:hover{filter:brightness(1.08)}
+.rgsum{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;font-size:13px}.rgsum .g b{color:#17603A}.rgsum .r b{color:#B42318}
+.rgt td{vertical-align:middle;font-size:13px}.rgt .rgc{display:inline-flex;width:26px;height:22px;font-size:10px;align-items:center;justify-content:center;border-radius:6px;margin-right:4px}.rgc0{color:var(--muted)}
+.rgt .rgar{color:var(--muted);font-weight:700}.rgt tr.rgbad td{background:#FEF3F2}.rgx{color:#B42318;font-weight:600}.rgv{color:#17603A;font-weight:600}
 .uacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.uacts .pill{margin-right:2px}
 .utab td:first-child{min-width:310px}
 nav.tabs a{color:var(--side-ink);font-weight:500;font-size:14px;border-radius:10px;padding:10px 12px;opacity:1}
@@ -1303,7 +1307,7 @@ function vAttendance() {
       var fl = e.days.fl ? e.days.fl[k] || "" : "", tip = (c.inn ? (e.days.fl ? "Dept " : "") + c.inn + " – " + (c.out || "no OUT") : (c.hol || NAMES[c.code] || "")) + (e.days.gin && (e.days.gin[k] || e.days.gout[k]) ? " · Gate " + (e.days.gin[k] || "–") + " – " + (e.days.gout[k] || "–") : "") + (fl.indexOf("S") >= 0 ? " · Slow to department: " + e.days.gap[k] + " min" : "") + (fl.indexOf("G") >= 0 ? " · Gate time used (no department scan)" : "") + (ed ? " · Corrected: " + ed.reason : "");
       return '<td' + (c.date === M.today ? ' class="tdy"' : pd(c.date).getDay() === 0 ? ' class="sun"' : '') + '><span class="c ' + (c.code || "NA") + (c.late ? " late" : "") + (ed ? " ed" : "") + (fl ? " flg" : "") + (e.dsh && e.dsh[c.date] ? " dsx" : "") + (e.days.ds && e.days.ds[k] ? " dbx" : "") + '" data-date="' + c.date + '" title="' + esc(tip + (e.dsh && e.dsh[c.date] ? " · " + SHN[e.dsh[c.date]] + " this day (early call)" : "") + (e.days.ds && e.days.ds[k] ? " · Double shift (2 days' pay)" : "")) + '">' + (e.days.ds && e.days.ds[k] && c.code === "P" ? "DS" : lab[c.code]) + (e.dsh && e.dsh[c.date] ? "<sup>" + (e.dsh[c.date] === "12" ? "12" : e.dsh[c.date]) + "</sup>" : "") + "</span></td>"; }).join("") +
       '<td class="sum n"><b class="sb p">' + (e.sum.P + e.sum.HD * 0.5) + '</b></td><td class="sum n"><b class="sb a">' + e.sum.A + '</b></td><td class="sum n"><b class="sb o">' + e.sum.OT + '</b></td><td class="sum n' + (e.sum.MP ? " neg" : "") + '"><b class="sb m">' + e.sum.MP + "</b></td></tr>"; }).join("");
-  return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") || !ADMIN() ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + (canEd("attendance") ? '<button class="ghost" data-act="dsf-open">⏰ Early call / day shift</button>' : "") + '</div></div>' + (!canEd("attendance") || !ADMIN() ? '' : bulkPanel()) + dsPanel(all) +
+  return '<div class="vhead"><div><h1>Attendance · ' + pd(M0.month + "-01").toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</h1><p>" + list.length + ' staff · from gate scans. Tap any day to ' + (!canEd("attendance") ? 'see the times' : 'correct it') + '.</p></div><div class="tools">' + filters(all) + (!canEd("attendance") || !ADMIN() ? '' : '<button class="ghost" data-act="bulk">Scanner was down?</button>') + (canEd("attendance") ? '<button class="ghost" data-act="dsf-open">⏰ Early call / day shift</button>' : "") + (rgLocs().length ? '<button class="ghost" data-act="rg-open">⬆ Upload corrections</button>' : "") + '</div></div>' + (!canEd("attendance") || !ADMIN() ? '' : bulkPanel()) + dsPanel(all) + (rgLocs().length ? rgPanel() : "") +
     holStrip(M0.month) + '<div class="scroll" style="max-height:70vh"><table class="mgrid"><thead>' + head + "</thead><tbody>" + (body || '<tr><td class="nm">No staff match.</td></tr>') + "</tbody></table></div>" +
     '<div class="legend">' + (L.some(function (l) { return S.mon[l].dmode; }) ? '<span><i class="c P flg">P</i>Pune: slow to department or gate time used (hover or tap for times)</span>' : "") + '<span><i class="c P">P</i>Present</span><span><i class="c HD">½</i>Half day</span><span><i class="c L">L</i>Paid leave</span><span><i class="c A">A</i>Absent</span><span><i class="c WO">WO</i>Week off</span><span><i class="c P dbx">DS</i>Double shift (General, over 9 + 7 h)</span><span><i class="c H">H</i>Holiday</span><span><i class="c WW">2×</i>Worked off day (double pay)</span><span><i class="c MP">?</i>Missed OUT scan</span><span><i class="c P late">P</i>Late</span><span><i class="c P ed">P</i>Corrected</span></div>' + (!canEd("attendance") ? '' : changeLog());
 }
@@ -1677,6 +1681,7 @@ function onViewClick(ev) {
       return ls9.reduce(function (pr, l) { return pr.then(function () { return call(l, { api: "hr_relock", month: mo9 }); }); }, Promise.resolve()).then(function () { toast("Locked again. Saved in the Dashboard Log."); side(ls9); fresh(ls9, true); }, function (e) { toast(e.message, true); }); }
     if (a === "shf-open") { S.shf = S.shf ? null : { loc: S.loc === "ALL" ? "" : S.loc, shift: "12", from: isoD(new Date()).slice(0, 8) + "01", dept: "", q: "", ids: {} }; return render(); }
     if (a === "shf-close") { S.shf = null; return render(); }
+    if (a === "rg-open") return rgOpen(); if (a === "rg-x") { S.rg = null; return render(); } if (a === "rg-tpl") return rgTemplate(); if (a === "rg-go") return rgGo();
     if (a === "dsf-open") { var M9 = S.mon[locs().filter(function (l) { return S.mon[l]; })[0]] || {}; S.dsf = S.dsf ? null : { loc: S.loc === "ALL" ? "" : S.loc, shift: "G", date: M9.today && M9.today.slice(0, 7) === M9.month ? M9.today : (M9.month || isoD(new Date()).slice(0, 7)) + "-01", why: "", dept: "", q: "", ids: {} }; return render(); }
     if (a === "dsf-close") { S.dsf = null; return render(); }
     if (a === "addstaff") { S.newCard = null; return openAddStaff(); }
@@ -1728,7 +1733,7 @@ function wire(hadQ) {
   var q = $("#q"); if (q) { q.oninput = function () { S.q = q.value; render(); }; if (hadQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
   var d = $("#dept"); if (d) d.onchange = function () { S.dept = d.value; render(); };
   var ptf = $("#ptf"); if (ptf) ptf.onchange = function () { S.ptf = ptf.value; render(); };
-  shWire(); lockWire(); dsWire();
+  shWire(); lockWire(); dsWire(); rgWire();
   var bf = $("#bulkf"); if (bf) bf.onsubmit = function (ev) { ev.preventDefault(); var l = $("#bloc").value, inn = $("#bin").value, out = $("#bout").value;
     if (!inn || !out || out <= inn) { toast("OUT time must be after IN time", true); return; }
     write(l, { api: "hr_bulk", date: $("#bdate").value, inn: inn, out: out, reason: $("#bnote").value }, function (r) { S.bulk = false; return r.full || r.outOnly ? r.full + " marked present" + (r.outOnly ? ", " + r.outOnly + " given OUT time" : "") : "Nobody was missing a scan that day"; }, bf); };
@@ -1772,6 +1777,117 @@ function clubs(list, all) {   /* all: also accounts with one staff (Excel Club S
   list.forEach(function (e) { if (e.aid) { var k = e.loc + "|" + e.aid; (by[k] = by[k] || []).push(e); } });
   Object.keys(by).forEach(function (k) { if (by[k].length > (all ? 0 : 1)) out.push({ acc: accOf(by[k][0]) || { aid: by[k][0].aid, holder: "(account " + by[k][0].aid + " not in Bank Accounts tab)", bank: "", ac: "", ifsc: "" }, emps: by[k] }); });
   return out.sort(function (a, b) { return a.emps[0].loc < b.emps[0].loc ? -1 : a.emps[0].loc > b.emps[0].loc ? 1 : a.acc.holder < b.acc.holder ? -1 : 1; });
+}
+
+/* =================== v45: attendance correction upload (HR admin / team manager) =================== */
+function rgOk(l) { return canEd("attendance", l) && (isHr(l) || teamAt(l)); }
+function rgLocs() { return locs().filter(function (l) { return S.mon[l] && rgOk(l); }); }
+var RG_EX = ["GGN001", "Example Name", "05-12-2026", "P", "20:00", "08:00", "Night shift, scanning not assigned"];
+function rgTime(v) {
+  if (v == null || v === "") return "";
+  if (v instanceof Date) return String(v.getUTCHours()).padStart(2, "0") + ":" + String(v.getUTCMinutes()).padStart(2, "0");
+  if (typeof v === "object") return rgTime(v.result != null ? v.result : v.text != null ? v.text : v.richText ? v.richText.map(function (x) { return x.text; }).join("") : "");
+  if (typeof v === "number") { var mm = Math.round((v % 1) * 1440); return String(Math.floor(mm / 60) % 24).padStart(2, "0") + ":" + String(mm % 60).padStart(2, "0"); }
+  var s = String(v).trim().toUpperCase().replace(/\./g, ":"), m = s.match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(AM|PM)?$/); if (!m) return "?" + s;
+  var h = +m[1], mi = +(m[2] || 0); if (m[3] === "PM" && h < 12) h += 12; if (m[3] === "AM" && h === 12) h = 0; if (h > 23 || mi > 59) return "?" + s;
+  return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0");
+}
+function rgCode(s) { s = String(s || "").trim().toLowerCase().replace(/[^a-z]/g, ""); return { p: "P", present: "P", hd: "HD", half: "HD", halfday: "HD", l: "L", leave: "L", paidleave: "L", pl: "L", a: "A", absent: "A" }[s] || ""; }
+function rgOpen() { var ls = rgLocs(); if (!ls.length) return; S.rg = S.rg ? null : { loc: ls.indexOf(S.loc) >= 0 ? S.loc : ls[0], rows: null, msg: "", err: "", busy: false, done: null }; render(); }
+function rgTemplate() {
+  loadJs(XLSX_URL).then(function () {
+    var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Corrections"), hw = wb.addWorksheet("How to fill");
+    ws.addRow(["Emp ID*", "Name", "Date* (DD-MM-YYYY)", "Status* (P / HD / L / A)", "IN time (HH:MM)", "OUT time (HH:MM)", "Reason*"]); ws.addRow(RG_EX);
+    ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B6B3A" } }; ws.getRow(1).height = 30; ws.getRow(1).alignment = { wrapText: true, vertical: "middle" };
+    ws.getRow(2).font = { italic: true, color: { argb: "FF7A7A7A" } };
+    [12, 24, 16, 16, 14, 14, 40].forEach(function (w, i) { ws.getColumn(i + 1).width = w; ws.getColumn(i + 1).numFmt = "@"; });
+    for (var r = 2; r <= 1000; r++) ws.getCell("D" + r).dataValidation = { type: "list", allowBlank: true, formulae: ['"P,HD,L,A"'] };
+    ws.views = [{ state: "frozen", ySplit: 1 }];
+    [["How to fill the Corrections sheet"], [""], ["Emp ID", "Required. Same as on the staff pass, e.g. GGN014."], ["Name", "Optional. Only to help you read the file."], ["Date", "Required. DD-MM-YYYY, e.g. 05-12-2026. One row per staff per day."],
+      ["Status", "P = Present, HD = Half day, L = Paid leave, A = Absent."], ["IN / OUT time", "Optional, 24-hour HH:MM (e.g. 09:00, 18:30) or 8:00 PM. Give both or leave both empty. OUT earlier than IN = next morning (night shift)."],
+      ["Reason", "Required. Shown in the Change log."], ["Example row", "Row 2 is an example. It is skipped. You can delete it."], ["Locked month", "Rows in a locked salary month are refused. Unlock the month first."]].forEach(function (r) { hw.addRow(r); });
+    hw.getColumn(1).width = 18; hw.getColumn(2).width = 100; hw.getRow(1).font = { bold: true, size: 13 }; for (var i = 3; i <= 10; i++) hw.getCell("A" + i).font = { bold: true };
+    return wb.xlsx.writeBuffer();
+  }).then(function (b) { download(new Blob([b], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Attendance corrections template.xlsx"); }, function (e) { toast(e.message, true); });
+}
+function rgRead(file) {
+  if (!/\.xlsx$/i.test(file.name)) return Promise.reject(new Error("Please upload the Excel template (.xlsx)."));
+  return loadJs(XLSX_URL).then(function () { return file.arrayBuffer(); }).then(function (buf) { var wb = new ExcelJS.Workbook(); return wb.xlsx.load(buf).then(function () {
+    var ws = wb.getWorksheet("Corrections") || wb.worksheets[0], out = [];
+    ws.eachRow(function (row, rn) { if (rn === 1) return; var v = function (c) { return row.getCell(c).value; }, tx = function (c) { return String(upCell(v(c)) || "").trim(); };
+      var o = { n: rn, id: tx(1).toUpperCase(), name: tx(2), date: upDate(tx(3)), code: rgCode(tx(4)), code0: tx(4), inn: rgTime(v(5)), out: rgTime(v(6)), reason: tx(7) };
+      if (!o.id && !o.date && !o.code0) return; if (o.id === RG_EX[0] && o.name === RG_EX[1]) return; out.push(o); });
+    return out; }); });
+}
+function rgCheck(rows) {
+  var R = S.rg, seen = {}, emp = {}, M = S.mon[R.loc]; (M.emps || []).forEach(function (e) { emp[e.id] = e; });
+  rows.forEach(function (r) {
+    var p = [];
+    if (!r.id) p.push("Emp ID missing"); else if (!emp[r.id]) p.push("Emp ID not in " + LOCN[R.loc]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) p.push("Date not right"); else if (M.today && r.date > M.today) p.push("Date is after today");
+    if (!r.code) p.push(r.code0 ? "Status must be P, HD, L or A" : "Status missing");
+    if (r.inn.charAt(0) === "?" || r.out.charAt(0) === "?") p.push("Time not right (use HH:MM)"); else if (!!r.inn !== !!r.out) p.push("Give both IN and OUT, or neither"); else if (r.inn && r.inn === r.out) p.push("OUT same as IN");
+    if (r.inn && (r.code === "A" || r.code === "L")) { r.inn = ""; r.out = ""; }
+    if (!r.reason) p.push("Reason missing");
+    var k = r.id + "|" + r.date; if (seen[k]) p.push("Same staff and date as row " + seen[k]); else seen[k] = r.n;
+    r.bad = p.join(". "); var e = emp[r.id]; r.e = e;
+    if (e && r.date && r.date.slice(0, 7) === M.month) { var d = +r.date.slice(8) - 1; r.was = { st: e.days.st[d] || "", inn: e.days.inn[d] || "", out: e.days.out[d] || "" }; }
+  });
+  var send = rows.filter(function (r) { return !r.bad; }), parts = []; for (var i = 0; i < send.length; i += 60) parts.push(send.slice(i, i + 60));
+  var step = function (i) {
+    if (i >= parts.length) return Promise.resolve();
+    R.msg = "Checking " + Math.min((i + 1) * 60, send.length) + " of " + send.length + " rows…"; render();
+    return call(R.loc, { api: "hr_bulkedit", dry: "1", rows: JSON.stringify(parts[i].map(rgSend)) }).then(function (x) { (x.bad || []).forEach(function (b) { rows.forEach(function (r) { if (r.n === b.n) r.bad = b.msg; }); }); return step(i + 1); });
+  };
+  return step(0);
+}
+function rgSend(r) { return { n: r.n, id: r.id, date: r.date, code: r.code, inn: r.inn, out: r.out, reason: r.reason }; }
+function rgFile(file) {
+  var R = S.rg; if (!R || !file) return;
+  R.rows = null; R.done = null; R.err = ""; R.busy = true; R.msg = "Reading " + file.name + "…"; render();
+  rgRead(file).then(function (rows) { if (!rows.length) throw new Error("No rows found under the heading row."); if (rows.length > 3000) throw new Error("Up to 3,000 rows in one file, please split it."); R.rows = rows; R.file = file.name; return rgCheck(rows); })
+    .then(function () { R.busy = false; R.msg = ""; render(); }, function (e) { R.busy = false; R.msg = ""; R.rows = null; R.err = /Unknown request|not have access/.test(e.message) ? "The " + LOCN[R.loc] + " sheet needs the latest script for this. Paste it in the Sheet, then Deploy, New version." : e.message; render(); });
+}
+function rgGo() {
+  var R = S.rg; if (!R || !R.rows || R.busy) return; if (VIEW()) return toast("View-only login. Ask HR to make changes.", true);
+  var good = R.rows.filter(function (r) { return !r.bad && !r.ok; }); if (!good.length) return;
+  var parts = [], saved = 0; for (var i = 0; i < good.length; i += 25) parts.push(good.slice(i, i + 25));
+  R.busy = true; S.busy = true;
+  var step = function (i) {
+    if (i >= parts.length) return Promise.resolve();
+    R.msg = "Saving " + Math.min((i + 1) * 25, good.length) + " of " + good.length + "… keep this page open."; render();
+    return call(R.loc, { api: "hr_bulkedit", rows: JSON.stringify(parts[i].map(rgSend)) }).then(function (x) { var ok = {}; (x.saved || []).forEach(function (n) { ok[n] = 1; });
+      parts[i].forEach(function (r) { if (ok[r.n]) { r.ok = 1; saved++; } }); (x.bad || []).forEach(function (b) { R.rows.forEach(function (r) { if (r.n === b.n) r.bad = b.msg; }); }); return step(i + 1); });
+  };
+  step(0).then(function () { return null; }, function (e) { return e; }).then(function (err) {
+    R.busy = false; S.busy = false; R.msg = ""; R.done = { n: saved, err: err ? err.message : "" };
+    toast(saved ? saved + " days corrected in " + LOCN[R.loc] : "Nothing was saved", !saved);
+    side([R.loc]); fresh([R.loc], false).then(function () { render(); }, function () { render(); });
+  });
+}
+function rgPanel() {
+  var R = S.rg; if (!R) return ""; var ls = rgLocs(); if (ls.indexOf(R.loc) < 0) R.loc = ls[0];
+  var st = function (c) { return c ? '<span class="c ' + esc(c) + ' rgc">' + esc(c) + "</span>" : '<span class="rgc0">—</span>'; }, tm = function (a, b) { return a ? t12(a) + " – " + (b ? t12(b) + (b < a ? ' <span class="ednx">next day</span>' : "") : "?") : "—"; };
+  var h = '<section class="panel shp" id="rgp" style="margin-bottom:16px"><h2>⬆ Upload corrections</h2><p class="note" style="margin-top:-4px">Correct many staff and days at once. Fill the template (one row per staff per day), upload it, check the list, then Save. Only the HR admin and team managers can use this.</p>' +
+    '<div class="shrow">' + (ls.length > 1 ? '<label>Warehouse<select id="rgloc"' + (R.busy ? " disabled" : "") + ">" + ls.map(function (l) { return '<option value="' + l + '"' + (l === R.loc ? " selected" : "") + ">" + LOCN[l] + "</option>"; }).join("") + "</select></label>" : "") +
+    '<div class="rgsteps"><button class="ghost" type="button" data-act="rg-tpl">⬇ 1. Download template</button><label class="ghost rgup">⬆ 2. Upload filled file<input type="file" id="rgfile" accept=".xlsx" hidden' + (R.busy ? " disabled" : "") + "></label></div></div>";
+  if (R.msg) h += '<p class="note"><b>' + esc(R.msg) + "</b></p>";
+  if (R.err) h += '<p class="note" style="color:#B42318"><b>' + esc(R.err) + "</b></p>";
+  if (R.rows) {
+    var bad = R.rows.filter(function (r) { return r.bad; }).length, ok = R.rows.filter(function (r) { return r.ok; }).length, good = R.rows.length - bad - ok;
+    h += '<div class="rgsum"><span><b>' + R.rows.length + "</b> rows in " + esc(R.file) + '</span><span class="g"><b>' + good + '</b> ready</span>' + (ok ? '<span class="g"><b>' + ok + "</b> saved</span>" : "") + (bad ? '<span class="r"><b>' + bad + "</b> with a problem (will be skipped)</span>" : "") + "</div>" +
+      '<div class="scroll" style="max-height:52vh"><table class="rgt"><thead><tr><th>Row</th><th>Staff</th><th>Date</th><th>Now</th><th></th><th>After upload</th><th>Reason</th><th>Check</th></tr></thead><tbody>' +
+      R.rows.map(function (r) { var w = r.was;
+        return '<tr class="nolink' + (r.bad ? " rgbad" : r.ok ? " rgok" : "") + '"><td class="n">' + r.n + "</td><td><b>" + esc(r.e ? r.e.name : r.name || "—") + '</b><br><span class="id">' + esc(r.id || "—") + "</span></td><td>" + (/^\d{4}-/.test(r.date) ? fd(r.date) : esc(r.date || "—")) + "</td><td>" + (w ? (w.st || w.inn ? st(w.st) + " " + (w.inn ? tm(w.inn, w.out) : "") : '<span class="rgc0">—</span>') : r.e && /^\d{4}-/.test(r.date) ? '<span class="id">other month</span>' : '<span class="rgc0">—</span>') + '</td><td class="rgar">→</td><td>' + st(r.code) + " " + (r.inn ? tm(r.inn, r.out) : r.code === "P" || r.code === "HD" ? '<span class="id">times kept</span>' : "") + "</td><td>" + esc(r.reason || "—") + "</td><td>" + (r.bad ? '<span class="rgx">✗ ' + esc(r.bad) + "</span>" : r.ok ? '<span class="rgv">✓ Saved</span>' : '<span class="rgv">✓ OK</span>') + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<div class="dbtns"><button class="pri" type="button" data-act="rg-go"' + (good && !R.busy ? "" : " disabled") + ">Save " + good + " corrections</button><button class=\"ghost\" type=\"button\" data-act=\"rg-x\">Close</button></div>" +
+      '<p class="note">Each row replaces that day\'s status (and IN / OUT if given) for the staff, the same as Edit on one day. Every change goes in the Change log and can be undone one by one.</p>';
+  } else h += '<div class="dbtns"><button class="ghost" type="button" data-act="rg-x">Close</button></div>';
+  return h + "</section>";
+}
+function rgWire() {
+  var R = S.rg; if (!R) return; var f = $("#rgfile"), l = $("#rgloc");
+  if (f) f.onchange = function () { if (f.files[0]) rgFile(f.files[0]); };
+  if (l) l.onchange = function () { R.loc = l.value; R.rows = null; R.err = ""; R.done = null; render(); };
 }
 
 /* =================== v24: upload many staff / bank accounts at once =================== */
