@@ -156,45 +156,32 @@ tr.gone td{color:var(--muted)}
 .empty{color:var(--muted);padding:10px 0}
 @media (max-width:560px){.brand small{display:none}.kpi b{font-size:24px}.bar{gap:10px}}
 @media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(30px);opacity:.6}}}
-.occbar{position:relative;overflow:hidden;padding:10px 14px;animation:occd .5s ease,occbg 9s ease-in-out infinite;background-size:220% 220%!important}@keyframes occbg{50%{background-position:100% 50%}}.occbar::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-100%);animation:occsh 3.6s ease-in-out infinite}
-.occfw{position:absolute;width:0;height:0;animation:occfwm 2.75s linear infinite}.occfw i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;opacity:0;animation:occburst 2.75s ease-out infinite}
-.occart span{display:inline-block;animation:occb 1.6s ease-in-out infinite}.occbar .occt{animation:occglow 2.4s ease-in-out infinite}
-.occcf>i,.occcf>span{position:absolute;pointer-events:none}
-.fxcf{top:-10px;width:5px;height:8px;border-radius:2px;opacity:.7;animation:occfall linear infinite}
-.fxrk{bottom:0;width:3px;height:14px;border-radius:2px;opacity:0;animation:fxrk 3s ease-out infinite}.fxfw{width:0;height:0;animation:none}
-.fxfw i{left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;opacity:0;box-shadow:0 0 6px currentColor;animation:fxbm 3s ease-out infinite}
-.fxrg{right:-28px;top:50%;width:120px;height:120px;margin-top:-60px;opacity:.55}.fxrg i{position:absolute;inset:0;border-radius:50%}
-.fxrg .r1{background:repeating-conic-gradient(#FFD166 0 10deg,#F77F00 10deg 20deg,#E63946 20deg 30deg,#06D6A0 30deg 40deg);-webkit-mask:radial-gradient(circle,transparent 46%,#000 47%,#000 62%,transparent 63%);mask:radial-gradient(circle,transparent 46%,#000 47%,#000 62%,transparent 63%);animation:fxsp 14s linear infinite}
-.fxrg .r2{inset:16%;background:repeating-conic-gradient(#FFFFFF 0 15deg,#FF4E8A 15deg 30deg);-webkit-mask:radial-gradient(circle,transparent 40%,#000 41%,#000 70%,transparent 71%);mask:radial-gradient(circle,transparent 40%,#000 41%,#000 70%,transparent 71%);animation:fxsp 9s linear infinite reverse}
-.fxrg .r3{inset:33%;background:conic-gradient(#FFD166,#F77F00,#E63946,#7B2FF7,#06D6A0,#FFD166);animation:fxsp 6s linear infinite}
-.fxrg .r4{inset:44%;background:#FFF3B0;box-shadow:0 0 12px #FFD166}
-.fxdy{left:0;right:0;bottom:-2px;display:flex;justify-content:space-around;font-size:14px}.fxdy i{position:static!important;animation:fxfl .9s ease-in-out infinite alternate}
-.fxpw{top:20%;width:60px;height:60px;border-radius:50%;filter:blur(10px);opacity:0;animation:fxpw 4.9s ease-out infinite}
-.fxdr{top:-8px;width:7px;height:7px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);opacity:.85;animation:fxdr linear infinite}
-.fxgl{left:0;right:0;top:-4px;display:flex;justify-content:space-between;font-size:12px}.fxgl i{position:static!important;animation:fxsw 1.8s ease-in-out infinite alternate}
-.fxpt{top:-16px;font-size:12px;animation:fxpt linear infinite}
-.fxst{color:#FFE8A3;font-size:9px;animation:fxtw 1.6s ease-in-out infinite}
-.fxln{top:-6px;font-size:18px;transform-origin:50% -10px;animation:fxsw 2.4s ease-in-out infinite alternate}
-.fxtc{inset:0;background:linear-gradient(180deg,rgba(255,153,51,.35) 0 33%,rgba(255,255,255,.2) 33% 66%,rgba(19,136,8,.35) 66%);background-size:100% 100%;-webkit-mask:linear-gradient(90deg,#000,transparent 70%);mask:linear-gradient(90deg,#000,transparent 70%);animation:fxwv 3s ease-in-out infinite alternate}
-.fxkt{left:-30px;font-size:18px;animation:fxkt 10s linear infinite}
-.fxsn{top:-12px;color:#fff;font-size:10px;opacity:.85;animation:fxpt linear infinite}
-.fxlt{left:0;right:0;top:3px;display:flex;justify-content:space-between;padding:0 6px}.fxlt i{position:static!important;width:6px;height:8px;border-radius:50%;animation:fxbl 1.4s steps(2) infinite}
-@keyframes fxrk{0%{transform:translateY(0);opacity:0}5%{opacity:1}28%{transform:translateY(-38px);opacity:1}32%,100%{transform:translateY(-40px);opacity:0}}
-@keyframes fxbm{0%,30%{transform:rotate(var(--a)) translateX(0);opacity:0}34%{opacity:1}70%{opacity:.8}90%,100%{transform:rotate(var(--a)) translateX(34px) translateY(6px);opacity:0}}
-@keyframes fxsp{to{transform:rotate(360deg)}}@keyframes fxfl{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.15) translateY(-1px);filter:brightness(1.4)}}
-@keyframes fxpw{0%{transform:scale(.2);opacity:0}20%{opacity:.75}100%{transform:scale(2.4) translateY(-10px);opacity:0}}
-@keyframes fxdr{to{transform:translateY(110px) rotate(-45deg)}}@keyframes fxsw{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
-@keyframes fxpt{0%{transform:translateY(0) translateX(0) rotate(0)}50%{transform:translateY(50px) translateX(14px) rotate(180deg)}100%{transform:translateY(110px) translateX(-6px) rotate(360deg)}}
-@keyframes fxtw{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}@keyframes fxwv{from{transform:skewY(-3deg) translateX(-8px)}to{transform:skewY(3deg) translateX(8px)}}
-@keyframes fxkt{0%{transform:translateX(0) translateY(0) rotate(-10deg)}50%{transform:translateX(55vw) translateY(-8px) rotate(10deg)}100%{transform:translateX(110vw) translateY(4px) rotate(-10deg)}}
-@keyframes fxbl{50%{opacity:.25;box-shadow:none}0%{box-shadow:0 0 6px currentColor}}
-.occbar .occcf{position:absolute;inset:0;pointer-events:none}
-.occin{position:relative;z-index:1;display:flex;align-items:center;gap:12px;max-width:1200px;margin:0 auto}
-.occart{font-size:28px;line-height:1;letter-spacing:2px;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
-.occtx{display:flex;flex-direction:column;min-width:0;flex:1}.occbar .occt{font-family:Georgia,"Fraunces",serif;font-size:19px;font-weight:700;line-height:1.2;text-shadow:0 1px 6px rgba(0,0,0,.25);color:inherit}
-.occbar .occm{font-size:13px;opacity:.95;line-height:1.35}.occfrom{font-size:12px;opacity:.85;flex:none;white-space:nowrap}
-@media (max-width:640px){.fxrg{right:-50px;opacity:.4}.occfrom{display:none}.occbar .occt{font-size:17px}.occbar .occm{font-size:12px}.occart{font-size:24px}}
-@keyframes occd{from{transform:translateY(-100%);opacity:0}}@keyframes occb{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-5px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}@keyframes occsh{60%,100%{transform:translateX(100%)}}@keyframes occburst{0%{transform:rotate(var(--a)) translateX(0);opacity:0}8%{opacity:1}45%{opacity:.9}70%,100%{transform:rotate(var(--a)) translateX(30px);opacity:0}}@keyframes occfwm{0%{transform:translateY(8px)}100%{transform:translateY(0)}}@keyframes occglow{50%{text-shadow:0 0 14px rgba(255,255,255,.55),0 1px 6px rgba(0,0,0,.25)}}@keyframes occfall{to{transform:translateY(120px) rotate(360deg)}}
+.occbar{position:relative;overflow:hidden;padding:12px 18px;color:#fff;border-bottom:1px solid color-mix(in srgb,var(--ac) 45%,transparent);animation:occd .6s ease}
+.occbar::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.10) 50%,transparent 60%);transform:translateX(-100%);animation:occsh 7s ease-in-out infinite}
+.occfx{position:absolute;inset:0;pointer-events:none}.occfx>*{position:absolute}
+.occin{position:relative;z-index:1;display:flex;align-items:center;gap:14px;max-width:1200px;margin:0 auto}
+.occsv{width:40px;height:40px;flex:none;color:var(--ac);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--ac) 45%,transparent))}
+.occsv .mr{transform-origin:24px 24px;animation:fxsp 18s linear infinite}.occsv .mb{transform-origin:24px 24px;animation:mb 2.6s ease-in-out infinite}.occsv .mf{fill:var(--ac);animation:mf 1.6s ease-in-out infinite alternate;transform-origin:24px 24px}
+.occsv .md1{stroke:#FF4E8A}.occsv .md2{stroke:#33C3F0}.occsv .md3{stroke:#FFB000}.occsv [class^=md]{animation:mb2 2.4s ease-in-out infinite}.occsv .md2{animation-delay:.4s}.occsv .md3{animation-delay:.8s}
+.occtx{display:flex;flex-direction:column;min-width:0;flex:1;border-left:1px solid color-mix(in srgb,var(--ac) 40%,transparent);padding-left:14px}
+.occbar .occt{font-family:Georgia,"Fraunces",serif;font-size:19px;font-weight:600;letter-spacing:.3px;line-height:1.2;color:var(--ac)}
+.occbar .occm{font-size:13px;color:rgba(255,255,255,.88);line-height:1.4}
+.occfrom{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,.6);flex:none;white-space:nowrap}
+.fxd{width:2px;height:2px;border-radius:50%;background:var(--ac);opacity:0;animation:fxd ease-in-out infinite}
+.fxs{width:3px;height:3px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);transform:scale(2);animation:fxs 2.6s ease-in-out infinite}
+.fxn{top:-6px;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.8);animation:fxn linear infinite}
+.fxw{width:0;height:0}.fxw i{position:absolute;left:-1px;top:-1px;width:2px;height:10px;border-radius:2px;background:linear-gradient(var(--ac),transparent);opacity:0;transform-origin:1px 1px;animation:fxw 3.9s ease-out infinite}
+.fxr{right:-30px;top:50%;width:130px;height:130px;margin-top:-65px;fill:none;stroke:var(--ac);stroke-width:1;opacity:.35;animation:fxsp 40s linear infinite}.fxr .r2{transform-origin:50px 50px;animation:fxsp 20s linear infinite reverse}
+.fxc{top:10%;width:90px;height:60px;border-radius:50%;filter:blur(22px);opacity:0;animation:fxc 5.5s ease-in-out infinite}
+.fxt{left:0;right:0;bottom:0;height:3px;display:flex}.fxt i{flex:1;opacity:.9}
+@media (max-width:640px){.occfrom{display:none}.occbar{padding:10px 12px}.occbar .occt{font-size:16px}.occbar .occm{font-size:12px}.occsv{width:32px;height:32px}.occtx{padding-left:10px}.fxr{right:-60px;opacity:.25}}
+@keyframes occd{from{transform:translateY(-100%);opacity:0}}@keyframes occsh{70%,100%{transform:translateX(100%)}}@keyframes fxsp{to{transform:rotate(360deg)}}
+@keyframes mb{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.08);opacity:1}}@keyframes mb2{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes mf{from{opacity:.65;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
+@keyframes fxd{0%,100%{opacity:0;transform:translateY(0)}50%{opacity:.8;transform:translateY(-6px)}}@keyframes fxs{0%,100%{opacity:.15;transform:scale(1.2)}50%{opacity:.9;transform:scale(2.4)}}
+@keyframes fxn{to{transform:translateY(110px) translateX(10px)}}
+@keyframes fxw{0%,20%{opacity:0;transform:rotate(var(--a)) translateY(0)}26%{opacity:1}60%,100%{opacity:0;transform:rotate(var(--a)) translateY(-22px)}}
+@keyframes fxc{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.55;transform:scale(1.2)}}
 </style>
 
 
@@ -1679,22 +1666,33 @@ $("#layer").addEventListener("submit", function (ev) {
 });
 
 document.addEventListener("input", function (ev) { if (ev.target.id !== "edin" && ev.target.id !== "edout") return; var a = $("#edin"), b = $("#edout"), n = $("#ednx"); if (a && b && n) n.hidden = !(a.value && b.value && b.value < a.value); });   /* v44 */
-/* v46: festival greeting pop-up, once a day on the day (fixed days + names in the Holidays tab) */
+/* v46: festival greeting banner, shown 1 day before to 2 days after (fixed days + names in the Holidays tab) */
 var OCC = {
-  newyear: { k: /new ?year/i, bg: "linear-gradient(160deg,#0B1F3A 0%,#1B3A6B 55%,#3B1F5E 100%)", ink: "#FFE8A3", art: "🎆🥂🎉", cf: ["#FFD166", "#F4F1DE", "#EF476F", "#06D6A0", "#8ECAE6"], en: ["Happy New Year", "Wishing you and your family a healthy, happy and safe year ahead."], hi: ["नया साल मुबारक", "आपको और आपके परिवार को नए साल की ढेरों शुभकामनाएँ।"] },
-  republic: { k: /republic/i, bg: "linear-gradient(180deg,#FF9933 0%,#FFFFFF 50%,#138808 100%)", ink: "#0B2E59", art: "🎖️🕊️🪷", cf: ["#FF9933", "#FFFFFF", "#138808", "#0B2E59"], en: ["Happy Republic Day", "Proud of our nation, proud of our team."], hi: ["गणतंत्र दिवस की शुभकामनाएँ", "देश पर गर्व, अपनी टीम पर गर्व।"] },
-  independence: { k: /independence/i, bg: "linear-gradient(180deg,#FF9933 0%,#FFFFFF 50%,#138808 100%)", ink: "#0B2E59", art: "🪁🕊️🎖️", cf: ["#FF9933", "#FFFFFF", "#138808", "#0B2E59"], en: ["Happy Independence Day", "Jai Hind! Thank you for all your hard work."], hi: ["स्वतंत्रता दिवस की शुभकामनाएँ", "जय हिन्द! आपकी मेहनत के लिए धन्यवाद।"] },
-  holi: { k: /holi\b|holi$|dhulandi|dol/i, bg: "linear-gradient(135deg,#FF4E8A 0%,#FFB000 35%,#33C3F0 70%,#7B2FF7 100%)", ink: "#FFFFFF", art: "🎨💦🌸", cf: ["#FF4E8A", "#FFB000", "#33C3F0", "#7B2FF7", "#22C55E"], en: ["Happy Holi", "May your life be filled with colours of joy."], hi: ["होली की हार्दिक शुभकामनाएँ", "आपका जीवन खुशियों के रंगों से भरा रहे।"] },
-  durga: { k: /durga|puja|dussehra|dasara|dasera|navratri|vijaya/i, bg: "linear-gradient(160deg,#8B0000 0%,#C1121F 45%,#F77F00 100%)", ink: "#FFE8A3", art: "🪔🌺🥁", cf: ["#FFD166", "#F77F00", "#FFFFFF", "#E63946"], en: ["Shubho Durga Puja", "May Maa Durga bless you with strength and happiness."], hi: ["दुर्गा पूजा की शुभकामनाएँ", "माँ दुर्गा आपको शक्ति और खुशियाँ दें।"] },
-  diwali: { k: /diwali|deepavali|deepawali/i, bg: "radial-gradient(circle at 50% 30%,#5B2A86 0%,#2D0F4A 60%,#14051F 100%)", ink: "#FFD166", art: "🪔✨🪔", cf: ["#FFD166", "#FFB000", "#FFF3B0", "#F77F00"], en: ["Happy Diwali", "May the festival of lights bring joy and success to your home."], hi: ["दीपावली की शुभकामनाएँ", "रोशनी का यह त्योहार आपके घर खुशियाँ और समृद्धि लाए।"] },
-  eid: { k: /eid|id-ul|idul|bakrid|ramzan/i, bg: "linear-gradient(160deg,#0F5132 0%,#157347 55%,#1F8A5B 100%)", ink: "#FFE8A3", art: "🌙✨🕌", cf: ["#FFE8A3", "#FFFFFF", "#A7F3D0"], en: ["Eid Mubarak", "Wishing you peace, happiness and blessings."], hi: ["ईद मुबारक", "आपको अमन, खुशी और बरकत की शुभकामनाएँ।"] },
-  harvest: { k: /pongal|sankranti|lohri|bihu|onam|baisakhi|vaisakhi/i, bg: "linear-gradient(160deg,#F4A261 0%,#E9C46A 50%,#2A9D8F 100%)", ink: "#1D3557", art: "🌾☀️🪁", cf: ["#E9C46A", "#F4A261", "#2A9D8F", "#FFFFFF"], en: ["Happy {h}", "May this harvest festival bring you joy and plenty."], hi: ["{h} की शुभकामनाएँ", "यह त्योहार आपके जीवन में खुशहाली लाए।"] },
-  ganesh: { k: /ganesh|ganpati|vinayak/i, bg: "linear-gradient(160deg,#F77F00 0%,#FCBF49 60%,#FFE8A3 100%)", ink: "#6A040F", art: "🌼🪔🌼", cf: ["#F77F00", "#FFFFFF", "#D62828", "#FCBF49"], en: ["Happy Ganesh Chaturthi", "Ganpati Bappa Morya! Wishing you success and happiness."], hi: ["गणेश चतुर्थी की शुभकामनाएँ", "गणपति बप्पा मोरया!"] },
-  raksha: { k: /raksha|rakhi/i, bg: "linear-gradient(160deg,#E76F51 0%,#F4A261 50%,#FFDDD2 100%)", ink: "#5A189A", art: "🧵🎁💛", cf: ["#E76F51", "#FFD166", "#FFFFFF"], en: ["Happy Raksha Bandhan", "Celebrating the bond of love and care."], hi: ["रक्षाबंधन की शुभकामनाएँ", "प्यार और भरोसे का त्योहार मुबारक।"] },
-  christmas: { k: /christmas|x-?mas/i, bg: "linear-gradient(160deg,#14532D 0%,#166534 50%,#991B1B 100%)", ink: "#FFFFFF", art: "🎄🎁⭐", cf: ["#FFFFFF", "#FCA5A5", "#FDE68A", "#BBF7D0"], en: ["Merry Christmas", "Wishing you joy, peace and warm moments with family."], hi: ["क्रिसमस की शुभकामनाएँ", "आपको खुशियाँ और सुकून मिले।"] },
-  other: { k: /.^/, bg: "linear-gradient(160deg,#0B6B3A 0%,#17603A 50%,#2F9E5B 100%)", ink: "#FFFFFF", art: "🌿🎉🌿", cf: ["#FFFFFF", "#BBF7D0", "#FDE68A"], en: ["Happy {h}", "Warm wishes to you and your family."], hi: ["{h} की शुभकामनाएँ", "आपको और आपके परिवार को शुभकामनाएँ।"] }
+  newyear: { k: /new ?year/i, bg: "linear-gradient(110deg,#0A1A33 0%,#122B52 60%,#1C3A6B 100%)", ac: "#E9C46A", m: "burst", fx: ["fw", "dust"], en: ["Happy New Year", "Wishing you and your family a healthy, happy and safe year ahead."], hi: ["नया साल मुबारक", "आपको और आपके परिवार को नए साल की ढेरों शुभकामनाएँ।"] },
+  republic: { k: /republic/i, bg: "linear-gradient(110deg,#0B2545 0%,#13315C 100%)", ac: "#F4A261", m: "chakra", fx: ["ribbon"], en: ["Happy Republic Day", "Proud of our nation, proud of our team."], hi: ["गणतंत्र दिवस की शुभकामनाएँ", "देश पर गर्व, अपनी टीम पर गर्व।"] },
+  independence: { k: /independence/i, bg: "linear-gradient(110deg,#0B2545 0%,#13315C 100%)", ac: "#F4A261", m: "chakra", fx: ["ribbon"], en: ["Happy Independence Day", "Jai Hind. Thank you for your hard work."], hi: ["स्वतंत्रता दिवस की शुभकामनाएँ", "जय हिन्द। आपकी मेहनत के लिए धन्यवाद।"] },
+  holi: { k: /holi\b|holi$|dhulandi|dol/i, bg: "linear-gradient(110deg,#3A0D4F 0%,#5B1A6E 100%)", ac: "#FFB4D0", m: "drops", fx: ["clouds"], cl: ["#FF4E8A", "#FFB000", "#33C3F0", "#22C55E", "#A855F7"], en: ["Happy Holi", "May your life be filled with colours of joy."], hi: ["होली की हार्दिक शुभकामनाएँ", "आपका जीवन खुशियों के रंगों से भरा रहे।"] },
+  durga: { k: /durga|puja|dussehra|dasara|dasera|navratri|vijaya/i, bg: "linear-gradient(110deg,#4A0B0B 0%,#7A1212 100%)", ac: "#E9C46A", m: "mandala", fx: ["rangoli", "dust"], en: ["Shubho Durga Puja", "May Maa Durga bless you with strength and happiness."], hi: ["दुर्गा पूजा की शुभकामनाएँ", "माँ दुर्गा आपको शक्ति और खुशियाँ दें।"] },
+  diwali: { k: /diwali|deepavali|deepawali/i, bg: "linear-gradient(110deg,#1E0B33 0%,#3A1460 100%)", ac: "#F2C14E", m: "diya", fx: ["rangoli", "fw", "dust"], en: ["Happy Diwali", "May the festival of lights bring joy and success to your home."], hi: ["दीपावली की शुभकामनाएँ", "रोशनी का यह त्योहार आपके घर खुशियाँ और समृद्धि लाए।"] },
+  eid: { k: /eid|id-ul|idul|bakrid|ramzan/i, bg: "linear-gradient(110deg,#06281E 0%,#0B3D2E 100%)", ac: "#E9C46A", m: "moon", fx: ["stars"], en: ["Eid Mubarak", "Wishing you peace, happiness and blessings."], hi: ["ईद मुबारक", "आपको अमन, खुशी और बरकत की शुभकामनाएँ।"] },
+  harvest: { k: /pongal|sankranti|lohri|bihu|onam|baisakhi|vaisakhi/i, bg: "linear-gradient(110deg,#3D2200 0%,#5C3A06 100%)", ac: "#F2C14E", m: "sun", fx: ["dust"], en: ["Happy {h}", "May this harvest festival bring you joy and plenty."], hi: ["{h} की शुभकामनाएँ", "यह त्योहार आपके जीवन में खुशहाली लाए।"] },
+  ganesh: { k: /ganesh|ganpati|vinayak/i, bg: "linear-gradient(110deg,#4A1C00 0%,#6E2C00 100%)", ac: "#F4A261", m: "lotus", fx: ["dust"], en: ["Happy Ganesh Chaturthi", "Wishing you success and happiness."], hi: ["गणेश चतुर्थी की शुभकामनाएँ", "गणपति बप्पा मोरया!"] },
+  raksha: { k: /raksha|rakhi/i, bg: "linear-gradient(110deg,#4A0E2E 0%,#6B1442 100%)", ac: "#F4A261", m: "lotus", fx: ["dust"], en: ["Happy Raksha Bandhan", "Celebrating the bond of love and care."], hi: ["रक्षाबंधन की शुभकामनाएँ", "प्यार और भरोसे का त्योहार मुबारक।"] },
+  christmas: { k: /christmas|x-?mas/i, bg: "linear-gradient(110deg,#0B2A1C 0%,#12402A 100%)", ac: "#E9C46A", m: "tree", fx: ["snow"], en: ["Merry Christmas", "Wishing you joy, peace and warm moments with family."], hi: ["क्रिसमस की शुभकामनाएँ", "आपको खुशियाँ और सुकून मिले।"] },
+  other: { k: /.^/, bg: "linear-gradient(110deg,#0B3D24 0%,#0F5132 100%)", ac: "#BFE3C9", m: "lotus", fx: ["dust"], en: ["Happy {h}", "Warm wishes to you and your family."], hi: ["{h} की शुभकामनाएँ", "आपको और आपके परिवार को शुभकामनाएँ।"] }
 };
 var OCC_FIX = { "01-01": "newyear", "01-26": "republic", "08-15": "independence", "12-25": "christmas" };
+var OCC_SVG = {
+  burst: '<g class="mb">' + [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) { return '<line x1="24" y1="14" x2="24" y2="4" transform="rotate(' + a + ' 24 24)"/>'; }).join("") + '</g><circle cx="24" cy="24" r="3" class="mf"/>',
+  chakra: '<g class="mr"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="3"/>' + Array.apply(null, Array(24)).map(function (x, i) { return '<line x1="24" y1="24" x2="24" y2="7" transform="rotate(' + i * 15 + ' 24 24)"/>'; }).join("") + "</g>",
+  drops: '<path class="md1" d="M14 30c0-5 5-10 5-10s5 5 5 10a5 5 0 0 1-10 0z"/><path class="md2" d="M26 22c0-6 6-12 6-12s6 6 6 12a6 6 0 0 1-12 0z"/><path class="md3" d="M22 40c0-3 3-6 3-6s3 3 3 6a3 3 0 0 1-6 0z"/>',
+  mandala: '<g class="mr"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="3"/>' + Array.apply(null, Array(8)).map(function (x, i) { return '<ellipse cx="24" cy="9.5" rx="3" ry="6" transform="rotate(' + i * 45 + ' 24 24)"/>'; }).join("") + "</g>",
+  diya: '<path d="M8 28c4 8 28 8 32 0z"/><path d="M6 28h36"/><path class="mf" d="M24 26c-4-4-2-10 0-14 2 4 4 10 0 14z"/>',
+  moon: '<path d="M30 8a16 16 0 1 0 10 26A13 13 0 1 1 30 8z"/><path class="mf" d="M36 12l1.5 3 3 .5-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.5z"/>',
+  sun: '<g class="mr">' + Array.apply(null, Array(12)).map(function (x, i) { return '<line x1="24" y1="6" x2="24" y2="11" transform="rotate(' + i * 30 + ' 24 24)"/>'; }).join("") + '</g><circle cx="24" cy="24" r="9"/>',
+  lotus: '<path d="M24 36c-6-4-8-12-0-22 8 10 6 18 0 22z"/><path d="M24 36c-8 0-14-6-15-14 8 0 13 6 15 14z"/><path d="M24 36c8 0 14-6 15-14-8 0-13 6-15 14z"/><path d="M12 38h24"/>',
+  tree: '<path d="M24 6l-9 12h5l-8 10h6l-8 10h28l-8-10h6l-8-10h5z"/><path d="M24 38v5"/><path class="mf" d="M24 2l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>'
+};
 function occAdd(iso, n) { var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + n)); return d.toISOString().slice(0, 10); }
 var OCC_DAYS = [1, 0, -1, -2];   /* shown from 1 day before to 2 days after, then it hides by itself */
 function occFind(today, holOf) {
@@ -1706,41 +1704,31 @@ function occFind(today, holOf) {
   }
   return null;
 }
-var OCC_FX = { newyear: ["fw", "confetti"], diwali: ["rangoli", "fw", "diya"], holi: ["powder", "drops"], durga: ["garland", "rangoli", "petals"], eid: ["stars", "lantern"], republic: ["tricolor", "kite"], independence: ["tricolor", "kite"],
-  christmas: ["snow", "lights"], harvest: ["kite", "petals"], ganesh: ["garland", "petals"], raksha: ["petals", "confetti"], other: ["petals", "confetti"] };
-function occFx(id, T) {
-  var R = Math.random, h = "", i, c = T.cf, pc = function (n) { return (R() * n).toFixed(1); };
-  (OCC_FX[id] || ["confetti"]).forEach(function (fx) {
-    if (fx === "confetti") for (i = 0; i < 14; i++) h += '<i class="fxcf" style="left:' + pc(100) + "%;background:" + c[i % c.length] + ";animation-delay:-" + pc(5) + "s;animation-duration:" + (4 + R() * 3).toFixed(1) + 's"></i>';
-    if (fx === "fw") for (var b = 0; b < 5; b++) { var x = (6 + b * 20 + R() * 8).toFixed(1), dl = (b * 0.6).toFixed(2), col = c[b % c.length];
-      h += '<span class="fxrk" style="left:' + x + "%;animation-delay:" + dl + "s;background:" + col + '"></span><span class="fxfw" style="left:' + x + "%;top:" + (18 + R() * 30).toFixed(0) + "%;animation-delay:" + dl + 's">';
-      for (var a = 0; a < 14; a++) h += '<i style="--a:' + Math.round(a * 360 / 14) + "deg;background:" + c[(a + b) % c.length] + ";animation-delay:" + dl + 's"></i>'; h += "</span>"; }
-    if (fx === "rangoli") h += '<span class="fxrg"><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="r4"></i></span>';
-    if (fx === "diya") { h += '<span class="fxdy">'; for (i = 0; i < 7; i++) h += '<i style="animation-delay:-' + pc(1) + 's">🪔</i>'; h += "</span>"; }
-    if (fx === "powder") for (i = 0; i < 7; i++) h += '<i class="fxpw" style="left:' + (i * 15 + R() * 6).toFixed(0) + "%;background:" + c[i % c.length] + ";animation-delay:-" + (i * 0.7).toFixed(1) + 's"></i>';
-    if (fx === "drops") for (i = 0; i < 16; i++) h += '<i class="fxdr" style="left:' + pc(100) + "%;background:" + c[i % c.length] + ";animation-delay:-" + pc(3) + "s;animation-duration:" + (1.6 + R() * 1.4).toFixed(1) + 's"></i>';
-    if (fx === "garland") { h += '<span class="fxgl">'; for (i = 0; i < 26; i++) h += '<i style="animation-delay:-' + (i * 0.12).toFixed(2) + 's">' + (i % 3 === 2 ? "🌺" : "🌼") + "</i>"; h += "</span>"; }
-    if (fx === "petals") for (i = 0; i < 10; i++) h += '<i class="fxpt" style="left:' + pc(100) + "%;animation-delay:-" + pc(6) + "s;animation-duration:" + (5 + R() * 3).toFixed(1) + 's">' + (id === "republic" || id === "independence" ? ["🧡", "🤍", "💚"][i % 3] : ["🌸", "🌼", "🏵️"][i % 3]) + "</i>";
-    if (fx === "stars") for (i = 0; i < 18; i++) h += '<i class="fxst" style="left:' + pc(100) + "%;top:" + pc(90) + "%;animation-delay:-" + pc(2) + 's">✦</i>';
-    if (fx === "lantern") for (i = 0; i < 4; i++) h += '<i class="fxln" style="left:' + (40 + i * 15) + "%;animation-delay:-" + pc(2) + 's">🏮</i>';
-    if (fx === "tricolor") h += '<span class="fxtc"></span>';
-    if (fx === "kite") for (i = 0; i < 3; i++) h += '<i class="fxkt" style="top:' + (8 + i * 22) + "%;animation-delay:-" + (i * 3.3).toFixed(1) + 's">🪁</i>';
-    if (fx === "snow") for (i = 0; i < 22; i++) h += '<i class="fxsn" style="left:' + pc(100) + "%;animation-delay:-" + pc(6) + "s;animation-duration:" + (4 + R() * 4).toFixed(1) + 's">❄</i>';
-    if (fx === "lights") { h += '<span class="fxlt">'; for (i = 0; i < 30; i++) h += '<i style="background:' + ["#FF4D4D", "#FFD166", "#4ADE80", "#60A5FA"][i % 4] + ";animation-delay:" + ((i % 4) * 0.35).toFixed(2) + 's"></i>'; h += "</span>"; }
+function occFx(T) {
+  var R = Math.random, h = "", i, p = function (n) { return (R() * n).toFixed(1); };
+  T.fx.forEach(function (fx) {
+    if (fx === "dust") for (i = 0; i < 16; i++) h += '<i class="fxd" style="left:' + p(100) + "%;top:" + p(100) + "%;animation-delay:-" + p(4) + "s;animation-duration:" + (3 + R() * 3).toFixed(1) + 's"></i>';
+    if (fx === "stars") for (i = 0; i < 18; i++) h += '<i class="fxs" style="left:' + p(100) + "%;top:" + p(100) + "%;animation-delay:-" + p(3) + 's"></i>';
+    if (fx === "snow") for (i = 0; i < 24; i++) h += '<i class="fxn" style="left:' + p(100) + "%;animation-delay:-" + p(8) + "s;animation-duration:" + (6 + R() * 5).toFixed(1) + 's"></i>';
+    if (fx === "fw") for (var b = 0; b < 3; b++) { var dl = (b * 1.3).toFixed(1); h += '<span class="fxw" style="left:' + (40 + b * 18 + R() * 6).toFixed(0) + "%;top:" + (25 + R() * 40).toFixed(0) + "%;animation-delay:" + dl + 's">';
+      for (var a = 0; a < 16; a++) h += '<i style="--a:' + a * 22.5 + "deg;animation-delay:" + dl + 's"></i>'; h += "</span>"; }
+    if (fx === "rangoli") h += '<svg class="fxr" viewBox="0 0 100 100"><g>' + Array.apply(null, Array(16)).map(function (x, i) { return '<ellipse cx="50" cy="18" rx="5" ry="14" transform="rotate(' + i * 22.5 + ' 50 50)"/>'; }).join("") + '</g><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="20"/><g class="r2">' + Array.apply(null, Array(8)).map(function (x, i) { return '<path d="M50 32 L54 42 L50 46 L46 42 Z" transform="rotate(' + i * 45 + ' 50 50)"/>'; }).join("") + "</g></svg>";
+    if (fx === "clouds") (T.cl || []).forEach(function (c, i) { h += '<i class="fxc" style="left:' + (8 + i * 19) + "%;background:" + c + ";animation-delay:-" + (i * 1.1).toFixed(1) + 's"></i>'; });
+    if (fx === "ribbon") h += '<span class="fxt"><i style="background:#FF9933"></i><i style="background:#FFFFFF"></i><i style="background:#138808"></i></span>';
   });
   return h;
 }
 function occBar(el, today, holOf, who, lang, from) {
-  if (!el) return; var o = occFind(today, holOf), k = o ? "occx_" + o.iso + "_" + o.id : "";
+  if (!el) return; var o = occFind(today, holOf), k = o ? o.iso + "_" + o.id : "";
   if (!o) { el.innerHTML = ""; el.hidden = true; return; }
   if (el.dataset.k === k + lang + who && el.innerHTML) { el.hidden = false; return; }
-  var T = OCC[o.id], L = lang === "hi" ? T.hi : T.en, yr = o.iso.slice(0, 4), cf = "";
-  el.dataset.k = k + lang + who; el.hidden = false; el.className = "occbar";
-  el.style.background = T.bg; el.style.color = T.ink;
-  var art = Array.from ? Array.from(T.art).filter(function (c) { return c.trim() && c !== "\uFE0F"; }) : [T.art];
-  el.innerHTML = '<div class="occcf">' + occFx(o.id, T) + '</div><div class="occin"><span class="occart">' + art.map(function (c, i) { return '<span style="animation-delay:' + (i * 0.25) + 's">' + c + "</span>"; }).join("") + '</span><div class="occtx"><b class="occt"></b><span class="occm"></span></div><span class="occfrom"></span></div>';
-  el.querySelector(".occt").textContent = L[0].replace("{h}", o.h || "") + (o.id === "newyear" ? " " + yr : "") + (who ? (lang === "hi" ? ", " : ", ") + who.split(" ")[0] : "") + "!";
-  el.querySelector(".occm").textContent = L[1]; el.querySelector(".occfrom").textContent = from;
+  var T = OCC[o.id], L = lang === "hi" ? T.hi : T.en;
+  el.dataset.k = k + lang + who; el.hidden = false; el.className = "occbar"; el.style.background = T.bg; el.style.setProperty("--ac", T.ac);
+  el.innerHTML = '<div class="occfx">' + occFx(T) + '</div><div class="occin"><svg class="occsv" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + OCC_SVG[T.m] + '</svg><div class="occtx"><b class="occt"></b><span class="occm"></span></div><span class="occfrom"></span></div>';
+  el.querySelector(".occt").textContent = L[0].replace("{h}", o.h || "") + (o.id === "newyear" ? " " + o.iso.slice(0, 4) : "");
+  el.querySelector(".occm").textContent = (who ? (lang === "hi" ? "प्रिय " : "Dear ") + who.split(" ")[0] + ", " : "") + L[1].charAt(0).toLowerCase() + L[1].slice(1);
+  if (lang === "hi" || !who) el.querySelector(".occm").textContent = (who ? (lang === "hi" ? "प्रिय " : "Dear ") + who.split(" ")[0] + ", " : "") + L[1];
+  el.querySelector(".occfrom").textContent = from;
 }
 function occDash() { var l = locs().filter(function (x) { return S.mon[x] && S.mon[x].today; })[0]; if (!l) return; var M = S.mon[l]; occBar($("#occbar"), M.today, function (d) { return d.slice(0, 7) === M.month ? M.hol[+d.slice(8) - 1] || "" : ""; }, "", "en", "— HR team, Ugaoo Agritech"); }
 /* =================== writes =================== */
