@@ -33,6 +33,18 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}input,selec
 .slipov{position:fixed;inset:0;z-index:99;background:#3F4A44;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.sliphd{display:flex;justify-content:space-between;align-items:center;background:#0E3B2A;color:#fff;padding:14px 16px}.sliphd button{background:none;border:0;color:#fff;font-size:22px}
 .slipsc{overflow:auto;padding:16px}.slipsc canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none}.slipsc p{color:#DCE5DF;text-align:center;font-size:13px}
 @media print{body{display:none}}
+.occov{position:fixed;inset:0;z-index:9999;background:rgba(10,20,15,.55);display:flex;align-items:center;justify-content:center;padding:18px;animation:occf .3s ease}.occov.out{opacity:0;transition:opacity .25s}
+.occcard{position:relative;overflow:hidden;width:min(400px,100%);border-radius:24px;padding:34px 26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:occp .45s cubic-bezier(.2,1.4,.4,1)}
+.occcf{position:absolute;inset:0;pointer-events:none}.occcf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.9;animation:occfall linear infinite}
+.occx{position:absolute;top:10px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:inherit;font-size:15px;cursor:pointer;z-index:2}
+.occart{position:relative;font-size:54px;line-height:1.1;letter-spacing:6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25));animation:occb 2.4s ease-in-out infinite}
+.occyr{position:relative;font-family:Georgia,serif;font-size:64px;font-weight:700;line-height:1;margin-top:6px;letter-spacing:2px;text-shadow:0 3px 14px rgba(0,0,0,.3)}
+.occt{position:relative;font-family:Georgia,"Fraunces",serif;font-size:30px;line-height:1.15;margin:10px 0 8px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.occwho{position:relative;font-weight:700;margin:0 0 4px;font-size:15px}.occm{position:relative;margin:0 auto 10px;max-width:300px;font-size:15px;line-height:1.45;opacity:.95}
+.occfrom{position:relative;font-size:12px;opacity:.85;margin:0 0 16px;letter-spacing:.3px}
+.occok{position:relative;border:0;border-radius:999px;padding:11px 26px;font-weight:700;font-size:15px;cursor:pointer;background:rgba(255,255,255,.92);color:#12321F;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.occcard .occt,.occcard .occyr,.occcard p{color:inherit!important}.occcard .occt{font-weight:700}@keyframes occf{from{opacity:0}}@keyframes occp{from{transform:scale(.7);opacity:0}}@keyframes occb{50%{transform:translateY(-6px)}}
+@keyframes occfall{to{transform:translateY(560px) rotate(540deg)}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
 <style id="botanical">
@@ -127,6 +139,47 @@ function setPin() {
   $("#pgo").disabled = true; api({ api: "st_setpin", key: ST.key, pin: a }).then(function () { $("#np").value = $("#np2").value = ""; enter(); }, function (e) { $("#perr").textContent = e.message; }).then(function () { $("#pgo").disabled = false; });
 }
 function logout(silent) { if (!silent && !confirm(t("logoutq"))) return; ST.key = ""; ST.data = {}; save(); $("#nav").classList.add("hidden"); $("#li").value = ST.id; show("sLogin"); }
+/* v46: festival greeting pop-up, once a day on the day (fixed days + names in the Holidays tab) */
+var OCC = {
+  newyear: { k: /new ?year/i, bg: "linear-gradient(160deg,#0B1F3A 0%,#1B3A6B 55%,#3B1F5E 100%)", ink: "#FFE8A3", art: "🎆🥂🎉", cf: ["#FFD166", "#F4F1DE", "#EF476F", "#06D6A0", "#8ECAE6"], en: ["Happy New Year", "Wishing you and your family a healthy, happy and safe year ahead."], hi: ["नया साल मुबारक", "आपको और आपके परिवार को नए साल की ढेरों शुभकामनाएँ।"] },
+  republic: { k: /republic/i, bg: "linear-gradient(180deg,#FF9933 0%,#FFFFFF 50%,#138808 100%)", ink: "#0B2E59", art: "🇮🇳", cf: ["#FF9933", "#FFFFFF", "#138808", "#0B2E59"], en: ["Happy Republic Day", "Proud of our nation, proud of our team."], hi: ["गणतंत्र दिवस की शुभकामनाएँ", "देश पर गर्व, अपनी टीम पर गर्व।"] },
+  independence: { k: /independence/i, bg: "linear-gradient(180deg,#FF9933 0%,#FFFFFF 50%,#138808 100%)", ink: "#0B2E59", art: "🇮🇳", cf: ["#FF9933", "#FFFFFF", "#138808", "#0B2E59"], en: ["Happy Independence Day", "Jai Hind! Thank you for all your hard work."], hi: ["स्वतंत्रता दिवस की शुभकामनाएँ", "जय हिन्द! आपकी मेहनत के लिए धन्यवाद।"] },
+  holi: { k: /holi\b|holi$|dhulandi|dol/i, bg: "linear-gradient(135deg,#FF4E8A 0%,#FFB000 35%,#33C3F0 70%,#7B2FF7 100%)", ink: "#FFFFFF", art: "🎨💦🌸", cf: ["#FF4E8A", "#FFB000", "#33C3F0", "#7B2FF7", "#22C55E"], en: ["Happy Holi", "May your life be filled with colours of joy."], hi: ["होली की हार्दिक शुभकामनाएँ", "आपका जीवन खुशियों के रंगों से भरा रहे।"] },
+  durga: { k: /durga|puja|dussehra|dasara|dasera|navratri|vijaya/i, bg: "linear-gradient(160deg,#8B0000 0%,#C1121F 45%,#F77F00 100%)", ink: "#FFE8A3", art: "🪔🌺🥁", cf: ["#FFD166", "#F77F00", "#FFFFFF", "#E63946"], en: ["Shubho Durga Puja", "May Maa Durga bless you with strength and happiness."], hi: ["दुर्गा पूजा की शुभकामनाएँ", "माँ दुर्गा आपको शक्ति और खुशियाँ दें।"] },
+  diwali: { k: /diwali|deepavali|deepawali/i, bg: "radial-gradient(circle at 50% 30%,#5B2A86 0%,#2D0F4A 60%,#14051F 100%)", ink: "#FFD166", art: "🪔✨🪔", cf: ["#FFD166", "#FFB000", "#FFF3B0", "#F77F00"], en: ["Happy Diwali", "May the festival of lights bring joy and success to your home."], hi: ["दीपावली की शुभकामनाएँ", "रोशनी का यह त्योहार आपके घर खुशियाँ और समृद्धि लाए।"] },
+  eid: { k: /eid|id-ul|idul|bakrid|ramzan/i, bg: "linear-gradient(160deg,#0F5132 0%,#157347 55%,#1F8A5B 100%)", ink: "#FFE8A3", art: "🌙✨🕌", cf: ["#FFE8A3", "#FFFFFF", "#A7F3D0"], en: ["Eid Mubarak", "Wishing you peace, happiness and blessings."], hi: ["ईद मुबारक", "आपको अमन, खुशी और बरकत की शुभकामनाएँ।"] },
+  harvest: { k: /pongal|sankranti|lohri|bihu|onam|baisakhi|vaisakhi/i, bg: "linear-gradient(160deg,#F4A261 0%,#E9C46A 50%,#2A9D8F 100%)", ink: "#1D3557", art: "🌾☀️🪁", cf: ["#E9C46A", "#F4A261", "#2A9D8F", "#FFFFFF"], en: ["Happy {h}", "May this harvest festival bring you joy and plenty."], hi: ["{h} की शुभकामनाएँ", "यह त्योहार आपके जीवन में खुशहाली लाए।"] },
+  ganesh: { k: /ganesh|ganpati|vinayak/i, bg: "linear-gradient(160deg,#F77F00 0%,#FCBF49 60%,#FFE8A3 100%)", ink: "#6A040F", art: "🌼🪔🌼", cf: ["#F77F00", "#FFFFFF", "#D62828", "#FCBF49"], en: ["Happy Ganesh Chaturthi", "Ganpati Bappa Morya! Wishing you success and happiness."], hi: ["गणेश चतुर्थी की शुभकामनाएँ", "गणपति बप्पा मोरया!"] },
+  raksha: { k: /raksha|rakhi/i, bg: "linear-gradient(160deg,#E76F51 0%,#F4A261 50%,#FFDDD2 100%)", ink: "#5A189A", art: "🧵🎁💛", cf: ["#E76F51", "#FFD166", "#FFFFFF"], en: ["Happy Raksha Bandhan", "Celebrating the bond of love and care."], hi: ["रक्षाबंधन की शुभकामनाएँ", "प्यार और भरोसे का त्योहार मुबारक।"] },
+  christmas: { k: /christmas|x-?mas/i, bg: "linear-gradient(160deg,#14532D 0%,#166534 50%,#991B1B 100%)", ink: "#FFFFFF", art: "🎄🎁⭐", cf: ["#FFFFFF", "#FCA5A5", "#FDE68A", "#BBF7D0"], en: ["Merry Christmas", "Wishing you joy, peace and warm moments with family."], hi: ["क्रिसमस की शुभकामनाएँ", "आपको खुशियाँ और सुकून मिले।"] },
+  other: { k: /.^/, bg: "linear-gradient(160deg,#0B6B3A 0%,#17603A 50%,#2F9E5B 100%)", ink: "#FFFFFF", art: "🌿🎉🌿", cf: ["#FFFFFF", "#BBF7D0", "#FDE68A"], en: ["Happy {h}", "Warm wishes to you and your family."], hi: ["{h} की शुभकामनाएँ", "आपको और आपके परिवार को शुभकामनाएँ।"] }
+};
+var OCC_FIX = { "01-01": "newyear", "01-26": "republic", "08-15": "independence", "12-25": "christmas" };
+function occFind(iso, holName) {
+  var q = /[?&]occ=([a-z]+)/.exec(location.search); if (q && OCC[q[1]]) return { id: q[1], h: holName || "" };   /* preview: ?occ=holi */
+  if (holName) { for (var id in OCC) if (OCC[id].k.test(holName)) return { id: id, h: holName }; return { id: "other", h: holName }; }
+  var f = OCC_FIX[iso.slice(5)]; return f ? { id: f, h: "" } : null;
+}
+function occShow(o, who, lang, from) {
+  if (!o || document.getElementById("occov")) return; var T = OCC[o.id], L = lang === "hi" ? T.hi : T.en, yr = new Date().getFullYear() + (new Date().getMonth() === 11 && o.id === "newyear" ? 1 : 0);
+  var title = L[0].replace("{h}", o.h || ""), cf = "";
+  for (var i = 0; i < 36; i++) cf += '<i style="left:' + (Math.random() * 100).toFixed(1) + "%;background:" + T.cf[i % T.cf.length] + ";animation-delay:" + (Math.random() * 3).toFixed(2) + "s;animation-duration:" + (3 + Math.random() * 3).toFixed(2) + "s;transform:rotate(" + Math.round(Math.random() * 360) + 'deg)"></i>';
+  var d = document.createElement("div"); d.id = "occov"; d.className = "occov";
+  d.innerHTML = '<div class="occcard" style="background:' + T.bg + ";color:" + T.ink + '"><div class="occcf">' + cf + '</div><button class="occx" type="button" aria-label="Close">✕</button>' +
+    '<div class="occart">' + T.art + "</div>" + (o.id === "newyear" ? '<div class="occyr">' + yr + "</div>" : "") + '<h2 class="occt"></h2>' + (who ? '<p class="occwho"></p>' : "") + '<p class="occm"></p><p class="occfrom"></p>' +
+    '<button class="occok" type="button">' + (lang === "hi" ? "धन्यवाद 🙏" : "Thank you 🙏") + "</button></div>";
+  d.querySelector(".occt").textContent = title; if (who) d.querySelector(".occwho").textContent = (lang === "hi" ? "प्रिय " : "Dear ") + who + ",";
+  d.querySelector(".occm").textContent = L[1]; d.querySelector(".occfrom").textContent = from;
+  var close = function () { d.classList.add("out"); setTimeout(function () { d.remove(); }, 250); };
+  d.querySelector(".occx").onclick = close; d.querySelector(".occok").onclick = close; d.onclick = function (ev) { if (ev.target === d) close(); };
+  document.body.appendChild(d);
+}
+function occMaybe(iso, holName, who, lang, from) {
+  var o = occFind(iso, holName); if (!o) return; var k = "occ_" + iso + "_" + o.id, pv = /[?&]occ=/.test(location.search);
+  try { if (!pv && localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch (e) {}
+  setTimeout(function () { occShow(o, who, lang, from); }, 600);
+}
+function occStaff(r) { if (!r || !r.today || r.month !== r.today.slice(0, 7)) return; var k = +r.today.slice(8) - 1; occMaybe(r.today, (r.hol || [])[k] || "", r.me.name, ST.lang, ST.lang === "hi" ? "— Ugaoo Agritech परिवार" : "— Ugaoo Agritech family"); }
 function mLong(k) { var d = new Date(+k.slice(0, 4), +k.slice(5) - 1, 1); return d.toLocaleString(ST.lang === "hi" ? "hi-IN" : "en-GB", { month: "long", year: "numeric" }); }
 /* v44: the salary slip, drawn as a page inside the app. No download, share or print. */
 function slipOpen() {
@@ -150,7 +203,7 @@ function enter() { if (!ST.month) ST.month = curMonth(); $("#nav").classList.rem
 var busy = false;
 function load() {
   var mo = ST.month; busy = true; draw();
-  api({ api: "st_me", key: ST.key, month: mo }).then(function (r) { ST.data[mo] = r; ST.name = r.me.name; var ks = Object.keys(ST.data).sort(); while (ks.length > 3) delete ST.data[ks.shift()]; save(); busy = false; draw(); }, function (e) { busy = false; ST.err = e.message; draw(); ST.err = ""; });
+  api({ api: "st_me", key: ST.key, month: mo }).then(function (r) { ST.data[mo] = r; ST.name = r.me.name; occStaff(r); var ks = Object.keys(ST.data).sort(); while (ks.length > 3) delete ST.data[ks.shift()]; save(); busy = false; draw(); }, function (e) { busy = false; ST.err = e.message; draw(); ST.err = ""; });
 }
 function go(s) { if (s === "out") return logout(); ST.tab = s; document.querySelectorAll(".nav button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === s); }); show(s); draw(); }
 document.querySelectorAll(".nav button").forEach(function (b) { b.onclick = function () { go(b.dataset.s); }; });
