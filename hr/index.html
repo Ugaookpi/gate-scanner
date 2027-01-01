@@ -1786,7 +1786,7 @@ function onViewClick(ev) {
     if (a === "acc-new") { S.accForm = { loc: S.loc === "ALL" ? locs()[0] : S.loc, aid: "" }; return render().then(function () { if ($("#aho")) $("#aho").focus(); }); }
     if (a === "acc-edit") { S.accForm = { loc: act.dataset.loc, aid: act.dataset.aid }; return render().then(function () { var p = $("#accp"); if (p) p.scrollIntoView({ block: "start" }); }); }
     if (a === "acc-cancel") { S.accForm = null; return render(); }
-    if (a === "xl") return doXlsx(act);
+    if (a === "xl") return doXlsx(act); if (a === "salmail") return doMail(act);
     if (a === "qr-all") { filt(emps(S.mon).filter(function (e) { return !e.left; })).forEach(function (e) { S.pick[e.id] = 1; }); return render(); }
     if (a === "qr-none") { S.pick = {}; return render(); }
     if (a === "qr-pdf1") return doPdf([act.dataset.who], act);
@@ -2410,11 +2410,21 @@ function vStatement() {
   for (var i = 0; i < 12; i++) { var k = isoD(d).slice(0, 7); mo.push('<option value="' + k + '"' + (k === S.month ? " selected" : "") + ">" + d.toLocaleString("en-GB", { month: "long", year: "numeric" }) + "</option>"); d.setMonth(d.getMonth() - 1); }
   var lo = (logged().length > 1 ? ['<option value="ALL">' + allName() + '</option>'] : []).concat(logged().map(function (l) { return '<option value="' + l + '">' + LOCN[l] + " only</option>"; }));
   return '<div class="vhead"><div><h1>Salary statement · ' + mname() + '</h1><p>Pick the month and location, then download. The Excel file has 5 sheets: Salary Register, Club Salary, Attendance, OT and Manpower Details. Numbers come from the Salary tab of the sheet.</p></div></div>' +
-    '<section class="panel" style="margin-bottom:16px"><div class="form" style="margin:0"><label>Month<select id="smon">' + mo.join("") + '</select></label><label>Location<select id="sloc">' + lo.join("").replace('value="' + S.loc + '"', 'value="' + S.loc + '" selected') + '</select></label><button class="pri" data-act="xl" style="padding:10px 18px">⬇ Download Excel</button><span class="small" style="align-self:center">' + esc(xlName()) + "</span></div></section>" +
+    '<section class="panel" style="margin-bottom:16px"><div class="form" style="margin:0"><label>Month<select id="smon">' + mo.join("") + '</select></label><label>Location<select id="sloc">' + lo.join("").replace('value="' + S.loc + '"', 'value="' + S.loc + '" selected') + '</select></label><button class="pri" data-act="xl" style="padding:10px 18px">⬇ Download Excel</button>' + mailBtn() + '<span class="small" style="align-self:center">' + esc(xlName()) + "</span></div></section>" +
     '<div class="kpis">' + kpi("Staff paid", list.length, "", "") + kpi("Gross", inr(T("gross")), "", "") + kpi("Advance cut", inr(T("adv") + T("other")), "", "warn") + kpi("Net pay", inr(T("net")), "", "ok") + kpi("Clubs (shared a/c)", cl.length, cl.reduce(function (s, c) { return s + c.emps.length; }, 0) + " staff", "") + "</div>" +
     '<h2>Preview · Salary Register</h2><div class="scroll" style="max-height:60vh"><table><thead><tr><th>Staff</th><th class="n">Salary</th><th class="n">Present</th><th class="n">Absent</th><th class="n">Paid days</th><th class="n">Earned</th><th class="n">Off-day / double shift extra</th><th class="n">OT amount</th><th class="n">Gross</th><th class="n">Advance</th><th class="n">Net pay</th></tr></thead><tbody>' +
     list.map(function (e) { var p = e.pay || {}; return '<tr data-id="' + esc(e.id) + '"><td><b>' + esc(e.name) + '</b><br><span class="id">' + esc(e.id) + locTag(e) + '</span></td><td class="n">' + salTxt(e) + '</td><td class="n">' + e.sum.P + '</td><td class="n">' + e.sum.A + '</td><td class="n">' + p.payable + '</td><td class="n">' + inr(p.earned) + '</td><td class="n">' + (p.extra ? inr(p.extra) : "–") + '</td><td class="n">' + (p.otAmt ? inr(p.otAmt) : "–") + '</td><td class="n">' + inr(p.gross) + '</td><td class="n">' + (p.adv + p.other ? "−" + inr(p.adv + p.other) : "–") + '</td><td class="n net"><b>' + inr(p.net) + "</b></td></tr>"; }).join("") +
     '</tbody><tfoot><tr><td>Total</td><td class="n">' + inr(list.reduce(function (s, e) { return s + (ptOf(e) === "Daily" ? 0 : e.sal); }, 0)) + '<small class="ptu">/month</small></td><td></td><td></td><td></td><td class="n">' + inr(T("earned")) + '</td><td class="n">' + inr(T("extra")) + '</td><td class="n">' + inr(T("otAmt")) + '</td><td class="n">' + inr(T("gross")) + '</td><td class="n neg">−' + inr(T("adv") + T("other")) + '</td><td class="n net">' + inr(T("net")) + "</td></tr></tfoot></table></div>";
+}
+/* v47: salary statement email to the HR team (Kolkata, Gurgaon): by itself on the 1st, or now with this button */
+var MAIL_LOCS = ["KOL", "GGN"];
+function mailLocs() { return (S.loc === "ALL" ? logged() : [S.loc]).filter(function (l) { return MAIL_LOCS.indexOf(l) >= 0 && isHr(l); }); }
+function mailBtn() { var c = S.mon[locs()[0]] || {}, ls = mailLocs(); if (!ls.length || !c.today || S.month >= c.today.slice(0, 7)) return ""; return '<button class="ghost" data-act="salmail" style="padding:10px 18px">📧 Email to HR team (' + ls.map(function (l) { return LOCN[l]; }).join(", ") + ")</button>"; }
+function doMail(btn) {
+  if (VIEW()) return toast("View-only login.", true); var ls = mailLocs(), m = S.month, done = [], bad = []; if (!ls.length) return;
+  btn.disabled = true; btn.textContent = "Sending…";
+  ls.reduce(function (pr, l) { return pr.then(function () { return call(l, { api: "hr_salmail", month: m }).then(function () { done.push(LOCN[l]); }, function (e) { bad.push(LOCN[l] + ": " + (/Unknown request/.test(e.message) ? "paste the latest script" : e.message)); }); }); }, Promise.resolve())
+    .then(function () { btn.disabled = false; btn.textContent = "📧 Email to HR team"; if (done.length) toast(mname() + " salary email sent: " + done.join(", ") + (bad.length ? " · Not sent: " + bad.join(" · ") : ""), !!bad.length); else toast("Not sent. " + bad.join(" · "), true); });
 }
 function xlName() { return "Ugaoo_Salary_Statement_" + (S.loc === "ALL" ? (logged().length > 2 ? "All" : "Both") : LOCN[S.loc]) + "_" + mname(true).replace(" ", "-") + ".xlsx"; }
 function buildXlsx() {
